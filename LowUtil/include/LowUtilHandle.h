@@ -258,6 +258,8 @@ namespace Low {
         u8 (*entry_value)(Name);
       };
 
+      template <typename T> struct StructTraits;
+
       struct StructFieldInfo
       {
         Name name;
@@ -280,6 +282,10 @@ namespace Low {
         u16 structId;
         TypeIdentifier identifier;
         size_t size = 0;
+        void (*serialize)(Low::Util::Serial::Node &,
+                          void *) = nullptr;
+        void (*deserialize)(const Low::Util::Serial::Node &,
+                            void *) = nullptr;
 
         List<StructFieldInfo> fields;
       };

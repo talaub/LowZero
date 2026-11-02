@@ -7,6 +7,7 @@
 #include "LowUtilLogger.h"
 #include "LowUtilString.h"
 #include "LowUtilVariant.h"
+#include "LowUtilSettings.h"
 
 #include <cstdint>
 
@@ -22,6 +23,8 @@ namespace Low {
     LOW_EXPORT int execute_command(const String &p_Command,
                                    bool p_HideWindow = true,
                                    String *p_Output = nullptr);
+
+    LOW_EXPORT SettingsStore &user_settings();
 
     struct ConfigSettings
     {

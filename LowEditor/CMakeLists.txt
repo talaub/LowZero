@@ -93,3 +93,9 @@ target_include_directories(LowEditor PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/private_include"
 )
 
+low_lens_generate(LowEditor LowEditor ${CMAKE_CURRENT_SOURCE_DIR}/include
+  UPSTREAM_DB "${LOW_LENSDB_LowCore}"
+  API_MACRO LOW_EDITOR_API
+  API_HEADER LowEditorApi.h
+)
+

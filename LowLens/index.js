@@ -19,7 +19,9 @@ g_Parser.setLanguage(Cpp);
 function process_file(p_FilePath) {
   const l_Src = fs.readFileSync(p_FilePath, "utf8");
   const l_SanitizedSrc = sanitize_macro_arg_nesting(l_Src);
-  const l_Tree = g_Parser.parse(l_SanitizedSrc);
+  const l_Tree = g_Parser.parse(l_SanitizedSrc, null, {
+    bufferSize: Math.max(l_SanitizedSrc.length * 2, 32 * 1024),
+  });
   return parse_file(l_Src, l_Tree);
 }
 

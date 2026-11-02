@@ -63,6 +63,8 @@
 #include <corecrt_io.h>
 #include <filesystem>
 
+void register_loweditor();
+
 namespace Low {
   namespace Editor {
     float g_DirectoryUpdateTimer = 2.0f;
@@ -990,23 +992,12 @@ namespace Low {
         theme_apply(N(dracula));
       }
 
-      if (l_Root["custom"]) {
-        for (auto [i_Key, i_Value] : l_Root["custom"]) {
-          g_UserSettings[LOW_NAME(i_Key->c_str())] =
-              Util::Serial::deserialize_variant(i_Value);
-        }
-      }
-
       g_UserSettings[N(theme)] = theme_get_current_name();
       g_UserSettings[N(loaded_scene)] = l_Scene.get_name();
 
-      /*
-      LOW_LOG_DEBUG << "Debug" << LOW_LOG_END;
-      LOW_LOG_INFO << "Info" << LOW_LOG_END;
-      LOW_LOG_WARN << "Warning" << LOW_LOG_END;
-      LOW_LOG_ERROR << "Error" << LOW_LOG_END;
-      LOW_LOG_PROFILE << "Profile" << LOW_LOG_END;
-      */
+      if (l_Root["stored"]) {
+        Util::user_settings().deserialize(l_Root["stored"]);
+      }
     }
 
     ChangeList &get_global_changelist()
@@ -1509,6 +1500,8 @@ namespace Low {
     void initialize()
     {
 
+      register_loweditor();
+
       g_LayoutPath = Util::get_project().userPath + "/loweditor.ini";
 
       ImGui::GetIO().IniFilename = g_LayoutPath.c_str();
@@ -1687,7 +1680,8 @@ namespace Low {
                  Util::Name p_Name) -> Util::Handle {
             using namespace VisualScript;
 
-            ScriptAssetBuilder l_Builder(N(vs_context_gameplay_system));
+            ScriptAssetBuilder l_Builder(
+                N(vs_context_gameplay_system));
 
             const Util::String l_Name = p_Name.c_str();
             const Util::String l_Path =
@@ -1786,6 +1780,10 @@ namespace Low {
                 },
                 nullptr, nullptr});
       }
+
+      Util::user_settings().register_setting_struct<UserCodeSettings>(
+          N(low_editor_user_code_settings), "Code Settings",
+          N(Preferences));
     }
 
     void cleanup()
@@ -2030,17 +2028,7 @@ namespace Low {
       }
       l_Config["theme"] = theme_get_current_name().c_str();
 
-      Util::Serial::Node l_CustomSettings;
-
-      for (auto it = g_UserSettings.begin();
-           it != g_UserSettings.end(); ++it) {
-        const char *i_Name = it->first.c_str();
-        Util::Serial::Node i_Node;
-        Util::Serial::serialize_variant(i_Node, it->second);
-        l_CustomSettings[i_Name] = i_Node;
-      }
-
-      l_Config["custom"] = l_CustomSettings;
+      Util::user_settings().serialize(l_Config["stored"]);
 
       const Util::String l_Path =
           Util::get_project().userPath + "/user.yaml";

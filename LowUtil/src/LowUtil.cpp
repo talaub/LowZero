@@ -33,6 +33,13 @@ namespace Low {
   namespace Util {
     Project g_Project;
 
+    SettingsStore g_UserSettings;
+
+    SettingsStore &user_settings()
+    {
+      return g_UserSettings;
+    }
+
     Low::Util::Window g_MainWindow;
     bool g_MainWindowInitiallyHidden = false;
 

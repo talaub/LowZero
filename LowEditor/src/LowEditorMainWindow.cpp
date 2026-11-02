@@ -14,6 +14,7 @@
 #include "IconsLucide.h"
 
 #include "LowEditorLogWidget.h"
+#include "LowEditorSettingsWidget.h"
 #include "LowEditorRenderViewWidget.h"
 #include "LowEditorDetailsWidget.h"
 #include "LowEditorProfilerWidget.h"
@@ -737,9 +738,9 @@ namespace Low {
             l_DebuggerAttached
                 ? ImGui::CalcTextSize(l_DebuggerLabel).x
                 : 0.0f;
-        const float l_StatusWidth = l_VersionWidth + l_SourceSpacing +
-                                    l_SourceWidth + l_DebuggerSpacing +
-                                    l_DebuggerWidth;
+        const float l_StatusWidth =
+            l_VersionWidth + l_SourceSpacing + l_SourceWidth +
+            l_DebuggerSpacing + l_DebuggerWidth;
 
         ImGuiViewport *l_Viewport = ImGui::GetMainViewport();
         ImVec2 l_Cursor = ImGui::GetCursorPos();
@@ -1283,6 +1284,11 @@ namespace Low {
       g_MainViewportWidget = new EditingWidget();
       register_editor_widget("Viewport", g_MainViewportWidget, true);
       register_editor_widget("Log", new LogWidget(), true);
+      register_editor_widget(
+          "Edit/User preferences",
+          new UserSettingsWidget("User preferences",
+                                 Util::user_settings()),
+          false);
       g_DetailsWidget = new DetailsWidget();
       register_editor_widget("Details", g_DetailsWidget, true);
       register_widget("Debug/Profiler", new ProfilerWidget());
