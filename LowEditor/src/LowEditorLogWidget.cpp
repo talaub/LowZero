@@ -1,8 +1,10 @@
 #include "LowEditorLogWidget.h"
 
-#include "LowEditorFonts.h"
-#include "LowEditorThemes.h"
 #include "LowEditorGui.h"
+
+#include "LowGuiFonts.h"
+#include "LowGuiThemes.h"
+#include "LowGuiButtons.h"
 
 #include "LowUtilLogger.h"
 #include "LowUtilContainers.h"
@@ -43,19 +45,19 @@ namespace Low {
     {
       switch (p_Level) {
       case Util::Log::LogLevel::DEBUG:
-        return color_to_imcolor(theme_get_current().debug);
+        return Gui::color_to_imcolor(Gui::theme_get_current().debug);
       case Util::Log::LogLevel::PROFILE:
-        return color_to_imcolor(theme_get_current().profile);
+        return Gui::color_to_imcolor(Gui::theme_get_current().profile);
       case Util::Log::LogLevel::INFO:
-        return color_to_imcolor(theme_get_current().info);
+        return Gui::color_to_imcolor(Gui::theme_get_current().info);
       case Util::Log::LogLevel::WARN:
-        return color_to_imcolor(theme_get_current().warning);
+        return Gui::color_to_imcolor(Gui::theme_get_current().warning);
       case Util::Log::LogLevel::ERROR:
-        return color_to_imcolor(theme_get_current().error);
+        return Gui::color_to_imcolor(Gui::theme_get_current().error);
       case Util::Log::LogLevel::FATAL:
-        return color_to_imcolor(theme_get_current().error);
+        return Gui::color_to_imcolor(Gui::theme_get_current().error);
       default:
-        return color_to_imcolor(theme_get_current().text);
+        return Gui::color_to_imcolor(Gui::theme_get_current().text);
       }
     }
 
@@ -106,7 +108,7 @@ namespace Low {
       ImGui::SetCursorScreenPos(
           ImVec2(l_RowMin.x, l_RowMin.y + l_IconPaddingTop));
 
-      ImGui::PushFont(Fonts::UI(40));
+      ImGui::PushFont(Gui::Fonts::UI(40));
       ImGui::PushStyleColor(ImGuiCol_Text,
                             get_color_for_level(p_Entry.level));
       ImGui::Text(get_icon_for_level(p_Entry.level));
@@ -123,11 +125,11 @@ namespace Low {
 
       ImGui::BeginGroup();
       {
-        ImGui::PushFont(Fonts::UI());
+        ImGui::PushFont(Gui::Fonts::UI());
         ImGui::TextWrapped(p_Entry.message.c_str());
         ImGui::PopFont();
 
-        ImGui::PushFont(Fonts::UI(14, Fonts::Weight::Light));
+        ImGui::PushFont(Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
         ImVec4 l_Color = ImGui::GetStyleColorVec4(ImGuiCol_Text);
         l_Color.w = 0.3f;
         ImGui::PushStyleColor(ImGuiCol_Text, l_Color);
@@ -217,7 +219,7 @@ namespace Low {
       ImGui::SameLine();
 
       static char l_Search[128] = "";
-      Gui::SearchField("##searchinput", l_Search,
+      EdGui::SearchField("##searchinput", l_Search,
                        IM_ARRAYSIZE(l_Search), {0.0f, 3.0f});
 
       ImGui::Dummy({0.0f, 3.0f});

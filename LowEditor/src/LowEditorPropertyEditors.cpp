@@ -3,11 +3,12 @@
 
 #include "LowEditor.h"
 #include "LowEditorGui.h"
-#include "LowEditorIcons.h"
-#include "LowEditorThemes.h"
 #include "LowEditorBase.h"
-#include "LowEditorFonts.h"
 #include "LowEditorTypeEditor.h"
+
+#include "LowGuiFonts.h"
+#include "LowGuiIcons.h"
+#include "LowGuiThemes.h"
 
 #include "LowCore.h"
 #include "LowCoreScriptAsset.h"
@@ -380,21 +381,21 @@ namespace Low {
         const bool l_Clicked = ImGui::IsItemClicked();
 
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
 
         const ImU32 l_BackgroundColor =
-            p_Selected  ? color_to_imcolor(l_Theme.headerActive)
-            : l_Hovered ? color_to_imcolor(l_Theme.headerHover)
-                        : color_to_imcolor(l_Theme.input);
+            p_Selected  ? Gui::color_to_imcolor(l_Theme.headerActive)
+            : l_Hovered ? Gui::color_to_imcolor(l_Theme.headerHover)
+                        : Gui::color_to_imcolor(l_Theme.input);
 
         l_DrawList->AddRectFilled(l_Pos, l_Max, l_BackgroundColor,
                                   l_Rounding);
         l_DrawList->AddRect(l_Pos, l_Max,
-                            color_to_imcolor(l_Theme.border),
+                            Gui::color_to_imcolor(l_Theme.border),
                             l_Rounding);
         l_DrawList->AddRectFilled(
             l_Pos, ImVec2(l_Pos.x + 3.0f, l_Max.y),
-            color_to_imcolor(get_color_for_asset_type(p_AssetType)),
+            Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
 
         const ImVec2 l_ThumbMin = l_Pos + ImVec2(10.0f, 5.0f);
@@ -417,7 +418,7 @@ namespace Low {
             get_asset_type_name(p_AssetType));
         ImVec4 l_TypeColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
         l_TypeColor.w = 0.3f;
-        ImGui::PushFont(Fonts::UI(14, Fonts::Weight::Light));
+        ImGui::PushFont(Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
         l_DrawList->AddText(ImVec2(l_TextX, l_Pos.y + 31.0f),
                             ImColor(l_TypeColor), l_TypeName.c_str());
         ImGui::PopFont();
@@ -447,21 +448,21 @@ namespace Low {
         const bool l_Clicked = ImGui::IsItemClicked();
 
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
 
         const ImU32 l_BackgroundColor =
-            p_Selected  ? color_to_imcolor(l_Theme.headerActive)
-            : l_Hovered ? color_to_imcolor(l_Theme.headerHover)
-                        : color_to_imcolor(l_Theme.input);
+            p_Selected  ? Gui::color_to_imcolor(l_Theme.headerActive)
+            : l_Hovered ? Gui::color_to_imcolor(l_Theme.headerHover)
+                        : Gui::color_to_imcolor(l_Theme.input);
 
         l_DrawList->AddRectFilled(l_Pos, l_Max, l_BackgroundColor,
                                   l_Rounding);
         l_DrawList->AddRect(l_Pos, l_Max,
-                            color_to_imcolor(l_Theme.border),
+                            Gui::color_to_imcolor(l_Theme.border),
                             l_Rounding);
         l_DrawList->AddRectFilled(
             l_Pos, ImVec2(l_Pos.x + 3.0f, l_Max.y),
-            color_to_imcolor(get_color_for_asset_type(p_AssetType)),
+            Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
 
         const ImVec2 l_ThumbMin = l_Pos + ImVec2(10.0f, 5.0f);
@@ -484,7 +485,7 @@ namespace Low {
             get_asset_type_name(p_AssetType));
         ImVec4 l_TypeColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
         l_TypeColor.w = 0.3f;
-        ImGui::PushFont(Fonts::UI(14, Fonts::Weight::Light));
+        ImGui::PushFont(Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
         l_DrawList->AddText(ImVec2(l_TextX, l_Pos.y + 31.0f),
                             ImColor(l_TypeColor), l_TypeName.c_str());
         ImGui::PopFont();
@@ -619,26 +620,26 @@ namespace Low {
         ImVec2 l_WidgetSize = ImVec2(l_FieldWidth, l_FieldHeight);
 
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
         const float l_Rounding = 3.0f;
         const ImVec2 l_FieldMax = l_CursorPos + l_WidgetSize;
         const ImVec2 l_ButtonMin(l_FieldMax.x - l_ButtonWidth,
                                  l_CursorPos.y);
 
         l_DrawList->AddRectFilled(l_CursorPos, l_FieldMax,
-                                  color_to_imcolor(l_Theme.input),
+                                  Gui::color_to_imcolor(l_Theme.input),
                                   l_Rounding);
         l_DrawList->AddRect(l_CursorPos, l_FieldMax,
-                            color_to_imcolor(l_Theme.border),
+                            Gui::color_to_imcolor(l_Theme.border),
                             l_Rounding);
         l_DrawList->AddRectFilled(
             l_CursorPos, ImVec2(l_CursorPos.x + 3.0f, l_FieldMax.y),
-            color_to_imcolor(get_color_for_asset_type(p_AssetType)),
+            Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
         l_DrawList->AddLine(
             ImVec2(l_ButtonMin.x, l_CursorPos.y + 6.0f),
             ImVec2(l_ButtonMin.x, l_FieldMax.y - 6.0f),
-            color_to_imcolor(l_Theme.button));
+            Gui::color_to_imcolor(l_Theme.button));
 
         ImGui::InvisibleButton("##asset_handle_value",
                                ImVec2(l_FieldWidth, l_FieldHeight));
@@ -693,12 +694,12 @@ namespace Low {
                        (l_ButtonWidth - l_IconSize.x) * 0.5f,
                    l_Pos.y + (l_FieldHeight - l_IconSize.y) * 0.5f +
                        1.0f),
-            color_to_imcolor(l_Theme.subtext), ICON_LC_CIRCLE_DOT);
+            Gui::color_to_imcolor(l_Theme.subtext), ICON_LC_CIRCLE_DOT);
 
         if (ImGui::BeginPopup(l_PopupName.c_str())) {
 #define SEARCH_BUFFER_SIZE 255
           static char l_SearchBuffer[SEARCH_BUFFER_SIZE] = {'\0'};
-          Gui::SearchField("##asset_search", l_SearchBuffer,
+          EdGui::SearchField("##asset_search", l_SearchBuffer,
                            SEARCH_BUFFER_SIZE, {0.0f, 4.0f});
 #undef SEARCH_BUFFER_SIZE
           ImGui::Spacing();
@@ -943,7 +944,7 @@ namespace Low {
         Util::String l_Label = "##";
         l_Label += p_Label.c_str();
 
-        if (Gui::InputText(l_Label.c_str(), l_Buffer, 255,
+        if (EdGui::InputText(l_Label.c_str(), l_Buffer, 255,
                            ImGuiInputTextFlags_EnterReturnsTrue)) {
           p_Name.m_Index = LOW_NAME(l_Buffer).m_Index;
           return true;
@@ -974,7 +975,7 @@ namespace Low {
             return true;
           }
         } else {
-          if (Gui::InputText(l_Label.c_str(), l_Buffer, 1024,
+          if (EdGui::InputText(l_Label.c_str(), l_Buffer, 1024,
                              ImGuiInputTextFlags_EnterReturnsTrue)) {
             p_String = l_Buffer;
             return true;
@@ -1000,7 +1001,7 @@ namespace Low {
         Math::Vector3 l_Vector =
             Math::VectorUtil::to_euler(p_Quaternion);
 
-        if (Gui::Vector3Edit(l_Vector)) {
+        if (EdGui::Vector3Edit(l_Vector)) {
           p_Quaternion = Math::VectorUtil::from_euler(l_Vector);
           return true;
         }
@@ -1014,7 +1015,7 @@ namespace Low {
       {
         Math::Vector3 l_Vector = p_Vector;
 
-        if (Gui::Vector3Edit(l_Vector)) {
+        if (EdGui::Vector3Edit(l_Vector)) {
           p_Vector = l_Vector;
           return true;
         }
@@ -1049,7 +1050,7 @@ namespace Low {
         l_Label += p_Label.c_str();
 
         // ImGui::DragFloat(l_Label.c_str(), &p_Float);
-        return Gui::DragFloatWithButtons(l_Label.c_str(), &p_Float);
+        return EdGui::DragFloatWithButtons(l_Label.c_str(), &p_Float);
       }
 
       bool render_uint32_editor(Util::String &p_Label, u32 &p_Value,
@@ -1060,7 +1061,7 @@ namespace Low {
         Util::String l_Label = "##";
         l_Label += p_Label.c_str();
 
-        if (Gui::DragIntWithButtons(l_Label.c_str(), &l_LocalValue, 1,
+        if (EdGui::DragIntWithButtons(l_Label.c_str(), &l_LocalValue, 1,
                                     0, 50000)) {
           p_Value = l_LocalValue;
           return true;
@@ -1074,7 +1075,7 @@ namespace Low {
         Util::String l_Label = "##";
         l_Label += p_Label.c_str();
 
-        return Gui::DragIntWithButtons(l_Label.c_str(), &p_Value, 1,
+        return EdGui::DragIntWithButtons(l_Label.c_str(), &p_Value, 1,
                                        LOW_INT_MIN, LOW_INT_MAX);
       }
 
@@ -1145,7 +1146,7 @@ namespace Low {
                            l_FieldMin.y);
 
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
         const float l_Rounding = 3.0f;
 
         ImGui::InvisibleButton("##handle_selector_value",
@@ -1156,17 +1157,17 @@ namespace Low {
         }
 
         const ImU32 l_BackgroundColor =
-            l_Hovered ? color_to_imcolor(l_Theme.headerHover)
-                      : color_to_imcolor(l_Theme.input);
+            l_Hovered ? Gui::color_to_imcolor(l_Theme.headerHover)
+                      : Gui::color_to_imcolor(l_Theme.input);
         l_DrawList->AddRectFilled(l_FieldMin, l_FieldMax,
                                   l_BackgroundColor, l_Rounding);
         l_DrawList->AddRect(l_FieldMin, l_FieldMax,
-                            color_to_imcolor(l_Theme.border),
+                            Gui::color_to_imcolor(l_Theme.border),
                             l_Rounding);
         l_DrawList->AddLine(
             ImVec2(l_ButtonMin.x, l_FieldMin.y + 4.0f),
             ImVec2(l_ButtonMin.x, l_FieldMax.y - 4.0f),
-            color_to_imcolor(l_Theme.button));
+            Gui::color_to_imcolor(l_Theme.button));
 
         const float l_TextY =
             l_FieldMin.y +
@@ -1183,7 +1184,7 @@ namespace Low {
             ImVec2(
                 l_ButtonMin.x + (l_ButtonWidth - l_IconSize.x) * 0.5f,
                 l_FieldMin.y + (l_FieldHeight - l_IconSize.y) * 0.5f),
-            color_to_imcolor(l_Theme.subtext), ICON_LC_CIRCLE_DOT);
+            Gui::color_to_imcolor(l_Theme.subtext), ICON_LC_CIRCLE_DOT);
 
         if (ImGui::BeginDragDropTarget()) {
           if (const ImGuiPayload *l_Payload =
@@ -1202,7 +1203,7 @@ namespace Low {
         if (ImGui::BeginPopup(l_PopupName.c_str())) {
 #define SEARCH_BUFFER_SIZE 255
           static char l_SearchBuffer[SEARCH_BUFFER_SIZE] = {'\0'};
-          Gui::SearchField("##search", l_SearchBuffer,
+          EdGui::SearchField("##search", l_SearchBuffer,
                            SEARCH_BUFFER_SIZE, {0.0f, 3.0f});
 
 #undef SEARCH_BUFFER_SIZE
@@ -1347,8 +1348,8 @@ namespace Low {
 
         // Draw background with custom corner rounding
         ImDrawList *draw_list = ImGui::GetWindowDrawList();
-        ImVec4 bg_color = color_to_imvec4(
-            theme_get_current().input); // Customize color here
+        ImVec4 bg_color = Gui::color_to_imvec4(
+            Gui::theme_get_current().input); // Customize color here
         draw_list->AddRectFilled(cursor_pos,
                                  ImVec2(cursor_pos.x + widget_size.x,
                                         cursor_pos.y + widget_size.y),
@@ -1374,7 +1375,7 @@ namespace Low {
               l_Pos,
               ImVec2(l_Pos.x + 3.0f,
                      l_Pos.y + ImGui::GetFrameHeight()),
-              color_to_imcolor(get_color_for_asset_type(l_AssetType)),
+              Gui::color_to_imcolor(get_color_for_asset_type(l_AssetType)),
               2.0f, ImDrawFlags_RoundCornersLeft);
           l_TextOffsetX = ASSET_SELECTOR_PREVIEW_SIZE + 9.0f;
         }
@@ -1416,7 +1417,7 @@ namespace Low {
 #define SEARCH_BUFFER_SIZE 255
           static char l_SearchBuffer[SEARCH_BUFFER_SIZE] = {'\0'};
           if (l_IsAssetSelector) {
-            Gui::SearchField("##asset_search", l_SearchBuffer,
+            EdGui::SearchField("##asset_search", l_SearchBuffer,
                              SEARCH_BUFFER_SIZE, {0.0f, 4.0f});
             ImGui::Spacing();
           }
@@ -1588,7 +1589,7 @@ namespace Low {
       bool render_color_selector(Util::String p_Label,
                                  Math::Color *p_Color)
       {
-        return Gui::ColorRGBAInput(
+        return EdGui::ColorRGBAInput(
             (Util::String("##") + p_Label).c_str(), p_Color);
       }
 
@@ -1599,7 +1600,7 @@ namespace Low {
 
         Math::ColorRGB l_Color = p_Color;
 
-        if (Gui::ColorRGBInput((Util::String("##") + p_Label).c_str(),
+        if (EdGui::ColorRGBInput((Util::String("##") + p_Label).c_str(),
                                &l_Color)) {
           p_Color = l_Color;
           return true;
@@ -1680,7 +1681,7 @@ namespace Low {
           Util::List<T> &p_Value, const u32 p_ElementType,
           const Util::TypeIdentifier p_ElementHandleType)
       {
-        CollectionListResult l_CollResult = Gui::collection_list(
+        CollectionListResult l_CollResult = EdGui::collection_list(
             [&p_Value, p_ElementType, p_ElementHandleType]() {
               const float l_AvailableWidth =
                   ImGui::GetContentRegionAvail().x;
@@ -1715,7 +1716,7 @@ namespace Low {
 
                 ImGui::SameLine();
 
-                if (Gui::Button(LOW_EDITOR_ICON_DELETE)) {
+                if (Gui::Button(LOW_GUI_ICON_DELETE)) {
                   l_DeleteAt = i;
                 }
 
@@ -1886,7 +1887,7 @@ namespace Low {
                l_EnumInfo.entries) {
             bool i_Active = l_Mask->has_raw(i_Entry.value);
 
-            if (Gui::Checkbox(i_Entry.name.c_str(), &i_Active)) {
+            if (EdGui::Checkbox(i_Entry.name.c_str(), &i_Active)) {
               l_Mask->set_raw(i_Entry.value, i_Active);
               l_Changed = true;
             }
@@ -2612,7 +2613,7 @@ namespace Low {
         bool l_Changed = false;
 
         ImGui::PushID(p_StructPtr);
-        if (Gui::CollapsibleHeader(p_Label.c_str())) {
+        if (EdGui::CollapsibleHeader(p_Label.c_str())) {
           ImGui::Indent(LOW_EDITOR_SPACING);
 
           const Util::RTTI::StructInfo &l_StructInfo =

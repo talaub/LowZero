@@ -4,9 +4,11 @@
 #include "LowEditorMainWindow.h"
 #include "LowEditorTypeEditor.h"
 #include "LowEditorGui.h"
-#include "LowEditorIcons.h"
 #include "LowEditorNotifications.h"
-#include "LowEditorThemes.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiIcons.h"
+#include "LowGuiButtons.h"
 
 #include "LowUtilLogger.h"
 #include "imgui.h"
@@ -73,9 +75,9 @@ namespace Low {
         l_NotificationSubtitle += l_NameString;
         l_NotificationSubtitle += "'";
 
-        push_notification(LOW_EDITOR_ICON_SAVE, "Saved",
+        push_notification(LOW_GUI_ICON_SAVE, "Saved",
                           l_NotificationSubtitle, "", 5.0f,
-                          theme_get_current().save);
+                          Gui::theme_get_current().save);
       }
 
       TypeEditor::handle_after_save(p_Handle);
@@ -146,7 +148,7 @@ namespace Low {
     {
       Util::List<Util::Handle> l_HandlesToDelete;
 
-      Gui::SearchField("##searchinput", m_Search,
+      EdGui::SearchField("##searchinput", m_Search,
                        IM_ARRAYSIZE(m_Search), {0.0f, 3.0f});
 
       ImGui::Dummy({0.0f, 4.0f});
@@ -235,7 +237,7 @@ namespace Low {
             "You are about to create a new asset. Please select "
             "a name.");
         static char l_NameBuffer[255];
-        Gui::InputText("##name", l_NameBuffer, 255);
+        EdGui::InputText("##name", l_NameBuffer, 255);
         ImGui::Dummy({0.0f, 3.0f});
 
         ImGui::Separator();

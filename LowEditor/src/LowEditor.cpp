@@ -38,16 +38,17 @@
 #include "LowCoreConvexHullCollider.h"
 #include "LowCoreGameMode.h"
 
+#include "LowGuiThemes.h"
+#include "LowGuiIcons.h"
+#include "LowGuiFonts.h"
+
 #include "LowEditorMainWindow.h"
-#include "LowEditorThemes.h"
 #include "LowEditorCommonOperations.h"
 #include "LowEditorAssetCreation.h"
 #include "LowEditorDetailsWidget.h"
 #include "LowEditorEditingWidget.h"
 #include "LowEditorTypeEditor.h"
-#include "LowEditorIcons.h"
 #include "LowEditorNotifications.h"
-#include "LowEditorFonts.h"
 #include "LowEditorScriptWidget.h"
 #include "LowEditorSimpleAssetEditors.h"
 #include "LowEditorUiWidgetEditor.h"
@@ -987,12 +988,12 @@ namespace Low {
       }
 
       if (l_Root["theme"]) {
-        theme_apply(l_Root["theme"].as<Util::Name>());
-      } else if (theme_exists(N(dracula))) {
-        theme_apply(N(dracula));
+        Gui::theme_apply(l_Root["theme"].as<Util::Name>());
+      } else if (Gui::theme_exists(N(dracula))) {
+        Gui::theme_apply(N(dracula));
       }
 
-      g_UserSettings[N(theme)] = theme_get_current_name();
+      g_UserSettings[N(theme)] = Gui::theme_get_current_name();
       g_UserSettings[N(loaded_scene)] = l_Scene.get_name();
 
       if (l_Root["stored"]) {
@@ -1534,7 +1535,7 @@ namespace Low {
         Util::String l_BasePath =
             Util::get_project().engineDataPath + "/fonts/";
         // During engine/editor init:
-        Fonts::set_paths({
+        Gui::Fonts::set_paths({
             /* roboto_regular_ttf = */ l_BasePath +
                 "Roboto-Regular.ttf",
             /* roboto_medium_ttf  = */
@@ -1557,14 +1558,14 @@ namespace Low {
             l_BasePath + "lucide.ttf", // if you have it
         });
 
-        Fonts::set_preset_sizes(
+        Gui::Fonts::set_preset_sizes(
             {12, 14, 17, 19, 25, 28, 33, 40}); // whatever you like
                                                //
         float l_Dpi = ImGui::GetMainViewport()->DpiScale;
 
-        Fonts::initialize(l_Dpi);
+        Gui::Fonts::initialize(l_Dpi);
 
-        ImGui::GetIO().FontDefault = Fonts::UI(17);
+        ImGui::GetIO().FontDefault = Gui::Fonts::UI(17);
       }
 
       initialize_main_window();
@@ -1579,22 +1580,22 @@ namespace Low {
 
       {
         g_AssetTypeColor[AssetType::Script] =
-            color_from_hex("#41bf5c");
+            Gui::color_from_hex("#41bf5c");
         g_AssetTypeColor[AssetType::Material] =
-            color_from_hex("#7c40c1");
+            Gui::color_from_hex("#7c40c1");
         g_AssetTypeColor[AssetType::Texture] =
-            color_from_hex("#bf5641");
-        g_AssetTypeColor[AssetType::Font] = color_from_hex("#b744ac");
-        g_AssetTypeColor[AssetType::Mesh] = color_from_hex("#baa343");
+            Gui::color_from_hex("#bf5641");
+        g_AssetTypeColor[AssetType::Font] = Gui::color_from_hex("#b744ac");
+        g_AssetTypeColor[AssetType::Mesh] = Gui::color_from_hex("#baa343");
         g_AssetTypeColor[AssetType::Flode] =
-            color_from_hex("#c47a32");
-        g_AssetTypeColor[AssetType::File] = color_from_hex("#b2b2b2");
+            Gui::color_from_hex("#c47a32");
+        g_AssetTypeColor[AssetType::File] = Gui::color_from_hex("#b2b2b2");
         g_AssetTypeColor[AssetType::UiWidget] =
-            color_from_hex("#4bb3bb");
+            Gui::color_from_hex("#4bb3bb");
         g_AssetTypeColor[AssetType::Skeleton] =
-            color_from_hex("#212fac");
+            Gui::color_from_hex("#212fac");
         g_AssetTypeColor[AssetType::AnimClip] =
-            color_from_hex("#AC212F");
+            Gui::color_from_hex("#AC212F");
 
         g_AssetTypeName[AssetType::File] = "File";
         g_AssetTypeName[AssetType::Texture] = "Texture";
@@ -2026,7 +2027,7 @@ namespace Low {
 
         l_Config["widgets"].push_back(i_Widget);
       }
-      l_Config["theme"] = theme_get_current_name().c_str();
+      l_Config["theme"] = Gui::theme_get_current_name().c_str();
 
       Util::user_settings().serialize(l_Config["stored"]);
 

@@ -1,7 +1,9 @@
 #include "LowEditorJobWidget.h"
 
 #include "LowEditorGui.h"
-#include "LowEditorThemes.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiButtons.h"
 
 #include "LowUtilJobManager.h"
 
@@ -36,7 +38,7 @@ namespace Low {
     static Math::Color
     get_status_color(Util::JobManager::Background::JobStatus p_Status)
     {
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
       using namespace Util::JobManager::Background;
 
       switch (p_Status) {
@@ -64,7 +66,7 @@ namespace Low {
     static void render_metric(const char *p_Label, uint32_t p_Value,
                               const Math::Color &p_Color)
     {
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
       ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
       const ImVec2 l_Pos = ImGui::GetCursorScreenPos();
       const float l_Width = ImGui::GetContentRegionAvail().x;
@@ -72,10 +74,10 @@ namespace Low {
       const ImVec2 l_Max(l_Pos.x + l_Width, l_Pos.y + l_Height);
 
       l_DrawList->AddRectFilled(
-          l_Pos, l_Max, color_to_imcolor(l_Theme.input), 3.0f);
+          l_Pos, l_Max, Gui::color_to_imcolor(l_Theme.input), 3.0f);
       l_DrawList->AddRectFilled(l_Pos,
                                 ImVec2(l_Pos.x + 3.0f, l_Max.y),
-                                color_to_imcolor(p_Color), 3.0f,
+                                Gui::color_to_imcolor(p_Color), 3.0f,
                                 ImDrawFlags_RoundCornersLeft);
 
       ImGui::SetCursorScreenPos(
@@ -98,14 +100,14 @@ namespace Low {
             &p_Jobs,
         Util::JobManager::Tracking::JobType p_Type)
     {
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
 
       ImGui::PushStyleColor(ImGuiCol_TableHeaderBg,
-                            color_to_imvec4(l_Theme.header));
+                            Gui::color_to_imvec4(l_Theme.header));
       ImGui::PushStyleColor(ImGuiCol_TableRowBg,
-                            color_to_imvec4(l_Theme.base));
+                            Gui::color_to_imvec4(l_Theme.base));
       ImGui::PushStyleColor(ImGuiCol_TableRowBgAlt,
-                            color_to_imvec4(l_Theme.input));
+                            Gui::color_to_imvec4(l_Theme.input));
 
       if (ImGui::BeginTable(p_Id, 5,
                             ImGuiTableFlags_RowBg |
@@ -134,7 +136,7 @@ namespace Low {
           ImGui::TableSetColumnIndex(0);
           ImGui::PushStyleColor(
               ImGuiCol_Text,
-              color_to_imvec4(get_status_color(i_Job.status)));
+              Gui::color_to_imvec4(get_status_color(i_Job.status)));
           ImGui::TextUnformatted(get_status_label(i_Job.status));
           ImGui::PopStyleColor();
 
@@ -151,7 +153,7 @@ namespace Low {
           ImGui::TableSetColumnIndex(3);
           ImGui::PushStyleColor(
               ImGuiCol_PlotHistogram,
-              color_to_imvec4(get_status_color(i_Job.status)));
+              Gui::color_to_imvec4(get_status_color(i_Job.status)));
           ImGui::ProgressBar(i_Job.progress, ImVec2(-FLT_MIN, 0.0f),
                              "");
           ImGui::PopStyleColor();
@@ -226,22 +228,22 @@ namespace Low {
 
       ImGui::Spacing();
       render_metric(ICON_LC_HARD_DRIVE " Active IO", l_ActiveIo,
-                    theme_get_current().info);
+                    Gui::theme_get_current().info);
       render_metric(ICON_LC_CPU " Active background",
-                    l_ActiveBackground, theme_get_current().profile);
+                    l_ActiveBackground, Gui::theme_get_current().profile);
       render_metric(ICON_LC_CHECK_CHECK " Completed", l_Completed,
-                    theme_get_current().success);
+                    Gui::theme_get_current().success);
 
       ImGui::Spacing();
-      if (Gui::CollapsibleHeader("IO Jobs", ICON_LC_HARD_DRIVE,
-                                 theme_get_current().info)) {
+      if (EdGui::CollapsibleHeader("IO Jobs", ICON_LC_HARD_DRIVE,
+                                 Gui::theme_get_current().info)) {
         render_job_table("IoJobs", l_Jobs,
                          Util::JobManager::Tracking::JobType::IO);
       }
 
       ImGui::Spacing();
-      if (Gui::CollapsibleHeader("Background Jobs", ICON_LC_CPU,
-                                 theme_get_current().profile)) {
+      if (EdGui::CollapsibleHeader("Background Jobs", ICON_LC_CPU,
+                                 Gui::theme_get_current().profile)) {
         render_job_table(
             "BackgroundJobs", l_Jobs,
             Util::JobManager::Tracking::JobType::Background);

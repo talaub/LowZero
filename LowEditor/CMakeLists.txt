@@ -45,6 +45,7 @@ source_group("Flode Source Files" FILES ${FLODE_SOURCES})
 add_dependencies(LowEditor
   LowUtil
   LowMath
+  LowGui
   LowRenderer2
   LowCore
   #nativefiledialog
@@ -76,6 +77,7 @@ target_link_libraries(LowEditor PRIVATE
   LowCore
   LowRenderer2
   LowUtil
+  LowGui
   LowMath
   #nativefiledialog
   assimp

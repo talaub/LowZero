@@ -3,7 +3,7 @@
 #include "LowEditorApi.h"
 
 #include "LowEditorWidget.h"
-#include "LowEditorFonts.h"
+#include "LowGuiFonts.h"
 #include "LowUtilName.h"
 #include "LowUtilFileSystem.h"
 #include "LowEditor.h"
@@ -33,7 +33,7 @@ namespace Low {
       bool added = false;
     };
 
-    namespace Gui {
+    namespace EdGui {
 
       extern const ImVec2 g_AssetCardSize;
 
@@ -76,6 +76,8 @@ namespace Low {
                                          Math::Color *value,
                                          float p_Scale = 1.0f);
 
+        void LOW_EDITOR_API VerticalSeparator(float p_Padding = 8.0f);
+
       bool LOW_EDITOR_API DragIntWithButtons(
           const char *label, int *value, int speed = 1,
           int min = -50000, int max = 50000,
@@ -92,31 +94,6 @@ namespace Low {
 
       bool LOW_EDITOR_API ToggleButtonSimple(const char *p_Label,
                                              bool *p_Value);
-
-      bool LOW_EDITOR_API Button(const char *p_Label,
-                                 bool p_Disabled = false,
-                                 const char *p_Icon = nullptr,
-                                 Low::Math::Color p_IconColor =
-                                     Low::Math::Color(1.0f, 1.0f,
-                                                      1.0f, 1.0f));
-
-      bool LOW_EDITOR_API DetailButton(
-          const Util::String &p_Text,
-          Util::Function<void()> p_Subline = nullptr,
-          const char *p_Icon = nullptr,
-          Low::Math::Color p_IconColor = Low::Math::Color(1.0f, 1.0f,
-                                                          1.0f, 1.0f),
-          const bool p_Selected = false);
-      void LOW_EDITOR_API VerticalSeparator(float p_Padding = 8.0f);
-      bool LOW_EDITOR_API AddButton(bool p_Disabled = false);
-      bool LOW_EDITOR_API AddButton(const char *p_Label,
-                                    bool p_Disabled = false);
-      bool LOW_EDITOR_API SaveButton(bool p_Disabled = false);
-      bool LOW_EDITOR_API ClearButton(bool p_Disabled = false);
-      bool LOW_EDITOR_API DeleteButton(bool p_Disabled = false);
-      bool LOW_EDITOR_API EditButton(bool p_Disabled = false);
-      bool LOW_EDITOR_API EditButton(const char *p_Label,
-                                     bool p_Disabled = false);
 
       bool LOW_EDITOR_API TreeNodeBehavior(
           ImGuiID id, ImGuiTreeNodeFlags flags, const char *label,
@@ -177,6 +154,6 @@ namespace Low {
                                  Util::Handle p_Handle);
       bool LOW_EDITOR_API RenamePopup(const char *p_Id);
 
-    } // namespace Gui
+    } // namespace EdGui
   } // namespace Editor
 } // namespace Low

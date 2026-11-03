@@ -5,7 +5,6 @@
 
 #include "LowCoreEntity.h"
 
-#include "LowEditorThemes.h"
 #include "LowMathVectorUtil.h"
 
 #include "LowUtilString.h"
@@ -14,7 +13,11 @@
 #include "IconsFontAwesome5.h"
 #include "IconsLucide.h"
 #include <string.h>
-#include "LowEditorIcons.h"
+
+#include "LowGuiIcons.h"
+#include "LowGuiFonts.h"
+#include "LowGuiThemes.h"
+#include "LowGuiButtons.h"
 
 #include "LowRenderer.h"
 #include "LowRendererResourceManager.h"
@@ -24,23 +27,24 @@
 
 namespace Low {
   namespace Editor {
-    namespace Gui {
+    namespace EdGui {
 
       void Heading2(const char *p_Text)
       {
-        ImGui::PushFont(Fonts::UI());
+        ImGui::PushFont(Gui::Fonts::UI());
         ImGui::TextWrapped(p_Text);
         ImGui::PopFont();
       }
 
       void SectionHeader(const char *p_Icon, const char *p_Title)
       {
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
 
         ImGui::Dummy(ImVec2(0.0f, 10.0f));
-        ImGui::PushFont(Fonts::UI(12.0f, Fonts::Weight::Bold));
+        ImGui::PushFont(
+            Gui::Fonts::UI(12.0f, Gui::Fonts::Weight::Bold));
         ImGui::PushStyleColor(ImGuiCol_Text,
-                              color_to_imvec4(l_Theme.subtext));
+                              Gui::color_to_imvec4(l_Theme.subtext));
         ImGui::TextUnformatted(p_Icon);
         ImGui::SameLine(0.0f, 6.0f);
         ImGui::TextUnformatted(p_Title);
@@ -52,7 +56,7 @@ namespace Low {
             l_LineStart,
             ImVec2(l_LineStart.x + ImGui::GetContentRegionAvail().x,
                    l_LineStart.y),
-            ImGui::GetColorU32(color_to_imvec4(l_Theme.border)));
+            ImGui::GetColorU32(Gui::color_to_imvec4(l_Theme.border)));
         ImGui::Dummy(ImVec2(0.0f, 6.0f));
       }
 
@@ -72,8 +76,8 @@ namespace Low {
 
         // Draw background with custom corner rounding
         ImDrawList *draw_list = ImGui::GetWindowDrawList();
-        ImVec4 bg_color = color_to_imvec4(
-            theme_get_current().input); // Customize color here
+        ImVec4 bg_color = Gui::color_to_imvec4(
+            Gui::theme_get_current().input); // Customize color here
 
         const float l_BorderThickness = 2.0f;
 
@@ -138,8 +142,8 @@ namespace Low {
 
         // Draw background with custom corner rounding
         ImDrawList *draw_list = ImGui::GetWindowDrawList();
-        ImVec4 bg_color = color_to_imvec4(
-            theme_get_current().input); // Customize color here
+        ImVec4 bg_color = Gui::color_to_imvec4(
+            Gui::theme_get_current().input); // Customize color here
         draw_list->AddRectFilled(
             cursor_pos,
             ImVec2(cursor_pos.x + widget_size.x,
@@ -280,16 +284,16 @@ namespace Low {
         const float l_Width = (l_FullWidth - l_Spacing) / 2.0f;
 
         bool l_Changed = false;
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
 
         ImGui::BeginGroup();
 
         l_Changed |= draw_single_coefficient_editor(
-            "X", color_to_imcolor(l_Theme.coords0), &p_Vector.x,
+            "X", Gui::color_to_imcolor(l_Theme.coords0), &p_Vector.x,
             l_Width, l_Spacing, false);
 
         l_Changed |= draw_single_coefficient_editor(
-            "Y", color_to_imcolor(l_Theme.coords1), &p_Vector.y,
+            "Y", Gui::color_to_imcolor(l_Theme.coords1), &p_Vector.y,
             l_Width, 0.0f, true);
 
         ImGui::EndGroup();
@@ -299,10 +303,10 @@ namespace Low {
 
       bool Vector3Edit(Math::Vector3 &p_Vector, float p_MaxWidth)
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         const float l_Scale = 1.0f;
         ImFont *l_Font =
-            Fonts::UI(19.0f * l_Scale, Fonts::Weight::Regular);
+            Gui::Fonts::UI(19.0f * l_Scale, Gui::Fonts::Weight::Regular);
 
         float l_FullWidth = ImGui::CalcItemWidth();
         if (p_MaxWidth > 0.0f) {
@@ -331,13 +335,13 @@ namespace Low {
                             ImVec2(0.0f, 0.0f));
 
         ImGui::PushStyleColor(ImGuiCol_FrameBg,
-                              color_to_imvec4(l_Theme.input));
+                              Gui::color_to_imvec4(l_Theme.input));
         ImGui::PushStyleColor(ImGuiCol_FrameBgHovered,
-                              color_to_imvec4(l_Theme.inputHover));
+                              Gui::color_to_imvec4(l_Theme.inputHover));
         ImGui::PushStyleColor(ImGuiCol_FrameBgActive,
-                              color_to_imvec4(l_Theme.inputActive));
+                              Gui::color_to_imvec4(l_Theme.inputActive));
         ImGui::PushStyleColor(ImGuiCol_Border,
-                              color_to_imvec4(l_Theme.button));
+                              Gui::color_to_imvec4(l_Theme.button));
 
         bool l_Changed = false;
         const float l_ChannelWidth =
@@ -349,14 +353,14 @@ namespace Low {
         ImVec2 l_FrameMax(l_FrameMin.x + l_FrameWidth,
                           l_FrameMin.y + l_FrameHeight);
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-        const ImU32 l_InputColor = color_to_imcolor(l_Theme.input);
-        const ImU32 l_BorderColor = color_to_imcolor(l_Theme.button);
+        const ImU32 l_InputColor = Gui::color_to_imcolor(l_Theme.input);
+        const ImU32 l_BorderColor = Gui::color_to_imcolor(l_Theme.button);
         const ImU32 l_DividerColor =
-            color_to_imcolor(l_Theme.subtext);
+            Gui::color_to_imcolor(l_Theme.subtext);
         const ImU32 l_ChannelColors[3] = {
-            color_to_imcolor(l_Theme.coords0),
-            color_to_imcolor(l_Theme.coords1),
-            color_to_imcolor(l_Theme.coords2)};
+            Gui::color_to_imcolor(l_Theme.coords0),
+            Gui::color_to_imcolor(l_Theme.coords1),
+            Gui::color_to_imcolor(l_Theme.coords2)};
         float *l_Values[3] = {&p_Vector.x, &p_Vector.y, &p_Vector.z};
         const char *l_Ids[3] = {"##X", "##Y", "##Z"};
 
@@ -418,18 +422,18 @@ namespace Low {
         const float l_Width =
             (l_FullWidth - (l_Spacing * 3.0f)) / 4.0f;
         bool l_Changed = false;
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
 
         ImGui::BeginGroup();
 
         l_Changed |= draw_single_coefficient_editor(
-            "X", color_to_imcolor(l_Theme.coords0), &p_Vector.x,
+            "X", Gui::color_to_imcolor(l_Theme.coords0), &p_Vector.x,
             l_Width, l_Spacing, false);
         l_Changed |= draw_single_coefficient_editor(
-            "Y", color_to_imcolor(l_Theme.coords1), &p_Vector.y,
+            "Y", Gui::color_to_imcolor(l_Theme.coords1), &p_Vector.y,
             l_Width, l_Spacing, false);
         l_Changed |= draw_single_coefficient_editor(
-            "Z", color_to_imcolor(l_Theme.coords2), &p_Vector.z,
+            "Z", Gui::color_to_imcolor(l_Theme.coords2), &p_Vector.z,
             l_Width, l_Spacing, false);
         l_Changed |= draw_single_coefficient_editor(
             "W", IM_COL32(173, 118, 255, 255), &p_Vector.w, l_Width,
@@ -536,7 +540,7 @@ namespace Low {
         using namespace ImGui;
 
         ImVec2 l_Pos = GetCursorScreenPos();
-        ImGui::PushFont(Fonts::UI());
+        ImGui::PushFont(Gui::Fonts::UI());
         draw_single_letter_label(p_Icon, p_Color, 22.0f,
                                  p_IconOffset);
         ImGui::PopFont();
@@ -560,7 +564,7 @@ namespace Low {
       bool SearchField(Util::String p_Label, char *p_SearchString,
                        int p_Length, ImVec2 p_IconOffset)
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
 
         const float rounding = 15.0f;
         const float icon_padding = 8.0f;
@@ -583,9 +587,9 @@ namespace Low {
           return false;
 
         ImU32 bg_col = ImGui::IsItemHovered()
-                           ? color_to_imcolor(l_Theme.input)
-                           : color_to_imcolor(l_Theme.input);
-        ImU32 border_col = color_to_imcolor(l_Theme.button);
+                           ? Gui::color_to_imcolor(l_Theme.input)
+                           : Gui::color_to_imcolor(l_Theme.input);
+        ImU32 border_col = Gui::color_to_imcolor(l_Theme.button);
 
         // Background + border
         window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col,
@@ -598,7 +602,7 @@ namespace Low {
             pos.x + icon_padding,
             pos.y +
                 (frame_height - ImGui::GetTextLineHeight()) * 0.5f));
-        ImGui::TextUnformatted(LOW_EDITOR_ICON_SEARCH);
+        ImGui::TextUnformatted(LOW_GUI_ICON_SEARCH);
 
         // Position input field
         ImGui::SameLine(0, spacing);
@@ -610,7 +614,7 @@ namespace Low {
         ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(0, 0, 0, 0));
 
         const float l_IconWidth =
-            ImGui::CalcTextSize(LOW_EDITOR_ICON_SEARCH).x;
+            ImGui::CalcTextSize(LOW_GUI_ICON_SEARCH).x;
 
         // Shrink width for input field
         ImGui::PushItemWidth(total_size.x - icon_padding * 2 -
@@ -714,10 +718,10 @@ namespace Low {
                                float speed, T min, T max,
                                const char *format, float p_Scale)
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         const float l_Scale = LOW_MATH_MAX(0.75f, p_Scale);
         ImFont *l_Font =
-            Fonts::UI(19.0f * l_Scale, Fonts::Weight::Regular);
+            Gui::Fonts::UI(19.0f * l_Scale, Gui::Fonts::Weight::Regular);
 
         ImGui::BeginGroup();
         ImGui::PushFont(l_Font);
@@ -742,19 +746,19 @@ namespace Low {
                             ImVec2(0.0f, 0.0f));
 
         ImGui::PushStyleColor(ImGuiCol_FrameBg,
-                              color_to_imvec4(l_Theme.input));
+                              Gui::color_to_imvec4(l_Theme.input));
         ImGui::PushStyleColor(ImGuiCol_FrameBgHovered,
-                              color_to_imvec4(l_Theme.inputHover));
+                              Gui::color_to_imvec4(l_Theme.inputHover));
         ImGui::PushStyleColor(ImGuiCol_FrameBgActive,
-                              color_to_imvec4(l_Theme.inputActive));
+                              Gui::color_to_imvec4(l_Theme.inputActive));
         ImGui::PushStyleColor(ImGuiCol_Border,
-                              color_to_imvec4(l_Theme.button));
+                              Gui::color_to_imvec4(l_Theme.button));
         ImGui::PushStyleColor(ImGuiCol_Button,
-                              color_to_imvec4(l_Theme.input));
+                              Gui::color_to_imvec4(l_Theme.input));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
-                              color_to_imvec4(l_Theme.inputHover));
+                              Gui::color_to_imvec4(l_Theme.inputHover));
         ImGui::PushStyleColor(ImGuiCol_ButtonActive,
-                              color_to_imvec4(l_Theme.inputActive));
+                              Gui::color_to_imvec4(l_Theme.inputActive));
 
         bool l_Edited = false;
 
@@ -776,7 +780,7 @@ namespace Low {
         const ImVec2 l_FrameMax(l_FrameMin.x + l_FrameWidth,
                                 l_FrameMin.y + l_FrameHeight);
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-        const ImU32 l_BorderColor = color_to_imcolor(l_Theme.button);
+        const ImU32 l_BorderColor = Gui::color_to_imcolor(l_Theme.button);
         const float l_DividerX0 = l_FrameMin.x + l_DragWidth;
         const float l_DividerX1 =
             l_FrameMin.x + l_DragWidth + l_ButtonWidth;
@@ -867,10 +871,10 @@ namespace Low {
                                        int p_ComponentCount,
                                        float p_Scale)
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         const float l_Scale = LOW_MATH_MAX(0.75f, p_Scale);
         ImFont *l_Font =
-            Fonts::UI(19.0f * l_Scale, Fonts::Weight::Regular);
+            Gui::Fonts::UI(19.0f * l_Scale, Gui::Fonts::Weight::Regular);
 
         ImGui::BeginGroup();
         ImGui::PushID(p_Label);
@@ -895,13 +899,13 @@ namespace Low {
                             ImVec2(0.0f, 0.0f));
 
         ImGui::PushStyleColor(ImGuiCol_FrameBg,
-                              color_to_imvec4(l_Theme.input));
+                              Gui::color_to_imvec4(l_Theme.input));
         ImGui::PushStyleColor(ImGuiCol_FrameBgHovered,
-                              color_to_imvec4(l_Theme.inputHover));
+                              Gui::color_to_imvec4(l_Theme.inputHover));
         ImGui::PushStyleColor(ImGuiCol_FrameBgActive,
-                              color_to_imvec4(l_Theme.inputActive));
+                              Gui::color_to_imvec4(l_Theme.inputActive));
         ImGui::PushStyleColor(ImGuiCol_Border,
-                              color_to_imvec4(l_Theme.button));
+                              Gui::color_to_imvec4(l_Theme.button));
 
         bool l_Edited = false;
         const float l_FullWidth = ImGui::CalcItemWidth();
@@ -917,10 +921,10 @@ namespace Low {
         ImVec2 l_FrameMax(l_FrameMin.x + l_FrameWidth,
                           l_FrameMin.y + l_FrameHeight);
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-        const ImU32 l_InputColor = color_to_imcolor(l_Theme.input);
-        const ImU32 l_BorderColor = color_to_imcolor(l_Theme.button);
+        const ImU32 l_InputColor = Gui::color_to_imcolor(l_Theme.input);
+        const ImU32 l_BorderColor = Gui::color_to_imcolor(l_Theme.button);
         const ImU32 l_TextMutedColor =
-            color_to_imcolor(l_Theme.subtext);
+            Gui::color_to_imcolor(l_Theme.subtext);
 
         l_DrawList->AddRectFilled(l_FrameMin, l_FrameMax,
                                   l_InputColor, l_Rounding);
@@ -947,10 +951,10 @@ namespace Low {
         const char *l_Labels[4] = {"%.2f", "%.2f", "%.2f", "%.2f"};
         const char *l_Ids[4] = {"##R", "##G", "##B", "##A"};
         const ImU32 l_ChannelColors[4] = {
-            color_to_imcolor(l_Theme.coords0),
-            color_to_imcolor(l_Theme.coords1),
-            color_to_imcolor(l_Theme.coords2),
-            color_to_imcolor(l_Theme.coords3)};
+            Gui::color_to_imcolor(l_Theme.coords0),
+            Gui::color_to_imcolor(l_Theme.coords1),
+            Gui::color_to_imcolor(l_Theme.coords2),
+            Gui::color_to_imcolor(l_Theme.coords3)};
 
         for (int i = 0; i < p_ComponentCount; ++i) {
           ImGui::SameLine(0.0f, 0.0f);
@@ -1161,211 +1165,6 @@ namespace Low {
         return is_open;
       }
 
-      bool Button(const char *p_Label, bool p_Disabled,
-                  const char *p_Icon, Low::Math::Color p_IconColor)
-      {
-        ImGuiWindow *window = ImGui::GetCurrentWindow();
-        if (window->SkipItems)
-          return false;
-
-        ImGuiContext &g = *ImGui::GetCurrentContext();
-        ImGuiStyle &style = g.Style;
-
-        ImVec2 l_LabelSize = ImGui::CalcTextSize(p_Label);
-        ImVec2 l_IconSize{15.0f, 15.0f};
-        const float l_TextIconSpacing = 7.0f;
-        const ImVec2 l_Spacing{10.0f, 5.0f};
-        const float l_ContentHeight =
-            LOW_MATH_MAX(l_IconSize.y, l_LabelSize.y);
-
-        ImVec2 l_Size =
-            ImVec2(l_IconSize.x + l_LabelSize.x + l_TextIconSpacing +
-                       (l_Spacing.x * 2.0f),
-                   l_ContentHeight + (l_Spacing.y * 2.0f));
-        if (p_Icon == nullptr) {
-          l_Size = ImVec2(l_LabelSize.x + (l_Spacing.x * 2.0f),
-                          l_ContentHeight + (l_Spacing.y * 2.0f));
-        }
-
-        ImVec2 l_Position = ImGui::GetCursorScreenPos();
-        ImRect bb(l_Position, ImVec2(l_Position.x + l_Size.x,
-                                     l_Position.y + l_Size.y));
-        ImGui::ItemSize(bb);
-        ImGuiID id = window->GetID(p_Label);
-        if (!ImGui::ItemAdd(bb, id))
-          return false;
-
-        bool hovered = ImGui::IsItemHovered();
-        bool held = ImGui::IsItemActive();
-        ImU32 border_col =
-            color_to_imcolor(theme_get_current().buttonBorder);
-        ImU32 bg_col =
-            held ? color_to_imcolor(theme_get_current().buttonActive)
-            : hovered
-                ? color_to_imcolor(theme_get_current().buttonHover)
-                : color_to_imcolor(theme_get_current().button);
-
-        float rounding = 3.0f;
-
-        // Draw background and border
-        window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col,
-                                        rounding);
-        window->DrawList->AddRect(bb.Min, bb.Max, border_col,
-                                  rounding, 0, 1.0f);
-
-        if (p_Icon != nullptr) {
-          const ImVec2 l_IconPosition{l_Position.x + l_Spacing.x,
-                                      l_Position.y + l_Spacing.y};
-          ImGui::PushStyleColor(ImGuiCol_Text,
-                                color_to_imvec4(Math::Color(
-                                    p_IconColor.r, p_IconColor.g,
-                                    p_IconColor.b, 1.0f)));
-          ImGui::RenderText(l_IconPosition, p_Icon);
-          ImGui::PopStyleColor();
-        }
-
-        // Draw label text
-        ImVec2 l_TextPos{l_Position.x + l_Spacing.x + l_IconSize.x +
-                             l_TextIconSpacing,
-                         l_Position.y + l_Spacing.y};
-
-        if (p_Icon == nullptr) {
-          l_TextPos.x = l_Position.x + l_Spacing.x;
-        }
-
-        ImGui::PushClipRect(bb.Min, bb.Max, true);
-        ImGui::RenderText(l_TextPos, p_Label);
-        ImGui::PopClipRect();
-
-        ImGui::SetCursorScreenPos(l_Position);
-        return ImGui::InvisibleButton(p_Label, l_Size) && !p_Disabled;
-      }
-
-      bool DetailButton(const Util::String &p_Text,
-                        Util::Function<void()> p_Subline,
-                        const char *p_Icon,
-                        Low::Math::Color p_IconColor,
-                        const bool p_Selected)
-      {
-        ImGuiWindow *window = ImGui::GetCurrentWindow();
-        if (window->SkipItems) {
-          return false;
-        }
-
-        const ImGuiID l_Id = window->GetID(p_Text.c_str());
-
-        const ImVec2 l_Spacing{10.0f, 8.0f};
-        const float l_TextIconSpacing = 7.0f;
-        const float l_SublineSpacing = 2.0f;
-
-        const ImVec2 l_Position = ImGui::GetCursorScreenPos();
-        const float l_Width = ImGui::GetContentRegionAvail().x;
-
-        // Content goes to channel 1 so the background (channel 0)
-        // can be drawn behind it once the final height is known
-        ImDrawList *l_DrawList = window->DrawList;
-        l_DrawList->ChannelsSplit(2);
-        l_DrawList->ChannelsSetCurrent(1);
-
-        ImGui::PushFont(Fonts::UI(20.0f, Fonts::Weight::Medium));
-
-        const ImVec2 l_TitleSize =
-            ImGui::CalcTextSize(p_Text.c_str());
-        float l_ContentX = l_Position.x + l_Spacing.x;
-
-        if (p_Icon != nullptr) {
-          const ImVec2 l_IconSize = ImGui::CalcTextSize(p_Icon);
-
-          const float l_IconOffsetY = 2.0f;
-
-          ImGui::PushStyleColor(ImGuiCol_Text,
-                                color_to_imvec4(Math::Color(
-                                    p_IconColor.r, p_IconColor.g,
-                                    p_IconColor.b, 1.0f)));
-          ImGui::RenderText(
-              ImVec2(l_ContentX,
-                     l_Position.y + l_Spacing.y + l_IconOffsetY),
-              p_Icon);
-          ImGui::PopStyleColor();
-          l_ContentX += l_IconSize.x + l_TextIconSpacing;
-        }
-
-        const float l_ContentMaxX =
-            l_Position.x + l_Width - l_Spacing.x;
-        ImGui::PushClipRect(l_Position,
-                            ImVec2(l_ContentMaxX, FLT_MAX), true);
-        ImGui::RenderText(
-            ImVec2(l_ContentX, l_Position.y + l_Spacing.y),
-            p_Text.c_str());
-        ImGui::PopClipRect();
-
-        ImGui::PopFont();
-
-        float l_ContentBottom =
-            l_Position.y + l_Spacing.y + l_TitleSize.y;
-
-        if (p_Subline) {
-          ImGui::SetCursorScreenPos(
-              ImVec2(l_ContentX, l_ContentBottom + l_SublineSpacing));
-
-          ImGui::PushID(l_Id);
-          ImGui::PushTextWrapPos(l_ContentMaxX - window->Pos.x +
-                                 window->Scroll.x);
-          ImGui::BeginGroup();
-          ImGui::PushStyleColor(
-              ImGuiCol_Text,
-              color_to_imvec4(theme_get_current().subtext));
-          p_Subline();
-          ImGui::PopStyleColor();
-          ImGui::EndGroup();
-          ImGui::PopTextWrapPos();
-          ImGui::PopID();
-
-          l_ContentBottom = LOW_MATH_MAX(l_ContentBottom,
-                                         ImGui::GetItemRectMax().y);
-        }
-
-        const ImRect bb(l_Position,
-                        ImVec2(l_Position.x + l_Width,
-                               l_ContentBottom + l_Spacing.y));
-
-        ImGui::SetCursorScreenPos(l_Position);
-        ImGui::ItemSize(bb);
-        if (!ImGui::ItemAdd(bb, l_Id)) {
-          l_DrawList->ChannelsMerge();
-          return false;
-        }
-
-        // Submitted after the subline, so interactive widgets inside
-        // it take hover/click priority over the button itself
-        bool l_Hovered = false;
-        bool l_Held = false;
-        const bool l_Pressed =
-            ImGui::ButtonBehavior(bb, l_Id, &l_Hovered, &l_Held);
-
-        const ImU32 l_BorderColor =
-            color_to_imcolor(theme_get_current().buttonBorder);
-        const ImU32 l_BackgroundColor =
-            p_Selected
-                ? color_to_imcolor(theme_get_current().buttonHover)
-            : l_Held
-                ? color_to_imcolor(theme_get_current().buttonActive)
-            : l_Hovered
-                ? color_to_imcolor(theme_get_current().buttonHover)
-                : color_to_imcolor(theme_get_current().button);
-
-        const float l_Rounding = 3.0f;
-
-        l_DrawList->ChannelsSetCurrent(0);
-        l_DrawList->AddRectFilled(bb.Min, bb.Max, l_BackgroundColor,
-                                  l_Rounding);
-        l_DrawList->AddRect(bb.Min, bb.Max, l_BorderColor, l_Rounding,
-                            0, 1.0f);
-        l_DrawList->ChannelsMerge();
-
-        return l_Pressed;
-      }
-
       void VerticalSeparator(float p_Padding)
       {
         ImGui::Dummy(ImVec2(p_Padding, 0.0f));
@@ -1374,123 +1173,6 @@ namespace Low {
         ImGui::SameLine();
         ImGui::Dummy(ImVec2(p_Padding, 0.0f));
         ImGui::SameLine();
-      }
-
-      bool AddButton(bool p_Disabled)
-      {
-        return Button("Add", p_Disabled, LOW_EDITOR_ICON_ADD,
-                      theme_get_current().add);
-      }
-
-      bool AddButton(const char *p_Label, bool p_Disabled)
-      {
-        return Button(p_Label, p_Disabled, LOW_EDITOR_ICON_ADD,
-                      theme_get_current().add);
-      }
-
-      bool EditButton(bool p_Disabled)
-      {
-        return Button("Edit", p_Disabled, ICON_LC_PENCIL,
-                      theme_get_current().edit);
-      }
-      bool EditButton(const char *p_Label, bool p_Disabled)
-      {
-        return Button(p_Label, p_Disabled, ICON_LC_PENCIL,
-                      theme_get_current().edit);
-      }
-
-      bool SaveButton(bool p_Disabled)
-      {
-        return Button("Save", p_Disabled, LOW_EDITOR_ICON_SAVE,
-                      theme_get_current().save);
-      }
-
-      bool ClearButton(bool p_Disabled)
-      {
-        return Button("Clear", p_Disabled, LOW_EDITOR_ICON_CLEAR,
-                      theme_get_current().clear);
-      }
-
-      bool DeleteButton(bool p_Disabled)
-      {
-        return Button("Delete", p_Disabled, LOW_EDITOR_ICON_DELETE,
-                      theme_get_current().remove);
-      }
-
-      bool ToggleButtonSimple(const char *p_Label, bool *p_Value)
-      {
-        ImGuiWindow *window = ImGui::GetCurrentWindow();
-        if (window->SkipItems)
-          return false;
-
-        ImGuiStyle &style = ImGui::GetStyle();
-        ImGuiContext &g = *ImGui::GetCurrentContext();
-
-        const float rounding = 4.0f;
-        const float circle_radius = 6.0f;
-        const float spacing = 8.0f;
-
-        const char *label = *p_Value ? "ON" : "OFF";
-        ImVec2 text_size = ImGui::CalcTextSize("OFF");
-
-        ImVec2 l_IconSize{15.0f, 15.0f};
-        const float l_TextIconSpacing = 7.0f;
-        const ImVec2 l_Spacing{10.0f, 5.0f};
-
-        float width = l_Spacing.x * 2 + circle_radius * 2 +
-                      l_TextIconSpacing + text_size.x;
-        float height = text_size.y + (l_Spacing.y * 2);
-
-        ImVec2 pos = ImGui::GetCursorScreenPos();
-        ImVec2 size = ImVec2(width, height);
-        ImRect bb(pos, ImVec2(pos.x + size.x, pos.y + size.y));
-        ImGui::ItemSize(bb);
-        ImGuiID button_id = window->GetID(p_Label);
-
-        if (!ImGui::ItemAdd(bb, button_id))
-          return false;
-
-        bool hovered, held;
-        bool pressed =
-            ImGui::ButtonBehavior(bb, button_id, &hovered, &held);
-
-        if (pressed)
-          *p_Value = !*p_Value;
-
-        // Colors
-        ImU32 border_col =
-            color_to_imcolor(theme_get_current().buttonBorder);
-        ImU32 bg_col =
-            held ? color_to_imcolor(theme_get_current().buttonActive)
-            : hovered
-                ? color_to_imcolor(theme_get_current().buttonHover)
-                : color_to_imcolor(theme_get_current().button);
-        ImU32 circle_col =
-            *p_Value ? color_to_imcolor(theme_get_current().success)
-                     : color_to_imcolor(theme_get_current().error);
-
-        // Draw background + border
-        window->DrawList->AddRectFilled(bb.Min, bb.Max, bg_col,
-                                        rounding);
-        window->DrawList->AddRect(bb.Min, bb.Max, border_col,
-                                  rounding, 0, 1.0f);
-
-        // Draw colored circle
-        ImVec2 circle_center =
-            ImVec2(pos.x + l_Spacing.x + circle_radius,
-                   1.0f + pos.y + height * 0.5f);
-        window->DrawList->AddCircleFilled(
-            circle_center, circle_radius, circle_col, 16);
-
-        // Draw ON/OFF text
-        ImVec2 text_pos =
-            ImVec2(circle_center.x + circle_radius + spacing,
-                   pos.y + (height - text_size.y) * 0.5f);
-        window->DrawList->AddText(
-            text_pos, color_to_imcolor(theme_get_current().text),
-            label);
-
-        return pressed;
       }
 
       bool CollapsingHeader(const char *label,
@@ -1523,7 +1205,7 @@ namespace Low {
           *p_ActionClicked = false;
         }
 
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         ImGuiContext &g = *ImGui::GetCurrentContext();
         ImGuiStyle &style = g.Style;
 
@@ -1593,14 +1275,14 @@ namespace Low {
         }
 
         const ImU32 l_BackgroundColor =
-            l_Held      ? color_to_imcolor(l_Theme.headerActive)
-            : l_Hovered ? color_to_imcolor(l_Theme.headerHover)
-                        : color_to_imcolor(l_Theme.header);
-        const ImU32 l_BorderColor = color_to_imcolor(l_Theme.border);
-        const ImU32 l_TextColor = color_to_imcolor(l_Theme.text);
+            l_Held      ? Gui::color_to_imcolor(l_Theme.headerActive)
+            : l_Hovered ? Gui::color_to_imcolor(l_Theme.headerHover)
+                        : Gui::color_to_imcolor(l_Theme.header);
+        const ImU32 l_BorderColor = Gui::color_to_imcolor(l_Theme.border);
+        const ImU32 l_TextColor = Gui::color_to_imcolor(l_Theme.text);
         const ImU32 l_SubtextColor =
-            color_to_imcolor(l_Theme.subtext);
-        const ImU32 l_AccentColor = color_to_imcolor(p_AccentColor);
+            Gui::color_to_imcolor(l_Theme.subtext);
+        const ImU32 l_AccentColor = Gui::color_to_imcolor(p_AccentColor);
 
         const float l_Rounding = 3.0f;
         window->DrawList->AddRectFilled(l_Bounds.Min, l_Bounds.Max,
@@ -1637,7 +1319,7 @@ namespace Low {
           }
           if (l_ActionHeld) {
             l_ActionIconColor =
-                ImGui::GetColorU32(color_to_imvec4(l_Theme.text));
+                ImGui::GetColorU32(Gui::color_to_imvec4(l_Theme.text));
           }
           window->DrawList->AddText(
               ImVec2(
@@ -1679,7 +1361,7 @@ namespace Low {
       bool InputText(Util::String p_Label, char *p_Text, int p_Length,
                      ImGuiInputTextFlags p_Flags, float p_Scale)
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         const float l_Scale = LOW_MATH_MAX(0.75f, p_Scale);
 
         // Target visual height similar to your original (27px).
@@ -1689,7 +1371,7 @@ namespace Low {
         const float l_Rounding = 4.0f * l_Scale;
         const float l_BorderSize = 1.0f;
         ImFont *l_Font =
-            Fonts::UI(19.0f * l_Scale, Fonts::Weight::Regular);
+            Gui::Fonts::UI(19.0f * l_Scale, Gui::Fonts::Weight::Regular);
 
         ImGui::BeginGroup();
         ImGui::PushFont(l_Font);
@@ -1717,10 +1399,10 @@ namespace Low {
 
         // Use your theme colors; reuse input for all three bg states
         // for consistency.
-        const ImU32 l_Bg = color_to_imcolor(l_Theme.input);
-        const ImU32 l_BgHover = color_to_imcolor(l_Theme.input);
-        const ImU32 l_BgActive = color_to_imcolor(l_Theme.input);
-        const ImU32 l_Border = color_to_imcolor(l_Theme.button);
+        const ImU32 l_Bg = Gui::color_to_imcolor(l_Theme.input);
+        const ImU32 l_BgHover = Gui::color_to_imcolor(l_Theme.input);
+        const ImU32 l_BgActive = Gui::color_to_imcolor(l_Theme.input);
+        const ImU32 l_Border = Gui::color_to_imcolor(l_Theme.button);
 
         ImGui::PushStyleColor(ImGuiCol_FrameBg, l_Bg);
         ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, l_BgHover);
@@ -1841,7 +1523,7 @@ namespace Low {
 
         static void SectionSeparator(float padX = 8.0f)
         {
-          Gui::VerticalSeparator(padX);
+          EdGui::VerticalSeparator(padX);
         }
 
         static void DrawStatusPill(const char *text, ImVec4 color)
@@ -2026,7 +1708,7 @@ namespace Low {
             ImGui::EndPopup();
             return false;
           }
-          Gui::InputText("##name", l_NameBuffer, 255);
+          EdGui::InputText("##name", l_NameBuffer, 255);
           ImGui::Dummy({0.0f, 3.0f});
 
           ImGui::Separator();
@@ -2110,7 +1792,7 @@ namespace Low {
           // Parameters (tweak as you like)
           const float stripe_h = 8.0f; // thickness of the stripe
           const ImU32 stripe_col =
-              color_to_imcolor(get_color_for_asset_type(p_AssetType));
+              Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType));
 
           // Stripe rect (bottom of the card)
           ImVec2 stripe_min(pos.x, card_max.y - stripe_h);
@@ -2190,7 +1872,7 @@ namespace Low {
 
           if (l_IsFallbackEditorImage) {
             dl->AddRectFilled(
-                thumb_min, thumb_max, make_imcolor(0.66f, 0.66, 0.66),
+                thumb_min, thumb_max, Gui::make_imcolor(0.66f, 0.66, 0.66),
                 // ImGui::GetColorU32(ImGuiCol_WindowBg),
                 l_Rounding, ImDrawFlags_RoundCornersTop);
 
@@ -2245,7 +1927,7 @@ namespace Low {
                               type_size.y - 6.0f);
           ImVec4 l_Color = ImGui::GetStyleColorVec4(ImGuiCol_Text);
           l_Color.w = 0.3f;
-          ImGui::PushFont(Fonts::UI(14, Fonts::Weight::Light));
+          ImGui::PushFont(Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
           dl->AddText(type_pos, ImColor(l_Color), type_str);
           ImGui::PopFont();
         }
@@ -2308,6 +1990,6 @@ namespace Low {
         return l_Result;
       }
 
-    } // namespace Gui
+    } // namespace EdGui
   } // namespace Editor
 } // namespace Low

@@ -9,15 +9,16 @@
 #include "LowCoreUiWidgetInstance.h"
 #include "LowEditorGui.h"
 #include "LowEditorNotifications.h"
-#include "LowEditorThemes.h"
 #include "LowEditorTypeEditor.h"
-#include "LowEditorIcons.h"
 #include "LowEditorEditingLayerHelpers.h"
 #include "LowEditorVisualScriptAssetBuilder.h"
 #include "LowEditorVisualScriptBuilder.h"
 #include "LowEditorVisualScriptEditor.h"
 #include "LowEditorVisualScripting.h"
 #include "LowEditorPropertyEditors.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiIcons.h"
 
 #include "LowCoreUiElement.h"
 #include "LowCoreUiDisplay.h"
@@ -275,7 +276,7 @@ namespace Low {
         }
 
         if (l_Action == ElementAction::Rename) {
-          Gui::Rename("Rename element", p_Element.get_id());
+          EdGui::Rename("Rename element", p_Element.get_id());
         } else if (l_Action == ElementAction::DeleteHierarchy) {
           p_Element.destroy_with_hierarchy();
           l_Destroy = true;
@@ -467,15 +468,15 @@ namespace Low {
         Util::String l_NotificationSubtitle = "'";
         l_NotificationSubtitle += l_Asset.get_name().c_str();
         l_NotificationSubtitle += "'";
-        push_notification(LOW_EDITOR_ICON_SAVE, "Saved",
+        push_notification(LOW_GUI_ICON_SAVE, "Saved",
                           l_NotificationSubtitle, "", 5.0f,
-                          theme_get_current().save);
+                          Gui::theme_get_current().save);
       }
       if (l_Asset.has_custom_controller() &&
           l_Asset.get_controller().is_alive()) {
         ImGui::SameLine();
         if (Gui::Button("Compile", false, ICON_LC_PLAY,
-                        theme_get_current().play)) {
+                        Gui::theme_get_current().play)) {
           m_VisualScriptEditor.get_document()->compile_and_write();
         }
       }
@@ -484,18 +485,18 @@ namespace Low {
         if (l_Asset.get_controller().is_alive() &&
             l_Asset.get_controller().is_script_controller()) {
           ImGui::SameLine();
-          Gui::VerticalSeparator();
+          EdGui::VerticalSeparator();
           ImGui::SameLine();
           if (l_Asset.has_custom_controller()) {
             if (Gui::Button("Controller", false,
-                            LOW_EDITOR_ICON_CONTROLLER,
-                            theme_get_current().controller)) {
+                            LOW_GUI_ICON_CONTROLLER,
+                            Gui::theme_get_current().controller)) {
               m_Mode = Mode::Controller;
             }
           } else {
             if (Gui::Button("Open controller", false,
-                            LOW_EDITOR_ICON_CONTROLLER,
-                            theme_get_current().controller)) {
+                            LOW_GUI_ICON_CONTROLLER,
+                            Gui::theme_get_current().controller)) {
               // TODO: Don't switch type, just open controller in new
               // window
               m_Mode = Mode::Controller;
@@ -504,10 +505,10 @@ namespace Low {
         }
       } else {
         ImGui::SameLine();
-        Gui::VerticalSeparator();
+        EdGui::VerticalSeparator();
         ImGui::SameLine();
-        if (Gui::Button("Widget", false, LOW_EDITOR_ICON_ELEMENT,
-                        theme_get_current().info)) {
+        if (Gui::Button("Widget", false, LOW_GUI_ICON_ELEMENT,
+                        Gui::theme_get_current().info)) {
           m_Mode = Mode::Widget;
         }
       }
@@ -523,17 +524,17 @@ namespace Low {
                               ImGuiChildFlags_ResizeY);
         {
           if (ImGui::BeginPopup("create_element_selection_popup")) {
-            if (ImGui::Selectable(LOW_EDITOR_ICON_ELEMENT " Empty")) {
+            if (ImGui::Selectable(LOW_GUI_ICON_ELEMENT " Empty")) {
               Core::UI::Element l_Element =
                   create_element("Empty", m_Viewport->get_canvas(),
                                  m_Viewport->m_Instance.get_root());
               set_selected_element(l_Element);
             }
-            if (ImGui::Selectable(LOW_EDITOR_ICON_PLUS " Widget")) {
+            if (ImGui::Selectable(LOW_GUI_ICON_PLUS " Widget")) {
               m_OpenWidgetSelectPopup = true;
             }
             ImGui::Separator();
-            if (ImGui::Selectable(LOW_EDITOR_ICON_IMAGE " Image")) {
+            if (ImGui::Selectable(LOW_GUI_ICON_IMAGE " Image")) {
               Core::UI::Element l_Element =
                   create_element("Image", m_Viewport->get_canvas(),
                                  m_Viewport->m_Instance.get_root());
@@ -544,7 +545,7 @@ namespace Low {
               l_Image.set_texture(Renderer::get_default_texture());
               set_selected_element(l_Element);
             }
-            if (ImGui::Selectable(LOW_EDITOR_ICON_TEXT " Text")) {
+            if (ImGui::Selectable(LOW_GUI_ICON_TEXT " Text")) {
               Core::UI::Element l_Element =
                   create_element("Text", m_Viewport->get_canvas(),
                                  m_Viewport->m_Instance.get_root());
@@ -600,14 +601,14 @@ namespace Low {
               ImGui::OpenPopup("create_element_selection_popup");
             }
             ImGui::SameLine();
-            if (Gui::SearchField("##searchelementinwidget",
+            if (EdGui::SearchField("##searchelementinwidget",
                                  m_ElementSearch, SEARCH_LENGTH)) {
             }
             ImGui::Dummy(ImVec2{0, 5});
             ImGui::Separator();
           }
 
-          Gui::RenamePopup("Rename element");
+          EdGui::RenamePopup("Rename element");
 
           for (Core::UI::Component::Display i_Display :
                m_Viewport->m_Instance.get_root()
@@ -654,8 +655,8 @@ namespace Low {
           if (m_DetailsSections.empty()) {
             if (m_CreatedLocalController &&
                 !l_Asset.get_controller().is_alive()) {
-              Gui::spinner("Creating controller", 7.0f, 2,
-                           theme_get_current().controller);
+              EdGui::spinner("Creating controller", 7.0f, 2,
+                           Gui::theme_get_current().controller);
               ImGui::SameLine();
               ImGui::Text("Creating controller...");
             } else if (!l_Asset.has_custom_controller() &&
@@ -663,8 +664,8 @@ namespace Low {
               show_editor(N(controller));
               ImGui::Dummy(ImVec2(0, 10.0f));
               if (Gui::Button("Create controller", false,
-                              LOW_EDITOR_ICON_CONTROLLER,
-                              theme_get_current().controller)) {
+                              LOW_GUI_ICON_CONTROLLER,
+                              Gui::theme_get_current().controller)) {
                 create_local_controller();
               }
             }
@@ -937,23 +938,23 @@ namespace Low {
         l_SearchBuffer[0] = '\0';
       }
 
-      const Theme &l_Theme = theme_get_current();
+      const Gui::Theme &l_Theme = Gui::theme_get_current();
 
       ImGui::SetNextWindowSize(ImVec2(520.0f, 480.0f),
                                ImGuiCond_FirstUseEver);
       if (ImGui::BeginPopupModal(l_PopupId)) {
-        Gui::Heading2(LOW_EDITOR_ICON_CONTROLLER
+        EdGui::Heading2(LOW_GUI_ICON_CONTROLLER
                       " Bind to Controller Variable");
 
         ImGui::Dummy({0.0f, 2.0f});
 
-        ImGui::TextColored(color_to_imvec4(l_Theme.subtext),
+        ImGui::TextColored(Gui::color_to_imvec4(l_Theme.subtext),
                            "Property");
         ImGui::SameLine();
         ImGui::TextUnformatted(
             ms_CurrentBindingContext.property_name.c_str());
 
-        ImGui::TextColored(color_to_imvec4(l_Theme.subtext),
+        ImGui::TextColored(Gui::color_to_imvec4(l_Theme.subtext),
                            "Controller");
         ImGui::SameLine();
         if (ms_CurrentBindingContext.controller
@@ -971,7 +972,7 @@ namespace Low {
         ImGui::Separator();
         ImGui::Dummy({0.0f, LOW_EDITOR_SPACING});
 
-        Gui::SearchField("##binding_search", l_SearchBuffer, 128);
+        EdGui::SearchField("##binding_search", l_SearchBuffer, 128);
 
         ImGui::Dummy({0.0f, 4.0f});
 
@@ -1015,7 +1016,7 @@ namespace Low {
             if (ms_CurrentBindingContext.asset.has_binding(
                     ms_CurrentBindingContext.handle,
                     ms_CurrentBindingContext.property_name)) {
-              if (Gui::Button("Unbind", false, LOW_EDITOR_ICON_DELETE,
+              if (Gui::Button("Unbind", false, LOW_GUI_ICON_DELETE,
                               l_Theme.error)) {
                 ms_CurrentBindingContext.asset.clear_bindings(
                     ms_CurrentBindingContext.handle,
@@ -1045,7 +1046,7 @@ namespace Low {
               ms_CurrentBindingContext.binding_options.empty()
                   ? "No bindable controller variables found."
                   : "No results match your search.";
-          ImGui::TextColored(color_to_imvec4(l_Theme.textDisabled),
+          ImGui::TextColored(Gui::color_to_imvec4(l_Theme.textDisabled),
                              "%s", l_EmptyMessage);
         }
 

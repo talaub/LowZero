@@ -2,11 +2,13 @@
 
 #include "LowCore.h"
 #include "LowEditor.h"
-#include "LowEditorFonts.h"
 #include "LowEditorGui.h"
-
-#include "LowEditorThemes.h"
 #include "LowEditorViewport.h"
+
+#include "LowGuiFonts.h"
+#include "LowGuiThemes.h"
+#include "LowGuiButtons.h"
+
 #include "LowMath.h"
 #include "LowRendererMaterialType.h"
 #include "LowRendererMesh.h"
@@ -52,7 +54,7 @@ namespace Low {
       const ImU32 l_BorderColor =
           ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.06f));
       const ImU32 l_AccentU32 =
-          color_to_imcolor(get_color_for_asset_type(p_AssetType));
+          Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType));
       const ImU32 l_TypeColor =
           ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.58f));
 
@@ -88,7 +90,7 @@ namespace Low {
       // Name
       ImGui::SetCursorScreenPos(
           ImVec2(l_TextPos.x, l_TextPos.y + l_NameOffsetY));
-      ImGui::PushFont(Low::Editor::Fonts::UI(23.0f));
+      ImGui::PushFont(Gui::Fonts::UI(23.0f));
       ImGui::TextUnformatted(p_Name.c_str());
       ImGui::PopFont();
 
@@ -208,7 +210,7 @@ namespace Low {
                 Renderer::Material i_Material = l_MaterialHandleId;
                 float i_Val =
                     i_Material.get_property_float(i_InputName);
-                if (Gui::DragFloatWithButtons(
+                if (EdGui::DragFloatWithButtons(
                         (Util::String("##") + i_InputName.c_str())
                             .c_str(),
                         &i_Val)) {
@@ -225,7 +227,7 @@ namespace Low {
                 Renderer::Material i_Material = l_MaterialHandleId;
                 Math::Vector3 i_Val =
                     i_Material.get_property_vector3(i_InputName);
-                if (Gui::ColorRGBInput(
+                if (EdGui::ColorRGBInput(
                         (Util::String("##") + i_InputName.c_str())
                             .c_str(),
                         &i_Val)) {
@@ -392,7 +394,7 @@ namespace Low {
       l_Header.append(l_LinkedClipCount);
       l_Header.append(")");
 
-      if (!Gui::CollapsibleHeader(
+      if (!EdGui::CollapsibleHeader(
               l_Header.get().c_str(), nullptr,
               get_color_for_asset_type(AssetType::AnimClip), true)) {
         return;
@@ -428,7 +430,7 @@ namespace Low {
           continue;
         }
 
-        AssetCardResult i_Result = Gui::asset_card(
+        AssetCardResult i_Result = EdGui::asset_card(
             i_Clip.get_id(), AssetType::AnimClip, i_Clip,
             i_Clip.get_name().c_str());
 

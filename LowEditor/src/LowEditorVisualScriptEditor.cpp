@@ -1,14 +1,16 @@
 #include "LowEditorVisualScriptEditor.h"
 
+#include "LowGuiThemes.h"
+#include "LowGuiFonts.h"
+#include "LowGuiButtons.h"
+
 #include "LowCoreUiElement.h"
 #include "LowEditor.h"
 #include "LowEditorBase.h"
-#include "LowEditorFonts.h"
 #include "LowEditorGui.h"
 #include "LowEditorMetadata.h"
 #include "LowEditorPropertyEditors.h"
 #include "IconsLucide.h"
-#include "LowEditorThemes.h"
 #include "LowEditorVisualScriptBuilder.h"
 #include "LowEditorVisualScriptNodes.h"
 #include "LowEditorVisualScripting.h"
@@ -39,7 +41,7 @@ namespace Low {
             return;
           }
 
-          ImFont *l_Font = Fonts::UI(48.0f, Fonts::Weight::Bold);
+          ImFont *l_Font = Gui::Fonts::UI(48.0f, Gui::Fonts::Weight::Bold);
           if (!l_Font) {
             l_Font = ImGui::GetFont();
           }
@@ -657,7 +659,7 @@ namespace Low {
             }
           case PinType::Quaternion: {
             Math::Quaternion l_Value = p_Variable.default_value;
-            if (Gui::EulerEdit(l_Value)) {
+            if (EdGui::EulerEdit(l_Value)) {
               p_Variable.default_value = Util::Variant(l_Value);
               return true;
             }
@@ -665,7 +667,7 @@ namespace Low {
           }
           case PinType::Vector4: {
             Math::Vector4 l_Value = p_Variable.default_value;
-            if (Gui::Vector4Edit(l_Value)) {
+            if (EdGui::Vector4Edit(l_Value)) {
               p_Variable.default_value = Util::Variant(l_Value);
               return true;
             }
@@ -673,7 +675,7 @@ namespace Low {
           }
           case PinType::Vector2: {
             Math::Vector2 l_Value = p_Variable.default_value;
-            if (Gui::Vector2Edit(l_Value)) {
+            if (EdGui::Vector2Edit(l_Value)) {
               p_Variable.default_value = Util::Variant(l_Value);
               return true;
             }
@@ -710,7 +712,7 @@ namespace Low {
               PinType::Vector4, PinType::Quaternion, PinType::Struct,
               PinType::Enum,    PinType::Signal};
 
-          Gui::InputText("##new_variable_name",
+          EdGui::InputText("##new_variable_name",
                          p_Editor.new_variable_name, 128,
                          ImGuiInputTextFlags_EnterReturnsTrue);
 
@@ -1003,19 +1005,19 @@ namespace Low {
                                       ImVec2(0, l_HdrH));
 
             ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-            const Theme &l_Theme = theme_get_current();
+            const Gui::Theme &l_Theme = Gui::theme_get_current();
             const ImU32 l_Accent =
                 get_pin_type_accent(i_Variable.type);
 
             const ImU32 l_Bg =
                 (*l_IsOpen || l_HdrHovered || l_DelHovered)
-                    ? (ImU32)color_to_imcolor(l_Theme.headerHover)
-                    : (ImU32)color_to_imcolor(l_Theme.input);
+                    ? (ImU32)Gui::color_to_imcolor(l_Theme.headerHover)
+                    : (ImU32)Gui::color_to_imcolor(l_Theme.input);
 
             l_DrawList->AddRectFilled(l_Start, l_End, l_Bg,
                                       l_Rounding);
             l_DrawList->AddRect(l_Start, l_End,
-                                color_to_imcolor(l_Theme.border),
+                                Gui::color_to_imcolor(l_Theme.border),
                                 l_Rounding);
             l_DrawList->AddRectFilled(
                 l_Start, ImVec2(l_Start.x + l_AccentW, l_End.y),
@@ -1142,7 +1144,7 @@ namespace Low {
 
           ImGui::SameLine();
           if (Gui::Button("Compile", false, ICON_LC_PLAY,
-                          theme_get_current().play)) {
+                          Gui::theme_get_current().play)) {
             p_Editor.get_document()->compile_and_write();
           }
 
@@ -1376,17 +1378,17 @@ namespace Low {
           }
 
           ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-          const Theme &l_Theme = theme_get_current();
+          const Gui::Theme &l_Theme = Gui::theme_get_current();
 
           const ImU32 l_Bg =
               p_Active ? (ImU32)IM_COL32(55, 58, 72, 255)
               : (l_RowHovered || l_DelHovered)
-                  ? (ImU32)color_to_imcolor(l_Theme.headerHover)
-                  : (ImU32)color_to_imcolor(l_Theme.input);
+                  ? (ImU32)Gui::color_to_imcolor(l_Theme.headerHover)
+                  : (ImU32)Gui::color_to_imcolor(l_Theme.input);
 
           l_DrawList->AddRectFilled(l_Start, l_End, l_Bg, l_Rounding);
           l_DrawList->AddRect(l_Start, l_End,
-                              color_to_imcolor(l_Theme.border),
+                              Gui::color_to_imcolor(l_Theme.border),
                               l_Rounding);
           l_DrawList->AddRectFilled(
               l_Start, ImVec2(l_Start.x + l_AccentW, l_End.y),
@@ -1439,7 +1441,7 @@ namespace Low {
           ImGui::Separator();
           ImGui::Dummy(ImVec2(0.0f, 6.0f));
 
-          Gui::InputText("##new_function_name",
+          EdGui::InputText("##new_function_name",
                          p_Editor.new_function_name, 64);
           ImGui::SameLine();
           if (Gui::AddButton("Add") &&

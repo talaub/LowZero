@@ -2,8 +2,9 @@
 
 #include "LowCore.h"
 #include "LowCoreTweenSystem.h"
-#include "LowEditorThemes.h"
 #include "LowMath.h"
+
+#include "LowGuiThemes.h"
 
 #include "IconsLucide.h"
 #include "imgui_internal.h"
@@ -438,7 +439,7 @@ namespace Low {
         ImDrawList *l_Draw = ImGui::GetWindowDrawList();
         {
           const ImVec4 l_DebugColor =
-              color_to_imvec4(theme_get_current().debug);
+              Gui::color_to_imvec4(Gui::theme_get_current().debug);
           ImVec4 l_GlowColor = l_DebugColor;
           l_GlowColor.w *= 0.22f;
           const float l_MarkerW = 2.0f * l_Scale;

@@ -12,34 +12,16 @@ file(GLOB_RECURSE VULKAN_SOURCES CONFIGURE_DEPENDS "vulkan/src/*.cpp")
 file(GLOB_RECURSE VULKAN_INCLUDES CONFIGURE_DEPENDS "vulkan/include/*.h")
 
 set(IMGUI_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/imgui3")
-set(ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/IconFontCppHeaders")
-
-set(IMGUIZMO_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/ImGuizmo")
 
 set(VMA_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/VulkanMemoryAllocator")
 
 SET(IMGUI_SOURCES
-  "${IMGUI_PATH}/imgui.cpp"
-  "${IMGUI_PATH}/imgui_draw.cpp"
-  "${IMGUI_PATH}/imgui_demo.cpp"
-  "${IMGUI_PATH}/imgui_tables.cpp"
-  "${IMGUI_PATH}/imgui_widgets.cpp"
-  "${IMGUI_PATH}/imgui_stacklayout.cpp"
   "${IMGUI_PATH}/backends/imgui_impl_sdl2.cpp"
   "${IMGUI_PATH}/backends/imgui_impl_vulkan.cpp"
 )
 
-SET(IMGUIZMO_SOURCES
-  "${IMGUIZMO_PATH}/GraphEditor.cpp"
-  "${IMGUIZMO_PATH}/ImCurveEdit.cpp"
-  "${IMGUIZMO_PATH}/ImGradient.cpp"
-  "${IMGUIZMO_PATH}/ImGuizmo.cpp"
-  "${IMGUIZMO_PATH}/ImSequencer.cpp"
-)
-  
 add_library(LowRenderer2 SHARED
   ${IMGUI_SOURCES}
-  ${IMGUIZMO_SOURCES}
   ${VULKAN_SOURCES}
   ${VULKAN_INCLUDES}
   ${SOURCES}
@@ -52,6 +34,7 @@ source_group("Header Files" FILES "${INCLUDES}")
 add_dependencies(LowRenderer2 
   LowUtil 
   LowMath 
+  LowGui
   vk-bootstrap
   freetype
   assimp
@@ -70,6 +53,7 @@ target_link_directories(LowRenderer2 PUBLIC
 
 target_link_libraries(LowRenderer2 PUBLIC
   vulkan-1.lib
+  LowGui
 )
 else()
 find_package(Vulkan REQUIRED)
@@ -86,7 +70,6 @@ target_compile_definitions(LowRenderer2 PRIVATE
   LOW_MODULE_NAME="lowrenderer2"
   lowrenderer2_EXPORTS
   LOW_RENDERER_API_VULKAN
-  IMGUI_USER_CONFIG="${LOW_SOURCE_PATH}/LowRenderer2/include/LowRendererImguiConfig.h"
   LOW_RENDERER_COMPILE_SHADERS=$<IF:$<BOOL:${LOW_RUNTIME_SHADER_COMPILATION}>,1,0>
   $<$<BOOL:${LOW_VULKAN_VALIDATION}>:LOW_RENDERER_VALIDATION_ENABLED>
   # LOW_RENDERER_VALIDATION_VERBOSE
@@ -117,10 +100,6 @@ target_include_directories(LowRenderer2 PUBLIC
 
 target_include_directories(LowRenderer2 SYSTEM PUBLIC
   $ENV{VK_SDK_PATH}/Include
-  "${IMGUI_PATH}"
-  "${IMGUI_PATH}/backends"
-  "${IMGUIZMO_PATH}"
-  "${ICON_PATH}"
 )
 
 target_link_libraries(LowRenderer2 PRIVATE

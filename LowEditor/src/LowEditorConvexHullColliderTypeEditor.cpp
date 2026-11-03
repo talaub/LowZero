@@ -3,14 +3,16 @@
 #include "LowCoreConvexHullCollider.h"
 #include "LowCoreMeshRenderer.h"
 #include "LowEditorGui.h"
-#include "LowEditorIcons.h"
 #include <imgui.h>
+
+#include "LowGuiIcons.h"
+#include "LowGuiThemes.h"
+#include "LowGuiButtons.h"
 
 #include "LowEditorMainWindow.h"
 #include "LowEditorEditingWidget.h"
 #include "LowEditorConvexHullEditingLayer.h"
 
-#include "LowEditorThemes.h"
 #include "LowMath.h"
 #include "LowMathVectorUtil.h"
 #include "LowRendererMesh.h"
@@ -155,7 +157,7 @@ namespace Low {
       ImGui::SameLine();
 
       if (Gui::Button("Construct from mesh", false,
-                      LOW_EDITOR_ICON_FILE)) {
+                      LOW_GUI_ICON_FILE)) {
         ImGui::OpenPopup("Construct collider from mesh");
       }
 

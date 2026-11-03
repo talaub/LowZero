@@ -1,10 +1,12 @@
 #include "LowEditorRegionWidget.h"
 
-#include "LowEditorIcons.h"
 #include "LowRendererPrimitives.h"
 #include "LowRenderer.h"
 #include "imgui.h"
 #include "IconsLucide.h"
+
+#include "LowGuiIcons.h"
+#include "LowGuiButtons.h"
 
 #include "LowEditor.h"
 #include "LowEditorMainWindow.h"
@@ -121,7 +123,7 @@ namespace Low {
       ImGui::SameLine();
 
       static char l_Search[128] = "";
-      Gui::SearchField("##regionsearchinput", l_Search,
+      EdGui::SearchField("##regionsearchinput", l_Search,
                        IM_ARRAYSIZE(l_Search), {0.0f, 2.0f});
 
       ImGui::Dummy({0.0f, 4.0f});
@@ -176,7 +178,7 @@ namespace Low {
         if (ImGui::BeginPopupContextItem()) {
           l_OpenedEntryPopup = true;
           select_region(*it);
-          if (ImGui::MenuItem(LOW_EDITOR_ICON_CYLINDER
+          if (ImGui::MenuItem(LOW_GUI_ICON_CYLINDER
                               " Create empty")) {
             Core::Entity l_Entity = Core::Entity::make("Empty");
             Core::Component::Transform::make(l_Entity);
@@ -184,7 +186,7 @@ namespace Low {
             l_Entity.set_region(*it);
             set_selected_entity(l_Entity);
           }
-          if (ImGui::MenuItem(LOW_EDITOR_ICON_CUBE
+          if (ImGui::MenuItem(LOW_GUI_ICON_CUBE
                               " Create mesh renderer")) {
             Core::Entity l_Entity = Core::Entity::make("Mesh");
             Core::Component::Transform::make(l_Entity);
@@ -199,7 +201,7 @@ namespace Low {
             set_selected_entity(l_Entity);
           }
           ImGui::Separator();
-          if (ImGui::MenuItem(LOW_EDITOR_ICON_DELETE " Delete")) {
+          if (ImGui::MenuItem(LOW_GUI_ICON_DELETE " Delete")) {
             Core::Region::destroy(*it);
             i_Break = true;
           }

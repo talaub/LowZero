@@ -13,6 +13,9 @@
 #include "IconsFontAwesome5.h"
 #include "IconsLucide.h"
 
+#include "LowGuiIcons.h"
+#include "LowGuiThemes.h"
+
 #include "LowEditorLogWidget.h"
 #include "LowEditorSettingsWidget.h"
 #include "LowEditorRenderViewWidget.h"
@@ -25,14 +28,12 @@
 #include "LowEditorChangeWidget.h"
 #include "LowEditorRegionWidget.h"
 #include "LowEditorGui.h"
-#include "LowEditorIcons.h"
 #include "LowEditorResourceProcessorImage.h"
 #include "LowEditorResourceProcessorMesh.h"
 #include "LowEditorSaveHelper.h"
 #include "LowEditorMetadata.h"
 #include "LowEditorCommonOperations.h"
 #include "LowEditorResourceWidget.h"
-#include "LowEditorThemes.h"
 #include "LowEditorTypeManagerWidget.h"
 #include "LowEditorScriptingErrorWidget.h"
 #include "LowEditorScriptWidget.h"
@@ -629,7 +630,7 @@ namespace Low {
 
       ImGui::PushStyleColor(
           ImGuiCol_ChildBg,
-          color_to_imvec4(theme_get_current().menubar));
+          Gui::color_to_imvec4(Gui::theme_get_current().menubar));
       ImGui::BeginChild(
           "TopBar", ImVec2(ImGui::GetContentRegionAvail().x, 40.0f),
           true, 0);
@@ -758,8 +759,8 @@ namespace Low {
 
         ImGui::PushStyleColor(
             ImGuiCol_Text,
-            color_to_imvec4(theme_get_current().subtext));
-        ImGui::PushFont(Fonts::UI(12));
+            Gui::color_to_imvec4(Gui::theme_get_current().subtext));
+        ImGui::PushFont(Gui::Fonts::UI(12));
         ImVec2 cursor = ImGui::GetCursorPos();
         ImGui::SetCursorPos(cursor + ImVec2(0.0f, 3.0f));
         ImGui::TextUnformatted(l_VersionString.c_str());
@@ -770,8 +771,8 @@ namespace Low {
           ImGui::SameLine(0.0f, l_SourceSpacing);
           ImGui::PushStyleColor(
               ImGuiCol_Text,
-              color_to_imvec4(theme_get_current().debug));
-          ImGui::PushFont(Fonts::UI(12));
+              Gui::color_to_imvec4(Gui::theme_get_current().debug));
+          ImGui::PushFont(Gui::Fonts::UI(12));
           cursor = ImGui::GetCursorPos();
           ImGui::SetCursorPos(cursor + ImVec2(0.0f, 3.0f));
           ImGui::TextUnformatted(l_SourceLabel);
@@ -783,8 +784,8 @@ namespace Low {
           ImGui::SameLine(0.0f, l_DebuggerSpacing);
           ImGui::PushStyleColor(
               ImGuiCol_Text,
-              color_to_imvec4(theme_get_current().warning));
-          ImGui::PushFont(Fonts::UI(12));
+              Gui::color_to_imvec4(Gui::theme_get_current().warning));
+          ImGui::PushFont(Gui::Fonts::UI(12));
           cursor = ImGui::GetCursorPos();
           ImGui::SetCursorPos(cursor + ImVec2(0.0f, 3.0f));
           ImGui::TextUnformatted(l_DebuggerLabel);
@@ -968,7 +969,7 @@ namespace Low {
 
       ImGui::PushStyleColor(
           ImGuiCol_Text,
-          color_to_imvec4(theme_get_current().subtext));
+          Gui::color_to_imvec4(Gui::theme_get_current().subtext));
       ImGui::Text(ICON_CI_GIT_BRANCH " %s", p_Info.branch.c_str());
       ImGui::PopStyleColor();
 
@@ -976,7 +977,7 @@ namespace Low {
         ImGui::SameLine(0.0f, 8.0f);
         ImGui::PushStyleColor(
             ImGuiCol_Text,
-            color_to_imvec4(theme_get_current().warning));
+            Gui::color_to_imvec4(Gui::theme_get_current().warning));
         ImGui::Text(ICON_LC_FILE_PEN " %u", p_Info.modified);
         ImGui::PopStyleColor();
       }
@@ -984,7 +985,7 @@ namespace Low {
       if (p_Info.added > 0) {
         ImGui::SameLine(0.0f, 8.0f);
         ImGui::PushStyleColor(
-            ImGuiCol_Text, color_to_imvec4(theme_get_current().add));
+            ImGuiCol_Text, Gui::color_to_imvec4(Gui::theme_get_current().add));
         ImGui::Text(ICON_LC_FILE_PLUS " %u", p_Info.added);
         ImGui::PopStyleColor();
       }
@@ -993,7 +994,7 @@ namespace Low {
         ImGui::SameLine(0.0f, 8.0f);
         ImGui::PushStyleColor(
             ImGuiCol_Text,
-            color_to_imvec4(theme_get_current().remove));
+            Gui::color_to_imvec4(Gui::theme_get_current().remove));
         ImGui::Text(ICON_LC_FILE_MINUS " %u", p_Info.deleted);
         ImGui::PopStyleColor();
       }
@@ -1026,7 +1027,7 @@ namespace Low {
 
     static void render_status_bar_job_popup()
     {
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
       Util::List<Util::JobManager::Tracking::JobSnapshot> l_Jobs =
           Util::JobManager::Tracking::get_snapshot();
 
@@ -1037,9 +1038,9 @@ namespace Low {
         }
       }
 
-      ImGui::PushFont(Fonts::UI(12));
+      ImGui::PushFont(Gui::Fonts::UI(12));
       ImGui::PushStyleColor(ImGuiCol_Text,
-                            color_to_imvec4(l_Theme.subtext));
+                            Gui::color_to_imvec4(l_Theme.subtext));
       ImGui::Text("%u active %s", l_ActiveCount,
                   l_ActiveCount == 1 ? "job" : "jobs");
       ImGui::PopStyleColor();
@@ -1068,13 +1069,13 @@ namespace Low {
         ImGui::TextUnformatted(i_Job.label.c_str());
         if (!i_Job.detail.empty()) {
           ImGui::PushStyleColor(ImGuiCol_Text,
-                                color_to_imvec4(l_Theme.subtext));
+                                Gui::color_to_imvec4(l_Theme.subtext));
           ImGui::TextUnformatted(i_Job.detail.c_str());
           ImGui::PopStyleColor();
         }
 
         ImGui::PushStyleColor(ImGuiCol_PlotHistogram,
-                              color_to_imvec4(l_Theme.info));
+                              Gui::color_to_imvec4(l_Theme.info));
         ImGui::ProgressBar(i_Job.progress, ImVec2(-FLT_MIN, 0.0f),
                            "");
         ImGui::PopStyleColor();
@@ -1098,10 +1099,10 @@ namespace Low {
         ImGui::SetCursorPos(
             {l_StatusCursor.x, l_StatusCursor.y + l_TextYOffset});
 
-        ImGui::PushFont(Fonts::UI(12));
+        ImGui::PushFont(Gui::Fonts::UI(12));
         ImGui::PushStyleColor(
             ImGuiCol_Text,
-            color_to_imvec4(theme_get_current().subtext));
+            Gui::color_to_imvec4(Gui::theme_get_current().subtext));
         const Util::String l_ContextText = build_status_bar_context();
         ImGui::TextUnformatted(l_ContextText.c_str());
         ImGui::PopStyleColor();
@@ -1152,12 +1153,12 @@ namespace Low {
               ImGui::GetCursorScreenPos();
           ImGui::BeginGroup();
           {
-            Gui::spinner("StatusBarJobSpinner", 6.0f, 2.0f,
+            EdGui::spinner("StatusBarJobSpinner", 6.0f, 2.0f,
                          Math::Color(0.0f, 0.7f, 0.73f, 1.0f));
             ImGui::SameLine(0.0f, 6.0f);
             ImGui::PushStyleColor(
                 ImGuiCol_Text,
-                color_to_imvec4(theme_get_current().subtext));
+                Gui::color_to_imvec4(Gui::theme_get_current().subtext));
             ImGui::TextUnformatted(l_JobText.c_str());
             ImGui::PopStyleColor();
           }
@@ -1183,7 +1184,7 @@ namespace Low {
           }
 
           ImGui::SameLine(0.0f, 8.0f);
-          Gui::VerticalSeparator(3.0f);
+          EdGui::VerticalSeparator(3.0f);
           ImGui::SameLine(0.0f, 8.0f);
         }
 
@@ -1194,7 +1195,7 @@ namespace Low {
 
         ImGui::PushStyleColor(
             ImGuiCol_Text,
-            color_to_imvec4(theme_get_current().subtext));
+            Gui::color_to_imvec4(Gui::theme_get_current().subtext));
         ImGui::TextUnformatted(l_SystemText.c_str());
         ImGui::PopStyleColor();
         ImGui::PopFont();
@@ -1274,7 +1275,7 @@ namespace Low {
 
     void initialize_main_window()
     {
-      themes_load();
+      Gui::themes_load();
 
       initialize_billboard_materials();
 

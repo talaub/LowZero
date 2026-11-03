@@ -5,7 +5,8 @@
 #include "LowEditor.h"
 #include "LowEditorCommonOperations.h"
 #include "LowEditorGui.h"
-#include "LowEditorIcons.h"
+
+#include "LowGuiIcons.h"
 
 #include "LowCoreDirectionalLight.h"
 #include "LowCoreMeshRenderer.h"
@@ -23,17 +24,17 @@ namespace Low {
       {
         if (p_Entity.has_component(
                 Core::Component::PointLight::type_id())) {
-          return LOW_EDITOR_ICON_POINT_LIGHT;
+          return LOW_GUI_ICON_POINT_LIGHT;
         }
         if (p_Entity.has_component(
                 Core::Component::DirectionalLight::type_id())) {
-          return LOW_EDITOR_ICON_DIRECTIONAL_LIGHT;
+          return LOW_GUI_ICON_DIRECTIONAL_LIGHT;
         }
         if (p_Entity.has_component(
                 Core::Component::MeshRenderer::type_id())) {
-          return LOW_EDITOR_ICON_CUBE;
+          return LOW_GUI_ICON_CUBE;
         }
-        return LOW_EDITOR_ICON_CYLINDER;
+        return LOW_GUI_ICON_CYLINDER;
       }
 
       bool matches_search(Core::Entity p_Entity,
@@ -105,7 +106,7 @@ namespace Low {
           ImGui::EndPopup();
         }
 
-        Gui::drag_handle(p_Entity);
+        EdGui::drag_handle(p_Entity);
         if (ImGui::BeginDragDropTarget()) {
           if (const ImGuiPayload *l_Payload =
                   ImGui::AcceptDragDropPayload("DG_HANDLE")) {

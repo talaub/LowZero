@@ -1,7 +1,7 @@
 #include "LowEditorNotifications.h"
 
-#include "LowEditorThemes.h"
-#include "LowEditorFonts.h"
+#include "LowGuiThemes.h"
+#include "LowGuiFonts.h"
 
 #include "LowUtilString.h"
 
@@ -61,7 +61,7 @@ namespace Low {
       ImVec2 anchor = ImVec2(screen_size.x - k_Width - k_Padding,
                              screen_size.y - k_Padding - 50.0f);
 
-      const Theme &l_Theme = theme_get_current();
+      const Gui::Theme &l_Theme = Gui::theme_get_current();
 
       for (int i = static_cast<int>(g_Notifications.size()) - 1;
            i >= 0; --i) {
@@ -123,7 +123,7 @@ namespace Low {
           l_DrawList->AddRectFilled(l_BadgeMin, l_BadgeMax, l_BadgeBg,
                                     8.0f);
 
-          ImGui::PushFont(Fonts::UI(18.0f));
+          ImGui::PushFont(Gui::Fonts::UI(18.0f));
           const ImVec2 l_IconSize =
               ImGui::CalcTextSize(n.icon.c_str());
           const ImVec2 l_IconPos = ImVec2(
@@ -142,7 +142,7 @@ namespace Low {
         // Text block: title, optional subtitle, optional message
         ImGui::BeginGroup();
 
-        ImGui::PushFont(Fonts::UI(15.0f, Fonts::Weight::Bold));
+        ImGui::PushFont(Gui::Fonts::UI(15.0f, Gui::Fonts::Weight::Bold));
         ImGui::PushStyleColor(
             ImGuiCol_Text, ImVec4(l_Theme.text.x, l_Theme.text.y,
                                   l_Theme.text.z, l_Alpha));

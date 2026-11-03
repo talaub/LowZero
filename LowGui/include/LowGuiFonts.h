@@ -1,12 +1,12 @@
 #pragma once
 
-#include "LowEditorApi.h"
+#include "LowGuiApi.h"
 
-#include <imgui.h>
+#include "imgui.h"
 #include "LowUtilContainers.h"
 
 namespace Low {
-  namespace Editor {
+  namespace Gui {
     namespace Fonts {
 
       enum class Family
@@ -53,9 +53,9 @@ namespace Low {
         }
       };
 
-      void initialize(float base_dpi_scale = 1.0f);
-      void rebuild(); // call if DPI or theme changes
-      LOW_EDITOR_API ImFont *get(const Spec &spec);
+      LOW_GUI_API void initialize(float base_dpi_scale = 1.0f);
+      LOW_GUI_API void rebuild(); // call if DPI or theme changes
+      LOW_GUI_API ImFont *get(const Spec &spec);
 
       // Optional convenience
       inline ImFont *UI(float size_px = 19.0f,
@@ -71,10 +71,10 @@ namespace Low {
       }
 
       // Let callers choose which sizes you bake up-front
-      void set_preset_sizes(const Util::List<float> &sizes);
+      LOW_GUI_API void set_preset_sizes(const Util::List<float> &sizes);
 
       // Call once per frame if you support multi-viewport DPI changes
-      void tick_dpi(float new_dpi_scale);
+      LOW_GUI_API void tick_dpi(float new_dpi_scale);
 
       // Config
       struct Paths
@@ -92,7 +92,7 @@ namespace Low {
         Util::String codicons_ttf; // IconFontCppHeaders: Codicons
         Util::String lucide_ttf;   // If you have a Lucide TTF
       };
-      void set_paths(const Paths &);
+      LOW_GUI_API void set_paths(const Paths &);
     } // namespace Fonts
-  } // namespace Editor
+  } // namespace Gui
 } // namespace Low

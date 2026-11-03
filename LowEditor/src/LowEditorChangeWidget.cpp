@@ -7,11 +7,13 @@
 #include "IconsCodicons.h"
 
 #include "LowEditor.h"
-#include "LowEditorThemes.h"
 #include "LowEditorChangeList.h"
 #include "LowEditorMainWindow.h"
 #include "LowEditorGui.h"
-#include "LowEditorFonts.h"
+
+#include "LowGuiFonts.h"
+#include "LowGuiThemes.h"
+#include "LowGuiButtons.h"
 
 #include "LowCoreEntity.h"
 #include "LowCorePrefab.h"
@@ -28,22 +30,22 @@ namespace Low {
                                    bool p_IsCurrent)
     {
       ImGui::BeginGroup();
-      ImGui::PushFont(Fonts::UI());
+      ImGui::PushFont(Gui::Fonts::UI());
       if (p_IsCurrent) {
         ImGui::PushStyleColor(
-            ImGuiCol_Text, color_to_imvec4(theme_get_current().info));
+            ImGuiCol_Text, Gui::color_to_imvec4(Gui::theme_get_current().info));
         ImGui::Text(ICON_LC_ARROW_RIGHT);
       } else {
         ImGui::PushStyleColor(
             ImGuiCol_Text,
-            color_to_imvec4(theme_get_current().subtext));
+            Gui::color_to_imvec4(Gui::theme_get_current().subtext));
         ImGui::Text(ICON_LC_CLOCK);
       }
       ImGui::PopStyleColor();
       ImGui::PopFont();
       ImGui::SameLine();
       ImGui::BeginGroup();
-      ImGui::PushFont(Fonts::UI());
+      ImGui::PushFont(Gui::Fonts::UI());
       ImGui::TextWrapped(p_Transaction.m_Title.c_str());
       ImGui::PopFont();
 

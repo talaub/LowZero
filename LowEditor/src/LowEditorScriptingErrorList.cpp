@@ -2,9 +2,11 @@
 
 #include "LowCoreScriptAsset.h"
 #include "LowCoreScripting.h"
-#include "LowEditorFonts.h"
-#include "LowEditorThemes.h"
 #include "LowEditorGui.h"
+
+#include "LowGuiFonts.h"
+#include "LowGuiThemes.h"
+#include "LowGuiButtons.h"
 
 #include "LowCoreEventManager.h"
 
@@ -53,15 +55,15 @@ namespace Low {
       static ImU32
       get_color_for_type(Core::Scripting::EventType p_Type)
       {
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
         switch (p_Type) {
         case Core::Scripting::EventType::Info:
-          return (ImU32)color_to_imcolor(l_Theme.info);
+          return (ImU32)Gui::color_to_imcolor(l_Theme.info);
         case Core::Scripting::EventType::Warn:
-          return (ImU32)color_to_imcolor(l_Theme.warning);
+          return (ImU32)Gui::color_to_imcolor(l_Theme.warning);
         case Core::Scripting::EventType::Error:
         default:
-          return (ImU32)color_to_imcolor(l_Theme.error);
+          return (ImU32)Gui::color_to_imcolor(l_Theme.error);
         }
       }
 
@@ -115,7 +117,7 @@ namespace Low {
       static void render_empty_state(const char *p_Text,
                                      const char *p_Subtext)
       {
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
         const ImVec2 l_Pos = ImGui::GetCursorScreenPos();
         const float l_Width = ImGui::GetContentRegionAvail().x;
@@ -123,27 +125,27 @@ namespace Low {
 
         l_DrawList->AddRectFilled(
             l_Pos, ImVec2(l_Pos.x + l_Width, l_Pos.y + l_Height),
-            (ImU32)color_to_imcolor(l_Theme.input), 4.0f);
+            (ImU32)Gui::color_to_imcolor(l_Theme.input), 4.0f);
         l_DrawList->AddRect(
             l_Pos, ImVec2(l_Pos.x + l_Width, l_Pos.y + l_Height),
-            (ImU32)color_to_imcolor(l_Theme.border), 4.0f);
+            (ImU32)Gui::color_to_imcolor(l_Theme.border), 4.0f);
 
         ImGui::SetCursorScreenPos(
             ImVec2(l_Pos.x + 14.0f, l_Pos.y + 15.0f));
-        ImGui::PushFont(Fonts::UI(28));
+        ImGui::PushFont(Gui::Fonts::UI(28));
         ImGui::PushStyleColor(ImGuiCol_Text,
-                              color_to_imvec4(l_Theme.success));
+                              Gui::color_to_imvec4(l_Theme.success));
         ImGui::TextUnformatted(ICON_LC_CIRCLE_CHECK);
         ImGui::PopStyleColor();
         ImGui::PopFont();
 
         ImGui::SameLine();
         ImGui::BeginGroup();
-        ImGui::PushFont(Fonts::UI());
+        ImGui::PushFont(Gui::Fonts::UI());
         ImGui::TextUnformatted(p_Text);
         ImGui::PopFont();
         ImGui::PushStyleColor(ImGuiCol_Text,
-                              color_to_imvec4(l_Theme.subtext));
+                              Gui::color_to_imvec4(l_Theme.subtext));
         ImGui::TextWrapped(p_Subtext);
         ImGui::PopStyleColor();
         ImGui::EndGroup();
@@ -162,7 +164,7 @@ namespace Low {
         }
 
         ImDrawList *l_DrawList = l_Window->DrawList;
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
         const ImVec2 l_RowMin = ImGui::GetCursorScreenPos();
         const float l_Left = l_Window->WorkRect.Min.x;
         const float l_Right = l_Window->WorkRect.Max.x;
@@ -175,7 +177,7 @@ namespace Low {
         const ImU32 l_Bg =
             (p_Index & 1) != 0
                 ? ImGui::GetColorU32(ImGuiCol_FrameBg, 0.22f)
-                : (ImU32)color_to_imcolor(l_Theme.base);
+                : (ImU32)Gui::color_to_imcolor(l_Theme.base);
         l_DrawList->AddRectFilled(ImVec2(l_Left, l_RowMin.y),
                                   l_RowMax, l_Bg);
         l_DrawList->AddRectFilled(
@@ -194,7 +196,7 @@ namespace Low {
         const float l_IconSize = 24.0f;
         const float l_IconY =
             l_RowMin.y + (l_RowHeight - l_IconSize) * 0.5f;
-        l_DrawList->AddText(Fonts::UI(24), l_IconSize,
+        l_DrawList->AddText(Gui::Fonts::UI(24), l_IconSize,
                             ImVec2(l_IconX, l_IconY), l_Accent,
                             get_icon_for_type(p_Message.type));
 
@@ -209,11 +211,11 @@ namespace Low {
                             l_Message);
 
         const ImU32 l_ScriptColor =
-            (ImU32)color_to_imcolor(l_Theme.profile);
+            (ImU32)Gui::color_to_imcolor(l_Theme.profile);
         const ImU32 l_SubtextColor =
             ImGui::GetColorU32(ImGuiCol_Text, 0.34f);
         const float l_SubY = l_TopY + 21.0f;
-        ImFont *l_SubFont = Fonts::UI(14, Fonts::Weight::Light);
+        ImFont *l_SubFont = Gui::Fonts::UI(14, Gui::Fonts::Weight::Light);
         const Util::String l_ScriptLabel =
             get_script_label(p_Message);
         l_DrawList->AddText(l_SubFont, 14.0f, ImVec2(l_TextX, l_SubY),
@@ -330,7 +332,7 @@ namespace Low {
       ImGui::SameLine();
 
       static char l_Search[128] = "";
-      Gui::SearchField("##searchinput", l_Search,
+      EdGui::SearchField("##searchinput", l_Search,
                        IM_ARRAYSIZE(l_Search), {0.0f, 3.0f});
 
       Low::Util::String l_SearchString = l_Search;

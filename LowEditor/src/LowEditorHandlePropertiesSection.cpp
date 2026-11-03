@@ -12,7 +12,6 @@
 #include "LowCorePrefabInstance.h"
 
 #include "LowEditor.h"
-#include "LowEditorThemes.h"
 #include "LowEditorPropertyEditors.h"
 #include "LowEditorMainWindow.h"
 #include "LowEditorGui.h"
@@ -21,7 +20,10 @@
 #include "LowEditorCommonOperations.h"
 #include "LowEditorAssetOperations.h"
 #include "LowEditorTypeEditor.h"
-#include "LowEditorIcons.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiIcons.h"
+#include "LowGuiButtons.h"
 
 #include "LowUtilString.h"
 #include "LowUtilDiffUtil.h"
@@ -68,7 +70,7 @@ namespace Low {
         l_LastEntity = l_Entity;
       }
 
-      if (Gui::InputText("##name", l_NameBuffer, 255,
+      if (EdGui::InputText("##name", l_NameBuffer, 255,
                          ImGuiInputTextFlags_EnterReturnsTrue)) {
         l_Entity.set_name(LOW_NAME(l_NameBuffer));
       }
@@ -113,7 +115,7 @@ namespace Low {
         ImGui::PushStyleColor(
             ImGuiCol_Text,
             IM_COL32(l_GreyVal, l_GreyVal, l_GreyVal, 255));
-        ImGui::PushFont(Fonts::UI());
+        ImGui::PushFont(Gui::Fonts::UI());
         ImGui::Text("Prefab instance");
         ImGui::PopFont();
         ImGui::PopStyleColor();
@@ -175,7 +177,7 @@ namespace Low {
       }
       l_HeaderTitle += m_Metadata.name.c_str();
 
-      Util::String l_Icon = LOW_EDITOR_ICON_ELEMENT;
+      Util::String l_Icon = LOW_GUI_ICON_ELEMENT;
       if (m_Metadata.editor.hasIcon) {
         l_Icon = m_Metadata.editor.icon;
       }
@@ -187,8 +189,8 @@ namespace Low {
 
       if (l_Component) {
         bool l_MenuClicked = false;
-        l_Open = Gui::CollapsibleHeader(t, l_Icon.c_str(),
-                                        theme_get_current().debug,
+        l_Open = EdGui::CollapsibleHeader(t, l_Icon.c_str(),
+                                        Gui::theme_get_current().debug,
                                         ICON_LC_COG, &l_MenuClicked);
 
         Util::String l_PopupName = title + "ContextPopup";
@@ -213,8 +215,8 @@ namespace Low {
 
       } else {
         if (m_Collapsible) {
-          l_Open = Gui::CollapsibleHeader(t, l_Icon.c_str(),
-                                          theme_get_current().debug,
+          l_Open = EdGui::CollapsibleHeader(t, l_Icon.c_str(),
+                                          Gui::theme_get_current().debug,
                                           m_DefaultOpen);
         } else {
           l_Open = true;

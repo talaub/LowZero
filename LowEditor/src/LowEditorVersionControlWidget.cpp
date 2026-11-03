@@ -2,7 +2,8 @@
 
 #include "LowEditorGui.h"
 #include "LowEditorPropertyEditors.h"
-#include "LowEditorThemes.h"
+
+#include "LowGuiThemes.h"
 
 #include "LowUtil.h"
 #include "LowUtilAssetManager.h"
@@ -596,7 +597,7 @@ namespace Low {
 
       static Math::Color get_change_color(ChangeKind p_Kind)
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         switch (p_Kind) {
         case ChangeKind::Added:
         case ChangeKind::Untracked:
@@ -660,7 +661,7 @@ namespace Low {
                                 const char *p_Value,
                                 const Math::Color &p_Color)
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
         const ImVec2 l_Pos = ImGui::GetCursorScreenPos();
         const float l_Width = ImGui::GetContentRegionAvail().x;
@@ -668,16 +669,16 @@ namespace Low {
         const ImVec2 l_Max(l_Pos.x + l_Width, l_Pos.y + l_Height);
 
         l_DrawList->AddRectFilled(
-            l_Pos, l_Max, color_to_imcolor(l_Theme.input), 3.0f);
+            l_Pos, l_Max, Gui::color_to_imcolor(l_Theme.input), 3.0f);
         l_DrawList->AddRectFilled(l_Pos,
                                   ImVec2(l_Pos.x + 3.0f, l_Max.y),
-                                  color_to_imcolor(p_Color), 3.0f,
+                                  Gui::color_to_imcolor(p_Color), 3.0f,
                                   ImDrawFlags_RoundCornersLeft);
 
         ImGui::SetCursorScreenPos(
             ImVec2(l_Pos.x + 9.0f, l_Pos.y + 5.0f));
         ImGui::PushStyleColor(ImGuiCol_Text,
-                              color_to_imvec4(l_Theme.subtext));
+                              Gui::color_to_imvec4(l_Theme.subtext));
         ImGui::TextUnformatted(p_Label);
         ImGui::PopStyleColor();
 
@@ -699,7 +700,7 @@ namespace Low {
 
       static void render_status_line()
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         const ImVec2 l_Start = ImGui::GetCursorScreenPos();
         const float l_Height = ImGui::GetFrameHeight();
 
@@ -710,19 +711,19 @@ namespace Low {
 
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 2.0f);
         if (is_busy()) {
-          Gui::spinner("VersionControlBusy", 6.0f, 2, l_Theme.info);
+          EdGui::spinner("VersionControlBusy", 6.0f, 2, l_Theme.info);
           ImGui::SameLine(0.0f, 8.0f);
           ImGui::TextUnformatted(g_OperationLabel.empty()
                                      ? "Refreshing..."
                                      : g_OperationLabel.c_str());
         } else if (!g_LastError.empty()) {
           ImGui::PushStyleColor(ImGuiCol_Text,
-                                color_to_imvec4(l_Theme.error));
+                                Gui::color_to_imvec4(l_Theme.error));
           ImGui::TextUnformatted(g_LastError.c_str());
           ImGui::PopStyleColor();
         } else if (!g_LastOperation.empty()) {
           ImGui::PushStyleColor(ImGuiCol_Text,
-                                color_to_imvec4(l_Theme.success));
+                                Gui::color_to_imvec4(l_Theme.success));
           ImGui::TextUnformatted(g_LastOperation.c_str());
           ImGui::PopStyleColor();
         } else {
@@ -743,19 +744,19 @@ namespace Low {
         ImGui::TextUnformatted(p_Label);
         ImGui::SameLine(p_LabelWidth);
         ImGui::PushItemWidth(-1.0f);
-        Gui::InputText(p_Label, p_Buffer, p_Length);
+        EdGui::InputText(p_Label, p_Buffer, p_Length);
         ImGui::PopItemWidth();
       }
 
       static void render_change_table(const GitSnapshot &p_Snapshot)
       {
-        Theme &l_Theme = theme_get_current();
+        Gui::Theme &l_Theme = Gui::theme_get_current();
         ImGui::PushStyleColor(ImGuiCol_TableHeaderBg,
-                              color_to_imvec4(l_Theme.header));
+                              Gui::color_to_imvec4(l_Theme.header));
         ImGui::PushStyleColor(ImGuiCol_TableRowBg,
-                              color_to_imvec4(l_Theme.base));
+                              Gui::color_to_imvec4(l_Theme.base));
         ImGui::PushStyleColor(ImGuiCol_TableRowBgAlt,
-                              color_to_imvec4(l_Theme.input));
+                              Gui::color_to_imvec4(l_Theme.input));
 
         if (ImGui::BeginTable("VersionControlChanges", 3,
                               ImGuiTableFlags_RowBg |
@@ -776,7 +777,7 @@ namespace Low {
             ImGui::TableSetColumnIndex(0);
             ImGui::PushStyleColor(
                 ImGuiCol_Text,
-                color_to_imvec4(get_change_color(i_Change.kind)));
+                Gui::color_to_imvec4(get_change_color(i_Change.kind)));
             ImGui::Text("%s %s", get_change_icon(i_Change.kind),
                         get_change_label(i_Change.kind));
             ImGui::PopStyleColor();
@@ -789,7 +790,7 @@ namespace Low {
 
             ImGui::TableSetColumnIndex(2);
             ImGui::PushStyleColor(ImGuiCol_Text,
-                                  color_to_imvec4(l_Theme.subtext));
+                                  Gui::color_to_imvec4(l_Theme.subtext));
             ImGui::TextUnformatted(i_Change.location.c_str());
             ImGui::PopStyleColor();
           }
@@ -817,7 +818,7 @@ namespace Low {
 
       ImGui::Begin(ICON_LC_GIT_BRANCH " Version control", &m_Open);
 
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
 
       render_status_line();
 
@@ -886,10 +887,10 @@ namespace Low {
       });
 
       PropertyEditors::render_line("Project", []() -> bool {
-        return Gui::InputText("systeminput", g_CommitSystem);
+        return EdGui::InputText("systeminput", g_CommitSystem);
       });
       PropertyEditors::render_line("Message", []() -> bool {
-        return Gui::InputText("messageinput", g_CommitMessage);
+        return EdGui::InputText("messageinput", g_CommitMessage);
       });
 
       const Util::String l_CommitPreview = build_commit_message();
@@ -911,7 +912,7 @@ namespace Low {
       }
 
       ImGui::Spacing();
-      if (Gui::CollapsibleHeader("Project data changes",
+      if (EdGui::CollapsibleHeader("Project data changes",
                                  ICON_LC_LIST_CHECKS, l_Theme.info)) {
         render_change_table(g_Snapshot);
       }

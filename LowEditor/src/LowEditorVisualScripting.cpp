@@ -2,10 +2,12 @@
 #include "LowEditorVisualScriptEditor.h"
 #include "LowEditorVisualScriptNodes.h"
 
+#include "LowGuiIcons.h"
+#include "LowGuiFonts.h"
+#include "LowGuiButtons.h"
+
 #include "LowEditor.h"
-#include "LowEditorFonts.h"
 #include "LowEditorGui.h"
-#include "LowEditorIcons.h"
 #include "LowEditorMetadata.h"
 #include "LowEditorPropertyEditors.h"
 #include "LowUtilContainers.h"
@@ -2489,7 +2491,7 @@ namespace Low {
       Util::String Node::get_icon(const Graph &p_Graph) const
       {
         (void)p_Graph;
-        return LOW_EDITOR_ICON_ELEMENT;
+        return LOW_GUI_ICON_ELEMENT;
       }
 
       ImU32 Node::get_color(const Graph &p_Graph) const
@@ -2699,13 +2701,13 @@ namespace Low {
         const float l_PinFontSize = 17.0f;
         const float l_DefaultFontSize = 15.0f;
         const float l_IconFontSize = 30.0f;
-        ImFont *l_TitleFont = Fonts::UI(18.0f, Fonts::Weight::Medium);
+        ImFont *l_TitleFont = Gui::Fonts::UI(18.0f, Gui::Fonts::Weight::Medium);
         ImFont *l_SubtitleFont =
-            Fonts::UI(13.0f, Fonts::Weight::Light);
-        ImFont *l_PinFont = Fonts::UI(17.0f, Fonts::Weight::Regular);
+            Gui::Fonts::UI(13.0f, Gui::Fonts::Weight::Light);
+        ImFont *l_PinFont = Gui::Fonts::UI(17.0f, Gui::Fonts::Weight::Regular);
         ImFont *l_DefaultFont =
-            Fonts::UI(15.0f, Fonts::Weight::Regular);
-        ImFont *l_IconFont = Fonts::UI(22.0f, Fonts::Weight::Regular);
+            Gui::Fonts::UI(15.0f, Gui::Fonts::Weight::Regular);
+        ImFont *l_IconFont = Gui::Fonts::UI(22.0f, Gui::Fonts::Weight::Regular);
 
         Util::String l_TitleString =
             l_Metadata ? l_Metadata->get_title(*graph)
@@ -2735,7 +2737,7 @@ namespace Low {
                   ? l_NodeInstance->get_compact_title(*graph)
                   : l_TitleString;
           ImFont *l_CompactFont =
-              Fonts::UI(19.0f, Fonts::Weight::Medium);
+              Gui::Fonts::UI(19.0f, Gui::Fonts::Weight::Medium);
           const float l_CompactFontSize = 19.0f;
           const ImVec2 l_CompactTextSize =
               calc_scaled_text_size(l_CompactFont, l_CompactFontSize,
@@ -2935,7 +2937,7 @@ namespace Low {
               ImGui::SetCursorScreenPos(
                   ImVec2(l_ValueMin.x, l_PinAnchor.y - 13.0f));
               ImGui::PushItemWidth(l_ValueMax.x - l_ValueMin.x);
-              if (Gui::InputText("defaultvalue", l_TextBuffer,
+              if (EdGui::InputText("defaultvalue", l_TextBuffer,
                                  sizeof(l_TextBuffer))) {
                 l_PinMetadata->default_value =
                     Util::String(l_TextBuffer);
@@ -2955,7 +2957,7 @@ namespace Low {
               ImGui::SetCursorScreenPos(
                   ImVec2(l_ValueMin.x, l_PinAnchor.y - 13.0f));
               ImGui::PushItemWidth(l_ValueMax.x - l_ValueMin.x);
-              if (Gui::NameInput("defaultvalue", l_Value, 256)) {
+              if (EdGui::NameInput("defaultvalue", l_Value, 256)) {
                 l_PinMetadata->default_value = Util::Variant(l_Value);
               }
               if (p_Context.state &&
@@ -2968,7 +2970,7 @@ namespace Low {
               bool l_Value = l_PinMetadata->default_value.as_bool();
               ImGui::SetCursorScreenPos(
                   ImVec2(l_ValueMin.x, l_PinAnchor.y - 9.0f));
-              if (Gui::Checkbox("##defaultvalue", &l_Value)) {
+              if (EdGui::Checkbox("##defaultvalue", &l_Value)) {
                 l_PinMetadata->default_value = l_Value;
               }
 
@@ -3006,7 +3008,7 @@ namespace Low {
                 float l_Value =
                     l_PinMetadata->default_value.as_float();
 
-                if (Gui::DragFloatWithButtons(
+                if (EdGui::DragFloatWithButtons(
                         "defaultvalue", &l_Value, 1.0f, 0.0f, 0.0f,
                         "%.3f", l_Compact ? 0.82f : 1.0f)) {
                   l_PinMetadata->default_value = l_Value;
@@ -3014,7 +3016,7 @@ namespace Low {
               } else {
                 int l_Value = (int32_t)l_PinMetadata->default_value;
 
-                if (Gui::DragIntWithButtons(
+                if (EdGui::DragIntWithButtons(
                         "defaultvalue", &l_Value, 1, 0, 2000, "%d",
                         l_Compact ? 0.82f : 1.0f)) {
                   l_PinMetadata->default_value = l_Value;

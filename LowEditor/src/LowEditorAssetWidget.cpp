@@ -1,10 +1,12 @@
 #include "LowEditorAssetWidget.h"
 
+#include "LowGuiThemes.h"
+#include "LowGuiFonts.h"
+#include "LowGuiButtons.h"
+
 #include "LowCoreUiWidgetAsset.h"
-#include "LowEditorFonts.h"
 #include "LowEditorGui.h"
 #include "LowEditorMainWindow.h"
-#include "LowEditorThemes.h"
 #include "LowEditorTypeEditor.h"
 #include "LowMath.h"
 #include "LowRendererMaterial.h"
@@ -60,23 +62,23 @@ namespace Low {
       ImGui::PopID();
 
       ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-      const Theme &l_Theme = theme_get_current();
+      const Gui::Theme &l_Theme = Gui::theme_get_current();
       const ImVec2 l_End(l_Start.x + l_Width, l_Start.y + l_Height);
 
       const ImU32 l_Background =
-          l_Hovered ? color_to_imcolor(l_Theme.headerHover)
-                    : color_to_imcolor(l_Theme.input);
+          l_Hovered ? Gui::color_to_imcolor(l_Theme.headerHover)
+                    : Gui::color_to_imcolor(l_Theme.input);
       const ImU32 l_TextColor = ImGui::GetColorU32(
           l_Enabled ? ImGuiCol_Text : ImGuiCol_TextDisabled);
 
       l_DrawList->AddRectFilled(l_Start, l_End, l_Background,
                                 l_Rounding);
       l_DrawList->AddRect(l_Start, l_End,
-                          color_to_imcolor(l_Theme.border),
+                          Gui::color_to_imcolor(l_Theme.border),
                           l_Rounding);
       l_DrawList->AddRectFilled(
           l_Start, ImVec2(l_Start.x + 3.0f, l_End.y),
-          color_to_imcolor(
+          Gui::color_to_imcolor(
               get_color_for_asset_type(p_Action.assetType)),
           l_Rounding, ImDrawFlags_RoundCornersLeft);
 
@@ -116,7 +118,7 @@ namespace Low {
           get_asset_type_name(p_Action.assetType));
       ImVec4 l_TypeColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
       l_TypeColor.w = 0.3f;
-      ImGui::PushFont(Fonts::UI(14, Fonts::Weight::Light));
+      ImGui::PushFont(Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
       l_DrawList->AddText(ImVec2(l_TextX, l_Start.y + 31.0f),
                           ImColor(l_TypeColor), l_TypeName.c_str());
       ImGui::PopFont();
@@ -328,7 +330,7 @@ namespace Low {
         return;
       }
 
-      float l_TotalWidth = Gui::g_AssetCardSize.x + g_Margin.x;
+      float l_TotalWidth = EdGui::g_AssetCardSize.x + g_Margin.x;
       const int l_Cols = LOW_MATH_MAX(
           1, (int)Math::Util::floor((l_AvailableWidth + g_Margin.x) /
                                     l_TotalWidth));
@@ -353,7 +355,7 @@ namespace Low {
         }
 
         const AssetCardResult i_Result =
-            Gui::asset_card(i_FileWatcher);
+            EdGui::asset_card(i_FileWatcher);
 
         if (i_Result.clicked) {
         }
@@ -518,7 +520,7 @@ namespace Low {
             m_PendingCreationAction->label.c_str());
         ImGui::Spacing();
 
-        Gui::NameInput("Name", m_CreationName, 128);
+        EdGui::NameInput("Name", m_CreationName, 128);
         const bool l_SubmitName =
             ImGui::IsItemFocused() &&
             (ImGui::IsKeyPressed(ImGuiKey_Enter) ||

@@ -242,7 +242,7 @@ namespace Low {
         ImGui::SetCursorScreenPos(
             l_DrawPos +
             ImVec2(l_Dimensions.x / 2, l_Dimensions.y / 2));
-        Gui::spinner("meshspinner", 20.0f, 5,
+        EdGui::spinner("meshspinner", 20.0f, 5,
                      Math::Color(1.0, 1.0f, 1.0f, 1.0));
       }
 

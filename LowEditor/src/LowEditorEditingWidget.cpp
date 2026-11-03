@@ -9,9 +9,10 @@
 #include "LowEditorBase.h"
 #include "LowEditorEditingLayerHelpers.h"
 #include "LowEditorFlyingCameraEditingLayer.h"
-#include "LowEditorThemes.h"
 #include "LowEditorViewportUi.h"
 #include "LowEditorViewportRendering.h"
+
+#include "LowGuiThemes.h"
 
 #include "LowMath.h"
 #include "LowRendererEditorImage.h"

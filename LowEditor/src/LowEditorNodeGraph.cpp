@@ -1,10 +1,11 @@
 #include "LowEditorNodeGraph.h"
-#include "LowEditorFonts.h"
 #include "LowEditorGui.h"
-#include "LowEditorThemes.h"
 #include "LowMath.h"
 #include "LowUtilString.h"
 #include "IconsLucide.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiFonts.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -848,7 +849,7 @@ namespace Low {
         }
 
         ImGui::SetNextItemWidth(-1.0f);
-        Gui::SearchField(
+        EdGui::SearchField(
             "##nodegraph_create_node_search", create_node_search,
             IM_ARRAYSIZE(create_node_search), ImVec2(0.0f, 3.0f));
 
@@ -898,7 +899,7 @@ namespace Low {
         } else {
           ImDrawList *l_DrawList =
               ImGui::GetWindowDrawList();
-          const Theme &l_Theme = theme_get_current();
+          const Gui::Theme &l_Theme = Gui::theme_get_current();
           const float l_EntryH = 28.0f;
           const float l_Rounding = 4.0f;
 
@@ -996,7 +997,7 @@ namespace Low {
               if (l_Hovered) {
                 l_DrawList->AddRectFilled(
                     l_Start, l_End,
-                    color_to_imcolor(l_Theme.headerHover),
+                    Gui::color_to_imcolor(l_Theme.headerHover),
                     l_Rounding);
               }
 
@@ -1008,7 +1009,7 @@ namespace Low {
 
               // Subtitle — smaller light font, right-aligned
               ImGui::PushFont(
-                  Fonts::UI(12, Fonts::Weight::Light));
+                  Gui::Fonts::UI(12, Gui::Fonts::Weight::Light));
               const ImVec2 l_SubSize =
                   i_Entry.subtitle.empty()
                       ? ImVec2(0.0f, 0.0f)
@@ -1033,7 +1034,7 @@ namespace Low {
                     l_Start.y +
                     (l_EntryH - l_SubSize.y) * 0.5f;
                 ImGui::PushFont(
-                    Fonts::UI(12, Fonts::Weight::Light));
+                    Gui::Fonts::UI(12, Gui::Fonts::Weight::Light));
                 l_DrawList->AddText(
                     ImVec2(l_SubX, l_SubMidY),
                     ImGui::GetColorU32(

@@ -1,8 +1,10 @@
 #include "LowEditorAboutWidget.h"
 
-#include "LowEditorFonts.h"
 #include "LowEditorGui.h"
-#include "LowEditorThemes.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiFonts.h"
+#include "LowGuiButtons.h"
 
 #include "LowRendererEditorImage.h"
 #include "LowRendererResourceManager.h"
@@ -63,7 +65,7 @@ namespace Low {
 
     static float get_badge_width(const char *p_Label)
     {
-      ImGui::PushFont(Fonts::UI(ABOUT_FONT_SECTION, Fonts::Weight::Bold));
+      ImGui::PushFont(Gui::Fonts::UI(ABOUT_FONT_SECTION, Gui::Fonts::Weight::Bold));
       const float l_Width =
           ImGui::CalcTextSize(p_Label).x + g_AboutBadgePadding.x * 2.0f;
       ImGui::PopFont();
@@ -72,7 +74,7 @@ namespace Low {
 
     static void render_badge(const char *p_Label, Math::Color p_Color)
     {
-      ImGui::PushFont(Fonts::UI(ABOUT_FONT_SECTION, Fonts::Weight::Bold));
+      ImGui::PushFont(Gui::Fonts::UI(ABOUT_FONT_SECTION, Gui::Fonts::Weight::Bold));
 
       const ImVec2 l_Padding = g_AboutBadgePadding;
       const ImVec2 l_TextSize = ImGui::CalcTextSize(p_Label);
@@ -86,13 +88,13 @@ namespace Low {
       ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
       l_DrawList->AddRectFilled(
           l_Min, l_Max,
-          ImGui::GetColorU32(color_to_imvec4(l_Background)), 4.0f);
+          ImGui::GetColorU32(Gui::color_to_imvec4(l_Background)), 4.0f);
       l_DrawList->AddRect(l_Min, l_Max,
-                          ImGui::GetColorU32(color_to_imvec4(p_Color)),
+                          ImGui::GetColorU32(Gui::color_to_imvec4(p_Color)),
                           4.0f);
       l_DrawList->AddText(
           ImVec2(l_Min.x + l_Padding.x, l_Min.y + l_Padding.y),
-          ImGui::GetColorU32(color_to_imvec4(p_Color)), p_Label);
+          ImGui::GetColorU32(Gui::color_to_imvec4(p_Color)), p_Label);
 
       ImGui::Dummy(ImVec2(l_Max.x - l_Min.x, l_Max.y - l_Min.y));
       ImGui::PopFont();
@@ -118,13 +120,13 @@ namespace Low {
 
       ImGui::TableSetColumnIndex(0);
       ImGui::PushStyleColor(
-          ImGuiCol_Text, color_to_imvec4(theme_get_current().subtext));
+          ImGuiCol_Text, Gui::color_to_imvec4(Gui::theme_get_current().subtext));
       ImGui::TextUnformatted(p_Label);
       ImGui::PopStyleColor();
 
       ImGui::TableSetColumnIndex(1);
       if (p_Monospace) {
-        ImGui::PushFont(Fonts::Code(ABOUT_FONT_BODY));
+        ImGui::PushFont(Gui::Fonts::Code(ABOUT_FONT_BODY));
       }
       ImGui::TextWrapped("%s", p_Value.c_str());
       if (p_Monospace) {
@@ -135,18 +137,18 @@ namespace Low {
     static void render_header()
     {
       const Util::Project &l_Project = Util::get_project();
-      const Theme &l_Theme = theme_get_current();
+      const Gui::Theme &l_Theme = Gui::theme_get_current();
 
       render_logo();
       ImGui::SameLine(0.0f, 14.0f);
 
       ImGui::BeginGroup();
-      ImGui::PushFont(Fonts::UI(ABOUT_FONT_TITLE, Fonts::Weight::Bold));
+      ImGui::PushFont(Gui::Fonts::UI(ABOUT_FONT_TITLE, Gui::Fonts::Weight::Bold));
       ImGui::TextUnformatted("LowEngine");
       ImGui::PopFont();
 
       ImGui::PushStyleColor(ImGuiCol_Text,
-                            color_to_imvec4(l_Theme.subtext));
+                            Gui::color_to_imvec4(l_Theme.subtext));
       ImGui::Text("Version %s", LOW_VERSION_STRING);
       ImGui::PopStyleColor();
       ImGui::EndGroup();
@@ -166,7 +168,7 @@ namespace Low {
     {
       const Util::Project &l_Project = Util::get_project();
 
-      Gui::SectionHeader(ICON_LC_CPU, "ENGINE");
+      EdGui::SectionHeader(ICON_LC_CPU, "ENGINE");
       if (begin_info_table("##AboutEngine")) {
         render_info_row("Version", LOW_VERSION_STRING);
         render_info_row("Build", LOW_ENGINE_BUILD_ID, true);
@@ -181,7 +183,7 @@ namespace Low {
     {
       const Util::Project &l_Project = Util::get_project();
 
-      Gui::SectionHeader(ICON_LC_FOLDER, "PROJECT");
+      EdGui::SectionHeader(ICON_LC_FOLDER, "PROJECT");
       if (begin_info_table("##AboutProject")) {
         render_info_row("Name", l_Project.name);
         render_info_row("Version", l_Project.version);
@@ -192,15 +194,15 @@ namespace Low {
 
     static void render_modules_section()
     {
-      const Theme &l_Theme = theme_get_current();
+      const Gui::Theme &l_Theme = Gui::theme_get_current();
       const Util::List<Util::RegisteredModuleInfo> &l_Modules =
           Util::get_module_infos();
 
-      Gui::SectionHeader(ICON_LC_PUZZLE, "MODULES");
+      EdGui::SectionHeader(ICON_LC_PUZZLE, "MODULES");
 
       if (l_Modules.empty()) {
         ImGui::PushStyleColor(ImGuiCol_Text,
-                              color_to_imvec4(l_Theme.textDisabled));
+                              Gui::color_to_imvec4(l_Theme.textDisabled));
         ImGui::TextUnformatted("No modules loaded");
         ImGui::PopStyleColor();
         return;
@@ -223,7 +225,7 @@ namespace Low {
                               ImGuiTableColumnFlags_WidthStretch);
 
       ImGui::PushStyleColor(ImGuiCol_Text,
-                            color_to_imvec4(l_Theme.subtext));
+                            Gui::color_to_imvec4(l_Theme.subtext));
       ImGui::TableHeadersRow();
       ImGui::PopStyleColor();
 
@@ -241,14 +243,14 @@ namespace Low {
         ImGui::TableSetColumnIndex(1);
         ImGui::TextUnformatted(i_Module.version.c_str());
 
-        ImGui::PushFont(Fonts::Code(ABOUT_FONT_BODY));
+        ImGui::PushFont(Gui::Fonts::Code(ABOUT_FONT_BODY));
         ImGui::TableSetColumnIndex(2);
         ImGui::TextUnformatted(i_Module.projectBuildId.c_str());
 
         ImGui::TableSetColumnIndex(3);
         if (i_Mismatch) {
           ImGui::PushStyleColor(ImGuiCol_Text,
-                                color_to_imvec4(l_Theme.warning));
+                                Gui::color_to_imvec4(l_Theme.warning));
           ImGui::Text(ICON_LC_TRIANGLE_ALERT " %s",
                       i_Module.engineBuildId.c_str());
           ImGui::PopStyleColor();
@@ -310,7 +312,7 @@ namespace Low {
           ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings;
 
       if (ImGui::Begin(ICON_LC_INFO " About", &m_Open, l_Flags)) {
-        ImGui::PushFont(Fonts::UI(ABOUT_FONT_BODY));
+        ImGui::PushFont(Gui::Fonts::UI(ABOUT_FONT_BODY));
 
         // Footer stays put, the rest scrolls if many modules are loaded
         ImGui::BeginChild("##AboutContent",

@@ -4,9 +4,11 @@
 #include "LowCoreNavigation.h"
 #include "LowCoreScene.h"
 #include "LowEditorGui.h"
-#include "LowEditorIcons.h"
 #include "LowEditorPropertyEditors.h"
 #include "LowUtilLogger.h"
+
+#include "LowGuiIcons.h"
+#include "LowGuiButtons.h"
 
 #include "imgui.h"
 
@@ -18,7 +20,7 @@ namespace Low {
                                 float p_Max)
       {
         return PropertyEditors::render_line(p_Label, [&]() {
-          return Gui::DragFloatWithButtons("##value", p_Value,
+          return EdGui::DragFloatWithButtons("##value", p_Value,
                                            p_Speed, p_Min, p_Max);
         });
       }
@@ -27,7 +29,7 @@ namespace Low {
                                 int p_Speed, int p_Min, int p_Max)
       {
         return PropertyEditors::render_line(p_Label, [&]() {
-          return Gui::DragIntWithButtons("##value", p_Value,
+          return EdGui::DragIntWithButtons("##value", p_Value,
                                          p_Speed, p_Min, p_Max);
         });
       }
@@ -36,7 +38,7 @@ namespace Low {
                                Math::Vector3 &p_Value)
       {
         return PropertyEditors::render_line(p_Label, [&]() {
-          return Gui::Vector3Edit(p_Value);
+          return EdGui::Vector3Edit(p_Value);
         });
       }
 
@@ -61,8 +63,8 @@ namespace Low {
       bool render_build_settings(
           Core::Navigation::BuildSettings &p_Settings)
       {
-        if (!Gui::CollapsibleHeader("Build settings",
-                                    LOW_EDITOR_ICON_ROUTE)) {
+        if (!EdGui::CollapsibleHeader("Build settings",
+                                    LOW_GUI_ICON_ROUTE)) {
           return false;
         }
 
@@ -96,8 +98,8 @@ namespace Low {
                              Math::Vector3 &p_End,
                              Math::Vector3 &p_HalfExtents)
       {
-        if (!Gui::CollapsibleHeader("Path query",
-                                    LOW_EDITOR_ICON_ROUTE)) {
+        if (!EdGui::CollapsibleHeader("Path query",
+                                    LOW_GUI_ICON_ROUTE)) {
           return false;
         }
 
@@ -106,7 +108,7 @@ namespace Low {
         render_vector_value("Half extents", p_HalfExtents);
 
         return Gui::Button("Find path", false,
-                           LOW_EDITOR_ICON_ROUTE);
+                           LOW_GUI_ICON_ROUTE);
       }
 
       const char *get_tile_state_label(
@@ -132,8 +134,8 @@ namespace Low {
 
       void render_runtime_stats()
       {
-        if (!Gui::CollapsibleHeader("Runtime",
-                                    LOW_EDITOR_ICON_ROUTE)) {
+        if (!EdGui::CollapsibleHeader("Runtime",
+                                    LOW_GUI_ICON_ROUTE)) {
           return;
         }
 
@@ -199,8 +201,8 @@ namespace Low {
                             l_BuildingCount, l_ReadyCount,
                             l_FailedCount);
 
-        if (Gui::CollapsibleHeader("Tiles",
-                                   LOW_EDITOR_ICON_ROUTE)) {
+        if (EdGui::CollapsibleHeader("Tiles",
+                                   LOW_GUI_ICON_ROUTE)) {
           for (const Core::Navigation::Tile &i_Tile : l_Tiles) {
             ImGui::TextDisabled(
                 "(%d, %d)  %s", i_Tile.coord.x, i_Tile.coord.z,
@@ -214,7 +216,7 @@ namespace Low {
     {
       (void)p_Delta;
 
-      ImGui::Begin(LOW_EDITOR_ICON_ROUTE " Navigation", &m_Open);
+      ImGui::Begin(LOW_GUI_ICON_ROUTE " Navigation", &m_Open);
 
       if (!m_BuildSettingsInitialized) {
         m_BuildSettings = Core::Navigation::get_project_build_settings();
@@ -297,7 +299,7 @@ namespace Low {
       }
 
       if (Gui::Button("Build navmesh", false,
-                      LOW_EDITOR_ICON_ROUTE)) {
+                      LOW_GUI_ICON_ROUTE)) {
         Core::Navigation::BuildGeometry l_Geometry;
         Core::Scene l_Scene = Core::Scene::get_loaded_scene();
         m_BuildAttempted = true;
@@ -363,7 +365,7 @@ namespace Low {
 
       bool l_RenderBuildGeometry = Core::Navigation::
           is_build_geometry_debug_rendering_enabled();
-      if (Gui::Checkbox("Render build geometry",
+      if (EdGui::Checkbox("Render build geometry",
                         &l_RenderBuildGeometry)) {
         Core::Navigation::set_build_geometry_debug_rendering_enabled(
             l_RenderBuildGeometry);
@@ -371,21 +373,21 @@ namespace Low {
 
       bool l_RenderNavmesh =
           Core::Navigation::is_navmesh_debug_rendering_enabled();
-      if (Gui::Checkbox("Render navmesh", &l_RenderNavmesh)) {
+      if (EdGui::Checkbox("Render navmesh", &l_RenderNavmesh)) {
         Core::Navigation::set_navmesh_debug_rendering_enabled(
             l_RenderNavmesh);
       }
 
       bool l_RenderTiles =
           Core::Navigation::is_tile_debug_rendering_enabled();
-      if (Gui::Checkbox("Render navigation tiles", &l_RenderTiles)) {
+      if (EdGui::Checkbox("Render navigation tiles", &l_RenderTiles)) {
         Core::Navigation::set_tile_debug_rendering_enabled(
             l_RenderTiles);
       }
 
       bool l_RenderInvokers =
           Core::Navigation::is_invoker_debug_rendering_enabled();
-      if (Gui::Checkbox("Render navigation invokers",
+      if (EdGui::Checkbox("Render navigation invokers",
                         &l_RenderInvokers)) {
         Core::Navigation::set_invoker_debug_rendering_enabled(
             l_RenderInvokers);

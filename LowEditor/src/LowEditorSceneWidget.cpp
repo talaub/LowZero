@@ -8,7 +8,9 @@
 #include "LowEditorMainWindow.h"
 #include "LowEditorGui.h"
 #include "LowEditorEntityTree.h"
-#include "LowEditorIcons.h"
+
+#include "LowGuiIcons.h"
+#include "LowGuiButtons.h"
 
 #include "LowCoreEntity.h"
 #include "LowCorePrefab.h"
@@ -79,7 +81,7 @@ namespace Low {
       }
 
       if (ImGui::BeginPopup("create_entity_selection_popup")) {
-        if (ImGui::Selectable(LOW_EDITOR_ICON_CYLINDER " Empty")) {
+        if (ImGui::Selectable(LOW_GUI_ICON_CYLINDER " Empty")) {
           Core::Entity l_Entity = Core::Entity::make("Empty");
           Core::Component::Transform::make(l_Entity);
           l_Entity.set_region(Util::find_handle_by_unique_id(
@@ -90,7 +92,7 @@ namespace Low {
           set_selected_entity(l_Entity);
         }
         ImGui::Separator();
-        if (ImGui::Selectable(LOW_EDITOR_ICON_CUBE
+        if (ImGui::Selectable(LOW_GUI_ICON_CUBE
                               " Mesh renderer")) {
           Core::Entity l_Entity = Core::Entity::make("Mesh");
           Core::Component::Transform::make(l_Entity);
@@ -102,7 +104,7 @@ namespace Low {
                                   .get_id());
           set_selected_entity(l_Entity);
         }
-        if (ImGui::Selectable(LOW_EDITOR_ICON_POINT_LIGHT
+        if (ImGui::Selectable(LOW_GUI_ICON_POINT_LIGHT
                               " Point light")) {
           Core::Entity l_Entity = Core::Entity::make("PointLight");
           Core::Component::Transform::make(l_Entity);
@@ -128,7 +130,7 @@ namespace Low {
       ImGui::SameLine();
 
       static char l_Search[128] = "";
-      Gui::SearchField("##searchinput", l_Search,
+      EdGui::SearchField("##searchinput", l_Search,
                        IM_ARRAYSIZE(l_Search), {0.0f, 2.0f});
 
       ImGui::Dummy({0.0f, 4.0f});

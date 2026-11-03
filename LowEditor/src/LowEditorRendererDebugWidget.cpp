@@ -2,8 +2,9 @@
 
 #include "LowEditorGui.h"
 #include "LowEditorPropertyEditors.h"
-#include "LowEditorIcons.h"
-#include "LowEditorThemes.h"
+
+#include "LowGuiIcons.h"
+#include "LowGuiThemes.h"
 
 #include "LowRendererDrawCommand.h"
 #include "LowRendererPointLight.h"
@@ -135,7 +136,7 @@ namespace Low {
 
       void render_empty_state(const char *p_Text)
       {
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
         ImVec2 l_Available = ImGui::GetContentRegionAvail();
         ImVec2 l_Size(l_Available.x, 120.0f);
         ImVec2 l_Min = ImGui::GetCursorScreenPos();
@@ -145,16 +146,16 @@ namespace Low {
         ImGui::Dummy(l_Size);
 
         l_DrawList->AddRectFilled(
-            l_Min, l_Max, color_to_imcolor(l_Theme.input), 4.0f);
+            l_Min, l_Max, Gui::color_to_imcolor(l_Theme.input), 4.0f);
         l_DrawList->AddRect(l_Min, l_Max,
-                            color_to_imcolor(l_Theme.border), 4.0f);
+                            Gui::color_to_imcolor(l_Theme.border), 4.0f);
 
         ImVec2 l_TextSize = ImGui::CalcTextSize(p_Text);
         ImVec2 l_TextPosition(
             l_Min.x + (l_Size.x - l_TextSize.x) * 0.5f,
             l_Min.y + (l_Size.y - l_TextSize.y) * 0.5f);
         l_DrawList->AddText(l_TextPosition,
-                            color_to_imcolor(l_Theme.textDisabled),
+                            Gui::color_to_imcolor(l_Theme.textDisabled),
                             p_Text);
       }
 
@@ -164,7 +165,7 @@ namespace Low {
                                const float p_MaxPreviewHeight,
                                const bool p_Emphasized)
       {
-        const Theme &l_Theme = theme_get_current();
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
         const float l_Padding = 8.0f;
         const float l_HeaderHeight = p_Emphasized ? 44.0f : 40.0f;
         const float l_PreviewWidth = p_Width - (l_Padding * 2.0f);
@@ -189,31 +190,31 @@ namespace Low {
 
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
         const ImColor l_Background =
-            l_Hovered ? color_to_imcolor(l_Theme.headerHover)
-                      : color_to_imcolor(l_Theme.input);
+            l_Hovered ? Gui::color_to_imcolor(l_Theme.headerHover)
+                      : Gui::color_to_imcolor(l_Theme.input);
 
         l_DrawList->AddRectFilled(l_Min, l_Max, l_Background, 4.0f);
         l_DrawList->AddRect(l_Min, l_Max,
-                            color_to_imcolor(l_Theme.border), 4.0f);
+                            Gui::color_to_imcolor(l_Theme.border), 4.0f);
 
         const ImVec2 l_TitleMin(l_Min.x + l_Padding,
                                 l_Min.y + l_Padding);
         l_DrawList->AddText(
-            l_TitleMin, color_to_imcolor(l_Theme.text), p_Card.title);
+            l_TitleMin, Gui::color_to_imcolor(l_Theme.text), p_Card.title);
         l_DrawList->AddText(
             ImVec2(l_TitleMin.x,
                    l_TitleMin.y + ImGui::GetTextLineHeight()),
-            color_to_imcolor(l_Theme.subtext), p_Card.subtitle);
+            Gui::color_to_imcolor(l_Theme.subtext), p_Card.subtitle);
 
         const ImVec2 l_PreviewMin(l_Min.x + l_Padding,
                                   l_Min.y + l_HeaderHeight);
         const ImVec2 l_PreviewMax(l_PreviewMin.x + l_PreviewWidth,
                                   l_PreviewMin.y + l_PreviewHeight);
         l_DrawList->AddRectFilled(l_PreviewMin, l_PreviewMax,
-                                  color_to_imcolor(l_Theme.base),
+                                  Gui::color_to_imcolor(l_Theme.base),
                                   3.0f);
         l_DrawList->AddRect(l_PreviewMin, l_PreviewMax,
-                            color_to_imcolor(l_Theme.border), 3.0f);
+                            Gui::color_to_imcolor(l_Theme.border), 3.0f);
 
         Renderer::Texture l_Texture = p_Card.texture;
         if (l_Texture.is_imgui_texture_ready()) {
@@ -232,7 +233,7 @@ namespace Low {
                   ((l_PreviewMax.y - l_PreviewMin.y) - l_TextSize.y) *
                       0.5f);
           l_DrawList->AddText(l_TextPosition,
-                              color_to_imcolor(l_Theme.textDisabled),
+                              Gui::color_to_imcolor(l_Theme.textDisabled),
                               l_Text);
         }
 

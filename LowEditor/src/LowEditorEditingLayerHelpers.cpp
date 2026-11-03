@@ -5,8 +5,9 @@
 #include "LowCoreTweenEase.h"
 #include "LowCoreTweenSystem.h"
 #include "LowEditor.h"
-#include "LowEditorThemes.h"
 #include "LowEditorViewport.h"
+
+#include "LowGuiThemes.h"
 
 #include "LowCoreAnimator.h"
 #include "LowCoreEntity.h"
@@ -743,7 +744,7 @@ namespace Low {
     static Math::Color
     transform_sphere_color(TransformSphere::State p_State)
     {
-      const Theme &l_Theme = theme_get_current();
+      const Gui::Theme &l_Theme = Gui::theme_get_current();
 
       switch (p_State) {
       case TransformSphere::State::Normal:

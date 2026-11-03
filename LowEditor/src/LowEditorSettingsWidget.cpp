@@ -1,11 +1,14 @@
 #include "LowEditorSettingsWidget.h"
 
+#include "LowGuiThemes.h"
+#include "LowGuiIcons.h"
+#include "LowGuiFonts.h"
+#include "LowGuiButtons.h"
+
 #include "LowEditorGui.h"
-#include "LowEditorThemes.h"
-#include "LowEditorIcons.h"
-#include "LowEditorFonts.h"
 #include "LowEditorPropertyEditors.h"
 #include "LowEditor.h"
+
 
 #include "imgui.h"
 
@@ -52,8 +55,8 @@ namespace Low {
 
     void SettingsWidget::render_header()
     {
-      if (Gui::Button("Save", false, LOW_EDITOR_ICON_SAVE,
-                      theme_get_current().save)) {
+      if (Gui::Button("Save", false, LOW_GUI_ICON_SAVE,
+                      Gui::theme_get_current().save)) {
         save();
       }
     }
@@ -62,7 +65,7 @@ namespace Low {
     {
       for (auto &[i_Category, i_Entries] : m_Store.categories) {
 
-        ImGui::PushFont(Fonts::UI(21.0f, Fonts::Weight::Bold));
+        ImGui::PushFont(Gui::Fonts::UI(21.0f, Gui::Fonts::Weight::Bold));
         ImGui::Text(i_Category.c_str());
         ImGui::PopFont();
         for (const Util::Name i_EntryName : i_Entries) {
@@ -89,7 +92,7 @@ namespace Low {
         return;
       }
 
-      ImGui::PushFont(Fonts::UI(23.0f, Fonts::Weight::Bold));
+      ImGui::PushFont(Gui::Fonts::UI(23.0f, Gui::Fonts::Weight::Bold));
       ImGui::Text(l_Pos->second.title.c_str());
       ImGui::PopFont();
 

@@ -1,4 +1,4 @@
-#include "LowEditorThemes.h"
+#include "LowGuiThemes.h"
 
 #include "LowUtil.h"
 #include "LowUtilLogger.h"
@@ -14,7 +14,7 @@
 #include <sstream>
 
 namespace Low {
-  namespace Editor {
+  namespace Gui {
 
     struct ThemeInfo
     {
@@ -63,8 +63,8 @@ namespace Low {
 
       Util::String l_FileName = l_Normalized.substr(l_Start);
       if (Util::StringHelper::ends_with(l_FileName, l_Ending)) {
-        return l_FileName.substr(
-            0, l_FileName.length() - l_Ending.length());
+        return l_FileName.substr(0, l_FileName.length() -
+                                        l_Ending.length());
       }
       return l_FileName;
     }
@@ -79,9 +79,9 @@ namespace Low {
 
       std::stringstream l_Stream;
       l_Stream << std::hex << std::setfill('0') << std::nouppercase
-               << std::setw(2) << l_ToByte(p_Color.r)
-               << std::setw(2) << l_ToByte(p_Color.g)
-               << std::setw(2) << l_ToByte(p_Color.b);
+               << std::setw(2) << l_ToByte(p_Color.r) << std::setw(2)
+               << l_ToByte(p_Color.g) << std::setw(2)
+               << l_ToByte(p_Color.b);
       if (l_ToByte(p_Color.a) != 255) {
         l_Stream << std::setw(2) << l_ToByte(p_Color.a);
       }
@@ -574,10 +574,10 @@ namespace Low {
         l_Info.path = get_theme_file_path(p_Name);
       }
 
-      Util::FileIO::File l_File =
-          Util::FileIO::open(l_Info.path.c_str(),
-                             Util::FileIO::FileMode::WRITE);
-      Util::FileIO::write_sync(l_File, serialize_theme(g_Themes[p_Name]));
+      Util::FileIO::File l_File = Util::FileIO::open(
+          l_Info.path.c_str(), Util::FileIO::FileMode::WRITE);
+      Util::FileIO::write_sync(l_File,
+                               serialize_theme(g_Themes[p_Name]));
       Util::FileIO::close(l_File);
       return true;
     }
@@ -591,7 +591,8 @@ namespace Low {
 
       ensure_user_theme_directory();
       g_Themes[p_NewName] = g_Themes[p_Source];
-      g_ThemeInfos[p_NewName] = {get_theme_file_path(p_NewName), true};
+      g_ThemeInfos[p_NewName] = {get_theme_file_path(p_NewName),
+                                 true};
       theme_save(p_NewName);
       theme_apply(p_NewName);
       return true;
@@ -708,5 +709,5 @@ namespace Low {
     {
       return g_SelectedTheme;
     }
-  } // namespace Editor
+  } // namespace Gui
 } // namespace Low

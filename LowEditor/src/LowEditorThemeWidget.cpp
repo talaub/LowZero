@@ -2,8 +2,9 @@
 
 #include "LowEditorGui.h"
 #include "LowEditorPropertyEditors.h"
-#include "LowEditorThemes.h"
-#include "LowEditorIcons.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiIcons.h"
 
 #include "LowUtilString.h"
 
@@ -14,8 +15,8 @@ namespace Low {
 
     static bool render_theme_selector()
     {
-      Util::List<Util::Name> l_Names = themes_get_names();
-      Util::Name l_CurrentTheme = theme_get_current_name();
+      Util::List<Util::Name> l_Names = Gui::themes_get_names();
+      Util::Name l_CurrentTheme = Gui::theme_get_current_name();
       bool l_Changed = false;
 
       PropertyEditors::render_line("Theme", [&]() -> bool {
@@ -26,7 +27,7 @@ namespace Low {
           for (Util::Name i_Name : l_Names) {
             const bool i_Selected = i_Name == l_CurrentTheme;
             if (ImGui::Selectable(i_Name.c_str(), i_Selected)) {
-              theme_apply(i_Name);
+              Gui::theme_apply(i_Name);
               l_Changed = true;
             }
             if (i_Selected) {
@@ -48,7 +49,7 @@ namespace Low {
       return PropertyEditors::render_line(
           p_Label, [&p_Label, &p_Color]() -> bool {
             Math::ColorRGB l_Color(p_Color.r, p_Color.g, p_Color.b);
-            if (!Gui::ColorRGBInput(
+            if (!EdGui::ColorRGBInput(
                     (Util::String("##") + p_Label).c_str(),
                     &l_Color)) {
               return false;
@@ -61,7 +62,7 @@ namespace Low {
           });
     }
 
-    static void render_theme_editor(Theme &p_Theme)
+    static void render_theme_editor(Gui::Theme &p_Theme)
     {
       bool l_Changed = false;
 
@@ -122,8 +123,8 @@ namespace Low {
 #undef LOW_EDITOR_THEME_COLOR
 
       if (l_Changed) {
-        Util::Name l_CurrentTheme = theme_get_current_name();
-        theme_apply(l_CurrentTheme);
+        Util::Name l_CurrentTheme = Gui::theme_get_current_name();
+        Gui::theme_apply(l_CurrentTheme);
       }
     }
 
@@ -133,19 +134,19 @@ namespace Low {
 
       static Util::String l_DuplicateName;
 
-      Util::Name l_CurrentTheme = theme_get_current_name();
+      Util::Name l_CurrentTheme = Gui::theme_get_current_name();
       if (l_DuplicateName.empty() && l_CurrentTheme.is_valid()) {
         l_DuplicateName = l_CurrentTheme.c_str();
         l_DuplicateName += "_copy";
       }
 
       render_theme_selector();
-      l_CurrentTheme = theme_get_current_name();
+      l_CurrentTheme = Gui::theme_get_current_name();
 
-      bool l_Editable = theme_is_editable(l_CurrentTheme);
+      bool l_Editable = Gui::theme_is_editable(l_CurrentTheme);
 
       PropertyEditors::render_line("Duplicate name", [&]() -> bool {
-        return Gui::InputText("duplicate_name", l_DuplicateName);
+        return EdGui::InputText("duplicate_name", l_DuplicateName);
       });
 
       ImGui::Dummy(ImVec2(0, 5));
@@ -154,7 +155,7 @@ namespace Low {
         Util::String l_Name =
             Util::StringHelper::technify_string(l_DuplicateName);
         if (!l_Name.empty() &&
-            theme_duplicate(l_CurrentTheme,
+            Gui::theme_duplicate(l_CurrentTheme,
                             LOW_NAME(l_Name.c_str()))) {
           l_DuplicateName = l_Name;
           l_DuplicateName += "_copy";
@@ -164,18 +165,18 @@ namespace Low {
       if (l_Editable) {
         ImGui::SameLine();
         if (Gui::SaveButton()) {
-          theme_save(l_CurrentTheme);
+          Gui::theme_save(l_CurrentTheme);
         }
 
         ImGui::SameLine();
         if (Gui::DeleteButton()) {
-          theme_delete(l_CurrentTheme);
+          Gui::theme_delete(l_CurrentTheme);
         }
       }
 
       ImGui::Separator();
 
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
       if (l_Editable) {
         render_theme_editor(l_Theme);
       } else {

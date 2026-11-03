@@ -9,7 +9,7 @@
 
 // LOW_CODEGEN:BEGIN:CUSTOM:HEADER_CODE
 
-#include "imgui.h"
+#include <imgui.h>
 #include "LowRendererGpuTexture.h"
 #include "LowRendererTextureStaging.h"
 #include "LowRendererTextureResource.h"

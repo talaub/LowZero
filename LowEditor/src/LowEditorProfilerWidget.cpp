@@ -1,7 +1,9 @@
 #include "LowEditorProfilerWidget.h"
 
 #include "LowEditorGui.h"
-#include "LowEditorThemes.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiButtons.h"
 
 #include "imgui.h"
 #include "IconsLucide.h"
@@ -99,7 +101,7 @@ namespace Low {
                               const char *p_Value,
                               const Math::Color &p_Color)
     {
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
       ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
       const ImVec2 l_Pos = ImGui::GetCursorScreenPos();
       const float l_Width = ImGui::GetContentRegionAvail().x;
@@ -107,16 +109,16 @@ namespace Low {
       const ImVec2 l_Max(l_Pos.x + l_Width, l_Pos.y + l_Height);
 
       l_DrawList->AddRectFilled(
-          l_Pos, l_Max, color_to_imcolor(l_Theme.input), 3.0f);
+          l_Pos, l_Max, Gui::color_to_imcolor(l_Theme.input), 3.0f);
       l_DrawList->AddRectFilled(l_Pos,
                                 ImVec2(l_Pos.x + 3.0f, l_Max.y),
-                                color_to_imcolor(p_Color), 3.0f,
+                                Gui::color_to_imcolor(p_Color), 3.0f,
                                 ImDrawFlags_RoundCornersLeft);
 
       ImGui::SetCursorScreenPos(
           ImVec2(l_Pos.x + 9.0f, l_Pos.y + 5.0f));
       ImGui::PushStyleColor(ImGuiCol_Text,
-                            color_to_imvec4(l_Theme.subtext));
+                            Gui::color_to_imvec4(l_Theme.subtext));
       ImGui::TextUnformatted(p_Label);
       ImGui::PopStyleColor();
 
@@ -132,11 +134,11 @@ namespace Low {
     static void render_plot(const char *p_Id, const float *p_Buffer,
                             float p_Max)
     {
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
       ImGui::PushStyleColor(ImGuiCol_FrameBg,
-                            color_to_imvec4(l_Theme.input));
+                            Gui::color_to_imvec4(l_Theme.input));
       ImGui::PushStyleColor(ImGuiCol_PlotLines,
-                            color_to_imvec4(l_Theme.profile));
+                            Gui::color_to_imvec4(l_Theme.profile));
       ImGui::PlotLines(p_Id, p_Buffer, BUFFER_SIZE, 0, NULL, 0.0f,
                        p_Max, ImVec2(0.0f, 42.0f));
       ImGui::PopStyleColor(2);
@@ -144,7 +146,7 @@ namespace Low {
 
     static void render_timeline(const Util::Profiler::Frame &p_Frame)
     {
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
       const ImVec2 l_CanvasStart = ImGui::GetCursorScreenPos();
       const float l_Width = ImGui::GetContentRegionAvail().x;
       const float l_RowHeight = 16.0f;
@@ -154,12 +156,12 @@ namespace Low {
       l_DrawList->AddRectFilled(l_CanvasStart,
                                 ImVec2(l_CanvasStart.x + l_Width,
                                        l_CanvasStart.y + l_Height),
-                                color_to_imcolor(l_Theme.input),
+                                Gui::color_to_imcolor(l_Theme.input),
                                 3.0f);
       l_DrawList->AddRect(l_CanvasStart,
                           ImVec2(l_CanvasStart.x + l_Width,
                                  l_CanvasStart.y + l_Height),
-                          color_to_imcolor(l_Theme.border), 3.0f);
+                          Gui::color_to_imcolor(l_Theme.border), 3.0f);
 
       const float l_FrameDuration =
           std::max(p_Frame.durationMs, 0.001f);
@@ -202,10 +204,10 @@ namespace Low {
     {
       ImGui::Begin(ICON_LC_TIMER " Profiler", &m_Open);
 
-      Theme &l_Theme = theme_get_current();
+      Gui::Theme &l_Theme = Gui::theme_get_current();
 
       bool l_Enabled = Util::Profiler::is_enabled();
-      if (Gui::Checkbox("Capture", &l_Enabled, 0.9f)) {
+      if (EdGui::Checkbox("Capture", &l_Enabled, 0.9f)) {
         Util::Profiler::set_enabled(l_Enabled);
       }
       ImGui::SameLine();
@@ -265,14 +267,14 @@ namespace Low {
       build_scope_stats(l_Frame, l_Stats);
 
       ImGui::Spacing();
-      if (Gui::CollapsibleHeader("Scopes", ICON_LC_LIST_TREE,
+      if (EdGui::CollapsibleHeader("Scopes", ICON_LC_LIST_TREE,
                                  l_Theme.profile)) {
         ImGui::PushStyleColor(ImGuiCol_TableHeaderBg,
-                              color_to_imvec4(l_Theme.header));
+                              Gui::color_to_imvec4(l_Theme.header));
         ImGui::PushStyleColor(ImGuiCol_TableRowBg,
-                              color_to_imvec4(l_Theme.base));
+                              Gui::color_to_imvec4(l_Theme.base));
         ImGui::PushStyleColor(ImGuiCol_TableRowBgAlt,
-                              color_to_imvec4(l_Theme.input));
+                              Gui::color_to_imvec4(l_Theme.input));
         ImGui::BeginChild("ProfilerScopeList", ImVec2(0.0f, 165.0f),
                           true);
         if (ImGui::BeginTable(
@@ -314,7 +316,7 @@ namespace Low {
       }
 
       ImGui::Spacing();
-      if (Gui::CollapsibleHeader("Timeline", ICON_LC_PANEL_TOP,
+      if (EdGui::CollapsibleHeader("Timeline", ICON_LC_PANEL_TOP,
                                  l_Theme.info)) {
         if (!l_Frames.empty()) {
           render_timeline(l_Frame);
@@ -322,7 +324,7 @@ namespace Low {
           ImGui::BeginChild("ProfilerTimelineEmpty",
                             ImVec2(0.0f, 120.0f), true);
           ImGui::PushStyleColor(ImGuiCol_Text,
-                                color_to_imvec4(l_Theme.subtext));
+                                Gui::color_to_imvec4(l_Theme.subtext));
           ImGui::TextUnformatted("Waiting for captured frames");
           ImGui::PopStyleColor();
           ImGui::EndChild();

@@ -3,6 +3,7 @@
 #include "LowEditorApi.h"
 
 #include "LowEditorGui.h"
+#include "LowGuiButtons.h"
 #include "LowEditorWidget.h"
 #include "LowEditorMetadata.h"
 
@@ -133,7 +134,7 @@ namespace Low {
 
         ImGui::PushID(p_Label.c_str());
 
-        if (Gui::CollapsibleHeader(p_Label.c_str())) {
+        if (EdGui::CollapsibleHeader(p_Label.c_str())) {
           int l_RemoveIndex = -1;
 
           for (u32 i = 0; i < p_List.size(); ++i) {

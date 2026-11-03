@@ -2,11 +2,13 @@
 #include "LowEditorScriptWidget.h"
 #include "LowUtil.h"
 
-#include "LowEditorIcons.h"
-#include "LowEditorFonts.h"
 #include "LowEditorGui.h"
-#include "LowEditorThemes.h"
 #include "imgui.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiIcons.h"
+#include "LowGuiFonts.h"
+#include "LowGuiButtons.h"
 
 #define ZEP_SINGLE_HEADER_BUILD
 #include <zep.h>
@@ -46,7 +48,7 @@ namespace Low {
       l_Dis.SetFont(
           Zep::ZepTextType::Text,
           std::make_shared<Zep::ZepFont_ImGui>(
-              l_Dis, Fonts::Code(19.0f, Fonts::Weight::Regular), 19));
+              l_Dis, Gui::Fonts::Code(19.0f, Gui::Fonts::Weight::Regular), 19));
     }
 
     void ScriptWidget::enforce_standard_mode()
@@ -125,45 +127,45 @@ namespace Low {
 
       ImGui::SameLine();
       if (Gui::Button("Reload", !l_HasBuffer || m_FilePath.empty(),
-                      LOW_EDITOR_ICON_REFRESH,
-                      theme_get_current().info)) {
+                      LOW_GUI_ICON_REFRESH,
+                      Gui::theme_get_current().info)) {
         reload_file();
       }
 
       ImGui::SameLine();
-      Gui::VerticalSeparator(8.0f);
+      EdGui::VerticalSeparator(8.0f);
       ImGui::SameLine();
 
       ImGui::AlignTextToFramePadding();
       if (l_ReadOnly) {
         ImGui::TextColored(ImVec4(0.75f, 0.74f, 0.84f, 1.0f),
-                           LOW_EDITOR_ICON_FILE_LOCKED " Read-only");
+                           LOW_GUI_ICON_FILE_LOCKED " Read-only");
       } else {
         ImGui::TextColored(l_IsDirty
                                ? ImVec4(0.95f, 0.72f, 0.20f, 1.0f)
                                : ImVec4(0.45f, 0.86f, 0.63f, 1.0f),
                            l_IsDirty
-                               ? LOW_EDITOR_ICON_FILE_MODIFIED
+                               ? LOW_GUI_ICON_FILE_MODIFIED
                                      " Modified"
-                               : LOW_EDITOR_ICON_FILE_SAVED " Saved");
+                               : LOW_GUI_ICON_FILE_SAVED " Saved");
       }
 
       ImGui::SameLine();
-      Gui::VerticalSeparator(8.0f);
+      EdGui::VerticalSeparator(8.0f);
       ImGui::SameLine();
 
       ImGui::AlignTextToFramePadding();
       if (!m_FilePath.empty()) {
         ImGui::TextDisabled(
-            LOW_EDITOR_ICON_SCRIPT " %s",
+            LOW_GUI_ICON_SCRIPT " %s",
             fs::path(m_FilePath).filename().string().c_str());
       } else {
-        ImGui::TextDisabled(LOW_EDITOR_ICON_SCRIPT " Untitled");
+        ImGui::TextDisabled(LOW_GUI_ICON_SCRIPT " Untitled");
       }
 
       if (!m_StatusText.empty()) {
         ImGui::SameLine();
-        ImGui::TextDisabled(LOW_EDITOR_ICON_STATUS_INFO " %s",
+        ImGui::TextDisabled(LOW_GUI_ICON_STATUS_INFO " %s",
                             m_StatusText.c_str());
       }
 
@@ -209,7 +211,7 @@ namespace Low {
         enforce_standard_mode();
 
         ImFont *l_Code =
-            Fonts::Code(/* size_px */ 19.0f, Fonts::Weight::Regular);
+            Gui::Fonts::Code(/* size_px */ 19.0f, Gui::Fonts::Weight::Regular);
 
         ImGui::PushFont(l_Code);
         m_Zep->Display();
