@@ -2,6 +2,7 @@
 
 #include "LowEditorGui.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiFonts.h"
 #include "LowGuiButtons.h"
@@ -168,7 +169,7 @@ namespace Low {
     {
       const Util::Project &l_Project = Util::get_project();
 
-      EdGui::SectionHeader(ICON_LC_CPU, "ENGINE");
+      Gui::SectionHeader(ICON_LC_CPU, "ENGINE");
       if (begin_info_table("##AboutEngine")) {
         render_info_row("Version", LOW_VERSION_STRING);
         render_info_row("Build", LOW_ENGINE_BUILD_ID, true);
@@ -183,7 +184,7 @@ namespace Low {
     {
       const Util::Project &l_Project = Util::get_project();
 
-      EdGui::SectionHeader(ICON_LC_FOLDER, "PROJECT");
+      Gui::SectionHeader(ICON_LC_FOLDER, "PROJECT");
       if (begin_info_table("##AboutProject")) {
         render_info_row("Name", l_Project.name);
         render_info_row("Version", l_Project.version);
@@ -198,7 +199,7 @@ namespace Low {
       const Util::List<Util::RegisteredModuleInfo> &l_Modules =
           Util::get_module_infos();
 
-      EdGui::SectionHeader(ICON_LC_PUZZLE, "MODULES");
+      Gui::SectionHeader(ICON_LC_PUZZLE, "MODULES");
 
       if (l_Modules.empty()) {
         ImGui::PushStyleColor(ImGuiCol_Text,

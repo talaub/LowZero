@@ -2,6 +2,7 @@
 
 #include "LowEditorGui.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiButtons.h"
 
@@ -235,14 +236,14 @@ namespace Low {
                     Gui::theme_get_current().success);
 
       ImGui::Spacing();
-      if (EdGui::CollapsibleHeader("IO Jobs", ICON_LC_HARD_DRIVE,
+      if (Gui::CollapsibleHeader("IO Jobs", ICON_LC_HARD_DRIVE,
                                  Gui::theme_get_current().info)) {
         render_job_table("IoJobs", l_Jobs,
                          Util::JobManager::Tracking::JobType::IO);
       }
 
       ImGui::Spacing();
-      if (EdGui::CollapsibleHeader("Background Jobs", ICON_LC_CPU,
+      if (Gui::CollapsibleHeader("Background Jobs", ICON_LC_CPU,
                                  Gui::theme_get_current().profile)) {
         render_job_table(
             "BackgroundJobs", l_Jobs,

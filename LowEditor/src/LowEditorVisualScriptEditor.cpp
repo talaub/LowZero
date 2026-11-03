@@ -1,5 +1,6 @@
 #include "LowEditorVisualScriptEditor.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiFonts.h"
 #include "LowGuiButtons.h"
@@ -659,7 +660,7 @@ namespace Low {
             }
           case PinType::Quaternion: {
             Math::Quaternion l_Value = p_Variable.default_value;
-            if (EdGui::EulerEdit(l_Value)) {
+            if (Gui::EulerEdit(l_Value)) {
               p_Variable.default_value = Util::Variant(l_Value);
               return true;
             }
@@ -667,7 +668,7 @@ namespace Low {
           }
           case PinType::Vector4: {
             Math::Vector4 l_Value = p_Variable.default_value;
-            if (EdGui::Vector4Edit(l_Value)) {
+            if (Gui::Vector4Edit(l_Value)) {
               p_Variable.default_value = Util::Variant(l_Value);
               return true;
             }
@@ -675,7 +676,7 @@ namespace Low {
           }
           case PinType::Vector2: {
             Math::Vector2 l_Value = p_Variable.default_value;
-            if (EdGui::Vector2Edit(l_Value)) {
+            if (Gui::Vector2Edit(l_Value)) {
               p_Variable.default_value = Util::Variant(l_Value);
               return true;
             }
@@ -712,7 +713,7 @@ namespace Low {
               PinType::Vector4, PinType::Quaternion, PinType::Struct,
               PinType::Enum,    PinType::Signal};
 
-          EdGui::InputText("##new_variable_name",
+          Gui::InputText("##new_variable_name",
                          p_Editor.new_variable_name, 128,
                          ImGuiInputTextFlags_EnterReturnsTrue);
 
@@ -1441,7 +1442,7 @@ namespace Low {
           ImGui::Separator();
           ImGui::Dummy(ImVec2(0.0f, 6.0f));
 
-          EdGui::InputText("##new_function_name",
+          Gui::InputText("##new_function_name",
                          p_Editor.new_function_name, 64);
           ImGui::SameLine();
           if (Gui::AddButton("Add") &&

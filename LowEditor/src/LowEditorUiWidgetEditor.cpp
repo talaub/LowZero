@@ -17,6 +17,7 @@
 #include "LowEditorVisualScripting.h"
 #include "LowEditorPropertyEditors.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiIcons.h"
 
@@ -276,7 +277,7 @@ namespace Low {
         }
 
         if (l_Action == ElementAction::Rename) {
-          EdGui::Rename("Rename element", p_Element.get_id());
+          Rename("Rename element", p_Element.get_id());
         } else if (l_Action == ElementAction::DeleteHierarchy) {
           p_Element.destroy_with_hierarchy();
           l_Destroy = true;
@@ -485,7 +486,7 @@ namespace Low {
         if (l_Asset.get_controller().is_alive() &&
             l_Asset.get_controller().is_script_controller()) {
           ImGui::SameLine();
-          EdGui::VerticalSeparator();
+          Gui::VerticalSeparator();
           ImGui::SameLine();
           if (l_Asset.has_custom_controller()) {
             if (Gui::Button("Controller", false,
@@ -505,7 +506,7 @@ namespace Low {
         }
       } else {
         ImGui::SameLine();
-        EdGui::VerticalSeparator();
+        Gui::VerticalSeparator();
         ImGui::SameLine();
         if (Gui::Button("Widget", false, LOW_GUI_ICON_ELEMENT,
                         Gui::theme_get_current().info)) {
@@ -601,14 +602,14 @@ namespace Low {
               ImGui::OpenPopup("create_element_selection_popup");
             }
             ImGui::SameLine();
-            if (EdGui::SearchField("##searchelementinwidget",
+            if (Gui::SearchField("##searchelementinwidget",
                                  m_ElementSearch, SEARCH_LENGTH)) {
             }
             ImGui::Dummy(ImVec2{0, 5});
             ImGui::Separator();
           }
 
-          EdGui::RenamePopup("Rename element");
+          RenamePopup("Rename element");
 
           for (Core::UI::Component::Display i_Display :
                m_Viewport->m_Instance.get_root()
@@ -655,7 +656,7 @@ namespace Low {
           if (m_DetailsSections.empty()) {
             if (m_CreatedLocalController &&
                 !l_Asset.get_controller().is_alive()) {
-              EdGui::spinner("Creating controller", 7.0f, 2,
+              Gui::spinner("Creating controller", 7.0f, 2,
                            Gui::theme_get_current().controller);
               ImGui::SameLine();
               ImGui::Text("Creating controller...");
@@ -943,7 +944,7 @@ namespace Low {
       ImGui::SetNextWindowSize(ImVec2(520.0f, 480.0f),
                                ImGuiCond_FirstUseEver);
       if (ImGui::BeginPopupModal(l_PopupId)) {
-        EdGui::Heading2(LOW_GUI_ICON_CONTROLLER
+        Gui::Heading2(LOW_GUI_ICON_CONTROLLER
                       " Bind to Controller Variable");
 
         ImGui::Dummy({0.0f, 2.0f});
@@ -972,7 +973,7 @@ namespace Low {
         ImGui::Separator();
         ImGui::Dummy({0.0f, LOW_EDITOR_SPACING});
 
-        EdGui::SearchField("##binding_search", l_SearchBuffer, 128);
+        Gui::SearchField("##binding_search", l_SearchBuffer, 128);
 
         ImGui::Dummy({0.0f, 4.0f});
 

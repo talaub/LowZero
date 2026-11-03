@@ -12,6 +12,8 @@
 #include "LowUtilGlobals.h"
 #include <imgui.h>
 
+#include "LowGui.h"
+
 namespace Low {
   namespace Editor {
     static float calculate_sphere_fit_distance(
@@ -242,7 +244,7 @@ namespace Low {
         ImGui::SetCursorScreenPos(
             l_DrawPos +
             ImVec2(l_Dimensions.x / 2, l_Dimensions.y / 2));
-        EdGui::spinner("meshspinner", 20.0f, 5,
+        Gui::spinner("meshspinner", 20.0f, 5,
                      Math::Color(1.0, 1.0f, 1.0f, 1.0));
       }
 

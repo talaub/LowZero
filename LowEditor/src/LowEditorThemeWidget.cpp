@@ -3,6 +3,7 @@
 #include "LowEditorGui.h"
 #include "LowEditorPropertyEditors.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiIcons.h"
 
@@ -49,7 +50,7 @@ namespace Low {
       return PropertyEditors::render_line(
           p_Label, [&p_Label, &p_Color]() -> bool {
             Math::ColorRGB l_Color(p_Color.r, p_Color.g, p_Color.b);
-            if (!EdGui::ColorRGBInput(
+            if (!Gui::ColorRGBInput(
                     (Util::String("##") + p_Label).c_str(),
                     &l_Color)) {
               return false;
@@ -146,7 +147,7 @@ namespace Low {
       bool l_Editable = Gui::theme_is_editable(l_CurrentTheme);
 
       PropertyEditors::render_line("Duplicate name", [&]() -> bool {
-        return EdGui::InputText("duplicate_name", l_DuplicateName);
+        return Gui::InputText("duplicate_name", l_DuplicateName);
       });
 
       ImGui::Dummy(ImVec2(0, 5));

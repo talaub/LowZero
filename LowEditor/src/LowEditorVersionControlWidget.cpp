@@ -3,6 +3,7 @@
 #include "LowEditorGui.h"
 #include "LowEditorPropertyEditors.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 
 #include "LowUtil.h"
@@ -711,7 +712,7 @@ namespace Low {
 
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 2.0f);
         if (is_busy()) {
-          EdGui::spinner("VersionControlBusy", 6.0f, 2, l_Theme.info);
+          Gui::spinner("VersionControlBusy", 6.0f, 2, l_Theme.info);
           ImGui::SameLine(0.0f, 8.0f);
           ImGui::TextUnformatted(g_OperationLabel.empty()
                                      ? "Refreshing..."
@@ -744,7 +745,7 @@ namespace Low {
         ImGui::TextUnformatted(p_Label);
         ImGui::SameLine(p_LabelWidth);
         ImGui::PushItemWidth(-1.0f);
-        EdGui::InputText(p_Label, p_Buffer, p_Length);
+        Gui::InputText(p_Label, p_Buffer, p_Length);
         ImGui::PopItemWidth();
       }
 
@@ -887,10 +888,10 @@ namespace Low {
       });
 
       PropertyEditors::render_line("Project", []() -> bool {
-        return EdGui::InputText("systeminput", g_CommitSystem);
+        return Gui::InputText("systeminput", g_CommitSystem);
       });
       PropertyEditors::render_line("Message", []() -> bool {
-        return EdGui::InputText("messageinput", g_CommitMessage);
+        return Gui::InputText("messageinput", g_CommitMessage);
       });
 
       const Util::String l_CommitPreview = build_commit_message();
@@ -912,7 +913,7 @@ namespace Low {
       }
 
       ImGui::Spacing();
-      if (EdGui::CollapsibleHeader("Project data changes",
+      if (Gui::CollapsibleHeader("Project data changes",
                                  ICON_LC_LIST_CHECKS, l_Theme.info)) {
         render_change_table(g_Snapshot);
       }

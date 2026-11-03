@@ -21,6 +21,7 @@
 #include "LowEditorAssetOperations.h"
 #include "LowEditorTypeEditor.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiIcons.h"
 #include "LowGuiButtons.h"
@@ -70,7 +71,7 @@ namespace Low {
         l_LastEntity = l_Entity;
       }
 
-      if (EdGui::InputText("##name", l_NameBuffer, 255,
+      if (Gui::InputText("##name", l_NameBuffer, 255,
                          ImGuiInputTextFlags_EnterReturnsTrue)) {
         l_Entity.set_name(LOW_NAME(l_NameBuffer));
       }
@@ -189,7 +190,7 @@ namespace Low {
 
       if (l_Component) {
         bool l_MenuClicked = false;
-        l_Open = EdGui::CollapsibleHeader(t, l_Icon.c_str(),
+        l_Open = Gui::CollapsibleHeader(t, l_Icon.c_str(),
                                         Gui::theme_get_current().debug,
                                         ICON_LC_COG, &l_MenuClicked);
 
@@ -215,7 +216,7 @@ namespace Low {
 
       } else {
         if (m_Collapsible) {
-          l_Open = EdGui::CollapsibleHeader(t, l_Icon.c_str(),
+          l_Open = Gui::CollapsibleHeader(t, l_Icon.c_str(),
                                           Gui::theme_get_current().debug,
                                           m_DefaultOpen);
         } else {

@@ -11,6 +11,7 @@
 #include "imgui.h"
 #include <IconsLucide.h>
 
+#include "LowGui.h"
 #include "LowGuiIcons.h"
 #include "LowGuiThemes.h"
 
@@ -99,7 +100,7 @@ namespace Low {
       }
       show_editor(N(name));
       show_editor(N(blocks_underlying));
-      EdGui::SectionHeader(ICON_LC_CHART_NETWORK, "SYSTEMS");
+      Gui::SectionHeader(ICON_LC_CHART_NETWORK, "SYSTEMS");
       if (Gui::AddButton("Add system")) {
         ImGui::OpenPopup("Add system");
       }
@@ -109,7 +110,7 @@ namespace Low {
       for (auto it = l_GameMode.get_systems().begin();
            it != l_GameMode.get_systems().end();) {
         bool i_Delete = false;
-        if (EdGui::CollapsibleHeader(it->system.get_name().c_str(),
+        if (Gui::CollapsibleHeader(it->system.get_name().c_str(),
                                    nullptr, Gui::theme_get_current().debug,
                                    LOW_GUI_ICON_DELETE,
                                    &i_Delete)) {

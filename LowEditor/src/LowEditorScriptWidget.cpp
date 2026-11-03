@@ -5,6 +5,7 @@
 #include "LowEditorGui.h"
 #include "imgui.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiIcons.h"
 #include "LowGuiFonts.h"
@@ -133,7 +134,7 @@ namespace Low {
       }
 
       ImGui::SameLine();
-      EdGui::VerticalSeparator(8.0f);
+      Gui::VerticalSeparator(8.0f);
       ImGui::SameLine();
 
       ImGui::AlignTextToFramePadding();
@@ -151,7 +152,7 @@ namespace Low {
       }
 
       ImGui::SameLine();
-      EdGui::VerticalSeparator(8.0f);
+      Gui::VerticalSeparator(8.0f);
       ImGui::SameLine();
 
       ImGui::AlignTextToFramePadding();

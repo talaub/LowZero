@@ -1,5 +1,6 @@
 #include "LowEditorAssetWidget.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiFonts.h"
 #include "LowGuiButtons.h"
@@ -330,7 +331,7 @@ namespace Low {
         return;
       }
 
-      float l_TotalWidth = EdGui::g_AssetCardSize.x + g_Margin.x;
+      float l_TotalWidth = g_AssetCardSize.x + g_Margin.x;
       const int l_Cols = LOW_MATH_MAX(
           1, (int)Math::Util::floor((l_AvailableWidth + g_Margin.x) /
                                     l_TotalWidth));
@@ -355,7 +356,7 @@ namespace Low {
         }
 
         const AssetCardResult i_Result =
-            EdGui::asset_card(i_FileWatcher);
+            asset_card(i_FileWatcher);
 
         if (i_Result.clicked) {
         }
@@ -520,7 +521,7 @@ namespace Low {
             m_PendingCreationAction->label.c_str());
         ImGui::Spacing();
 
-        EdGui::NameInput("Name", m_CreationName, 128);
+        Gui::NameInput("Name", m_CreationName, 128);
         const bool l_SubmitName =
             ImGui::IsItemFocused() &&
             (ImGui::IsKeyPressed(ImGuiKey_Enter) ||

@@ -2,6 +2,7 @@
 #include "LowEditorVisualScriptEditor.h"
 #include "LowEditorVisualScriptNodes.h"
 
+#include "LowGui.h"
 #include "LowGuiIcons.h"
 #include "LowGuiFonts.h"
 #include "LowGuiButtons.h"
@@ -2937,7 +2938,7 @@ namespace Low {
               ImGui::SetCursorScreenPos(
                   ImVec2(l_ValueMin.x, l_PinAnchor.y - 13.0f));
               ImGui::PushItemWidth(l_ValueMax.x - l_ValueMin.x);
-              if (EdGui::InputText("defaultvalue", l_TextBuffer,
+              if (Gui::InputText("defaultvalue", l_TextBuffer,
                                  sizeof(l_TextBuffer))) {
                 l_PinMetadata->default_value =
                     Util::String(l_TextBuffer);
@@ -2957,7 +2958,7 @@ namespace Low {
               ImGui::SetCursorScreenPos(
                   ImVec2(l_ValueMin.x, l_PinAnchor.y - 13.0f));
               ImGui::PushItemWidth(l_ValueMax.x - l_ValueMin.x);
-              if (EdGui::NameInput("defaultvalue", l_Value, 256)) {
+              if (Gui::NameInput("defaultvalue", l_Value, 256)) {
                 l_PinMetadata->default_value = Util::Variant(l_Value);
               }
               if (p_Context.state &&
@@ -2970,7 +2971,7 @@ namespace Low {
               bool l_Value = l_PinMetadata->default_value.as_bool();
               ImGui::SetCursorScreenPos(
                   ImVec2(l_ValueMin.x, l_PinAnchor.y - 9.0f));
-              if (EdGui::Checkbox("##defaultvalue", &l_Value)) {
+              if (Gui::Checkbox("##defaultvalue", &l_Value)) {
                 l_PinMetadata->default_value = l_Value;
               }
 
@@ -3008,7 +3009,7 @@ namespace Low {
                 float l_Value =
                     l_PinMetadata->default_value.as_float();
 
-                if (EdGui::DragFloatWithButtons(
+                if (Gui::DragFloatWithButtons(
                         "defaultvalue", &l_Value, 1.0f, 0.0f, 0.0f,
                         "%.3f", l_Compact ? 0.82f : 1.0f)) {
                   l_PinMetadata->default_value = l_Value;
@@ -3016,7 +3017,7 @@ namespace Low {
               } else {
                 int l_Value = (int32_t)l_PinMetadata->default_value;
 
-                if (EdGui::DragIntWithButtons(
+                if (Gui::DragIntWithButtons(
                         "defaultvalue", &l_Value, 1, 0, 2000, "%d",
                         l_Compact ? 0.82f : 1.0f)) {
                   l_PinMetadata->default_value = l_Value;

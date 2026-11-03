@@ -4,6 +4,7 @@
 #include "LowCoreScripting.h"
 #include "LowEditorGui.h"
 
+#include "LowGui.h"
 #include "LowGuiFonts.h"
 #include "LowGuiThemes.h"
 #include "LowGuiButtons.h"
@@ -332,7 +333,7 @@ namespace Low {
       ImGui::SameLine();
 
       static char l_Search[128] = "";
-      EdGui::SearchField("##searchinput", l_Search,
+      Gui::SearchField("##searchinput", l_Search,
                        IM_ARRAYSIZE(l_Search), {0.0f, 3.0f});
 
       Low::Util::String l_SearchString = l_Search;

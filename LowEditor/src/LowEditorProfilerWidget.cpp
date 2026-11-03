@@ -2,6 +2,7 @@
 
 #include "LowEditorGui.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiButtons.h"
 
@@ -207,7 +208,7 @@ namespace Low {
       Gui::Theme &l_Theme = Gui::theme_get_current();
 
       bool l_Enabled = Util::Profiler::is_enabled();
-      if (EdGui::Checkbox("Capture", &l_Enabled, 0.9f)) {
+      if (Gui::Checkbox("Capture", &l_Enabled, 0.9f)) {
         Util::Profiler::set_enabled(l_Enabled);
       }
       ImGui::SameLine();
@@ -267,7 +268,7 @@ namespace Low {
       build_scope_stats(l_Frame, l_Stats);
 
       ImGui::Spacing();
-      if (EdGui::CollapsibleHeader("Scopes", ICON_LC_LIST_TREE,
+      if (Gui::CollapsibleHeader("Scopes", ICON_LC_LIST_TREE,
                                  l_Theme.profile)) {
         ImGui::PushStyleColor(ImGuiCol_TableHeaderBg,
                               Gui::color_to_imvec4(l_Theme.header));
@@ -316,7 +317,7 @@ namespace Low {
       }
 
       ImGui::Spacing();
-      if (EdGui::CollapsibleHeader("Timeline", ICON_LC_PANEL_TOP,
+      if (Gui::CollapsibleHeader("Timeline", ICON_LC_PANEL_TOP,
                                  l_Theme.info)) {
         if (!l_Frames.empty()) {
           render_timeline(l_Frame);

@@ -5,6 +5,7 @@
 #include "LowEditorGui.h"
 #include "LowEditorViewport.h"
 
+#include "LowGui.h"
 #include "LowGuiFonts.h"
 #include "LowGuiThemes.h"
 #include "LowGuiButtons.h"
@@ -210,7 +211,7 @@ namespace Low {
                 Renderer::Material i_Material = l_MaterialHandleId;
                 float i_Val =
                     i_Material.get_property_float(i_InputName);
-                if (EdGui::DragFloatWithButtons(
+                if (Gui::DragFloatWithButtons(
                         (Util::String("##") + i_InputName.c_str())
                             .c_str(),
                         &i_Val)) {
@@ -227,7 +228,7 @@ namespace Low {
                 Renderer::Material i_Material = l_MaterialHandleId;
                 Math::Vector3 i_Val =
                     i_Material.get_property_vector3(i_InputName);
-                if (EdGui::ColorRGBInput(
+                if (Gui::ColorRGBInput(
                         (Util::String("##") + i_InputName.c_str())
                             .c_str(),
                         &i_Val)) {
@@ -394,7 +395,7 @@ namespace Low {
       l_Header.append(l_LinkedClipCount);
       l_Header.append(")");
 
-      if (!EdGui::CollapsibleHeader(
+      if (!Gui::CollapsibleHeader(
               l_Header.get().c_str(), nullptr,
               get_color_for_asset_type(AssetType::AnimClip), true)) {
         return;
@@ -430,7 +431,7 @@ namespace Low {
           continue;
         }
 
-        AssetCardResult i_Result = EdGui::asset_card(
+        AssetCardResult i_Result = asset_card(
             i_Clip.get_id(), AssetType::AnimClip, i_Clip,
             i_Clip.get_name().c_str());
 

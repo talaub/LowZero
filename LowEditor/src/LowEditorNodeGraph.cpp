@@ -4,6 +4,7 @@
 #include "LowUtilString.h"
 #include "IconsLucide.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiFonts.h"
 
@@ -849,7 +850,7 @@ namespace Low {
         }
 
         ImGui::SetNextItemWidth(-1.0f);
-        EdGui::SearchField(
+        Gui::SearchField(
             "##nodegraph_create_node_search", create_node_search,
             IM_ARRAYSIZE(create_node_search), ImVec2(0.0f, 3.0f));
 

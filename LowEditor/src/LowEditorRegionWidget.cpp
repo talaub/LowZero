@@ -5,6 +5,7 @@
 #include "imgui.h"
 #include "IconsLucide.h"
 
+#include "LowGui.h"
 #include "LowGuiIcons.h"
 #include "LowGuiButtons.h"
 
@@ -123,7 +124,7 @@ namespace Low {
       ImGui::SameLine();
 
       static char l_Search[128] = "";
-      EdGui::SearchField("##regionsearchinput", l_Search,
+      Gui::SearchField("##regionsearchinput", l_Search,
                        IM_ARRAYSIZE(l_Search), {0.0f, 2.0f});
 
       ImGui::Dummy({0.0f, 4.0f});

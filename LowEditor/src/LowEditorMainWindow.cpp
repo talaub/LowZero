@@ -13,6 +13,7 @@
 #include "IconsFontAwesome5.h"
 #include "IconsLucide.h"
 
+#include "LowGui.h"
 #include "LowGuiIcons.h"
 #include "LowGuiThemes.h"
 
@@ -1153,7 +1154,7 @@ namespace Low {
               ImGui::GetCursorScreenPos();
           ImGui::BeginGroup();
           {
-            EdGui::spinner("StatusBarJobSpinner", 6.0f, 2.0f,
+            Gui::spinner("StatusBarJobSpinner", 6.0f, 2.0f,
                          Math::Color(0.0f, 0.7f, 0.73f, 1.0f));
             ImGui::SameLine(0.0f, 6.0f);
             ImGui::PushStyleColor(
@@ -1184,7 +1185,7 @@ namespace Low {
           }
 
           ImGui::SameLine(0.0f, 8.0f);
-          EdGui::VerticalSeparator(3.0f);
+          Gui::VerticalSeparator(3.0f);
           ImGui::SameLine(0.0f, 8.0f);
         }
 

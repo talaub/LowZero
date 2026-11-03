@@ -6,6 +6,7 @@
 #include "LowEditorGui.h"
 #include "LowEditorNotifications.h"
 
+#include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiIcons.h"
 #include "LowGuiButtons.h"
@@ -148,7 +149,7 @@ namespace Low {
     {
       Util::List<Util::Handle> l_HandlesToDelete;
 
-      EdGui::SearchField("##searchinput", m_Search,
+      Gui::SearchField("##searchinput", m_Search,
                        IM_ARRAYSIZE(m_Search), {0.0f, 3.0f});
 
       ImGui::Dummy({0.0f, 4.0f});
@@ -237,7 +238,7 @@ namespace Low {
             "You are about to create a new asset. Please select "
             "a name.");
         static char l_NameBuffer[255];
-        EdGui::InputText("##name", l_NameBuffer, 255);
+        Gui::InputText("##name", l_NameBuffer, 255);
         ImGui::Dummy({0.0f, 3.0f});
 
         ImGui::Separator();

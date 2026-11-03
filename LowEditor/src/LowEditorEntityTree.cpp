@@ -6,6 +6,7 @@
 #include "LowEditorCommonOperations.h"
 #include "LowEditorGui.h"
 
+#include "LowGui.h"
 #include "LowGuiIcons.h"
 
 #include "LowCoreDirectionalLight.h"
@@ -106,7 +107,7 @@ namespace Low {
           ImGui::EndPopup();
         }
 
-        EdGui::drag_handle(p_Entity);
+        drag_handle(p_Entity);
         if (ImGui::BeginDragDropTarget()) {
           if (const ImGuiPayload *l_Payload =
                   ImGui::AcceptDragDropPayload("DG_HANDLE")) {

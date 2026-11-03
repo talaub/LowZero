@@ -6,6 +6,7 @@
 #include "LowEditorBase.h"
 #include "LowEditorTypeEditor.h"
 
+#include "LowGui.h"
 #include "LowGuiFonts.h"
 #include "LowGuiIcons.h"
 #include "LowGuiThemes.h"
@@ -699,7 +700,7 @@ namespace Low {
         if (ImGui::BeginPopup(l_PopupName.c_str())) {
 #define SEARCH_BUFFER_SIZE 255
           static char l_SearchBuffer[SEARCH_BUFFER_SIZE] = {'\0'};
-          EdGui::SearchField("##asset_search", l_SearchBuffer,
+          Gui::SearchField("##asset_search", l_SearchBuffer,
                            SEARCH_BUFFER_SIZE, {0.0f, 4.0f});
 #undef SEARCH_BUFFER_SIZE
           ImGui::Spacing();
@@ -944,7 +945,7 @@ namespace Low {
         Util::String l_Label = "##";
         l_Label += p_Label.c_str();
 
-        if (EdGui::InputText(l_Label.c_str(), l_Buffer, 255,
+        if (Gui::InputText(l_Label.c_str(), l_Buffer, 255,
                            ImGuiInputTextFlags_EnterReturnsTrue)) {
           p_Name.m_Index = LOW_NAME(l_Buffer).m_Index;
           return true;
@@ -975,7 +976,7 @@ namespace Low {
             return true;
           }
         } else {
-          if (EdGui::InputText(l_Label.c_str(), l_Buffer, 1024,
+          if (Gui::InputText(l_Label.c_str(), l_Buffer, 1024,
                              ImGuiInputTextFlags_EnterReturnsTrue)) {
             p_String = l_Buffer;
             return true;
@@ -1001,7 +1002,7 @@ namespace Low {
         Math::Vector3 l_Vector =
             Math::VectorUtil::to_euler(p_Quaternion);
 
-        if (EdGui::Vector3Edit(l_Vector)) {
+        if (Gui::Vector3Edit(l_Vector)) {
           p_Quaternion = Math::VectorUtil::from_euler(l_Vector);
           return true;
         }
@@ -1015,7 +1016,7 @@ namespace Low {
       {
         Math::Vector3 l_Vector = p_Vector;
 
-        if (EdGui::Vector3Edit(l_Vector)) {
+        if (Gui::Vector3Edit(l_Vector)) {
           p_Vector = l_Vector;
           return true;
         }
@@ -1050,7 +1051,7 @@ namespace Low {
         l_Label += p_Label.c_str();
 
         // ImGui::DragFloat(l_Label.c_str(), &p_Float);
-        return EdGui::DragFloatWithButtons(l_Label.c_str(), &p_Float);
+        return Gui::DragFloatWithButtons(l_Label.c_str(), &p_Float);
       }
 
       bool render_uint32_editor(Util::String &p_Label, u32 &p_Value,
@@ -1061,7 +1062,7 @@ namespace Low {
         Util::String l_Label = "##";
         l_Label += p_Label.c_str();
 
-        if (EdGui::DragIntWithButtons(l_Label.c_str(), &l_LocalValue, 1,
+        if (Gui::DragIntWithButtons(l_Label.c_str(), &l_LocalValue, 1,
                                     0, 50000)) {
           p_Value = l_LocalValue;
           return true;
@@ -1075,7 +1076,7 @@ namespace Low {
         Util::String l_Label = "##";
         l_Label += p_Label.c_str();
 
-        return EdGui::DragIntWithButtons(l_Label.c_str(), &p_Value, 1,
+        return Gui::DragIntWithButtons(l_Label.c_str(), &p_Value, 1,
                                        LOW_INT_MIN, LOW_INT_MAX);
       }
 
@@ -1203,7 +1204,7 @@ namespace Low {
         if (ImGui::BeginPopup(l_PopupName.c_str())) {
 #define SEARCH_BUFFER_SIZE 255
           static char l_SearchBuffer[SEARCH_BUFFER_SIZE] = {'\0'};
-          EdGui::SearchField("##search", l_SearchBuffer,
+          Gui::SearchField("##search", l_SearchBuffer,
                            SEARCH_BUFFER_SIZE, {0.0f, 3.0f});
 
 #undef SEARCH_BUFFER_SIZE
@@ -1417,7 +1418,7 @@ namespace Low {
 #define SEARCH_BUFFER_SIZE 255
           static char l_SearchBuffer[SEARCH_BUFFER_SIZE] = {'\0'};
           if (l_IsAssetSelector) {
-            EdGui::SearchField("##asset_search", l_SearchBuffer,
+            Gui::SearchField("##asset_search", l_SearchBuffer,
                              SEARCH_BUFFER_SIZE, {0.0f, 4.0f});
             ImGui::Spacing();
           }
@@ -1589,7 +1590,7 @@ namespace Low {
       bool render_color_selector(Util::String p_Label,
                                  Math::Color *p_Color)
       {
-        return EdGui::ColorRGBAInput(
+        return Gui::ColorRGBAInput(
             (Util::String("##") + p_Label).c_str(), p_Color);
       }
 
@@ -1600,7 +1601,7 @@ namespace Low {
 
         Math::ColorRGB l_Color = p_Color;
 
-        if (EdGui::ColorRGBInput((Util::String("##") + p_Label).c_str(),
+        if (Gui::ColorRGBInput((Util::String("##") + p_Label).c_str(),
                                &l_Color)) {
           p_Color = l_Color;
           return true;
@@ -1681,7 +1682,7 @@ namespace Low {
           Util::List<T> &p_Value, const u32 p_ElementType,
           const Util::TypeIdentifier p_ElementHandleType)
       {
-        CollectionListResult l_CollResult = EdGui::collection_list(
+        CollectionListResult l_CollResult = collection_list(
             [&p_Value, p_ElementType, p_ElementHandleType]() {
               const float l_AvailableWidth =
                   ImGui::GetContentRegionAvail().x;
@@ -1887,7 +1888,7 @@ namespace Low {
                l_EnumInfo.entries) {
             bool i_Active = l_Mask->has_raw(i_Entry.value);
 
-            if (EdGui::Checkbox(i_Entry.name.c_str(), &i_Active)) {
+            if (Gui::Checkbox(i_Entry.name.c_str(), &i_Active)) {
               l_Mask->set_raw(i_Entry.value, i_Active);
               l_Changed = true;
             }
@@ -2613,7 +2614,7 @@ namespace Low {
         bool l_Changed = false;
 
         ImGui::PushID(p_StructPtr);
-        if (EdGui::CollapsibleHeader(p_Label.c_str())) {
+        if (Gui::CollapsibleHeader(p_Label.c_str())) {
           ImGui::Indent(LOW_EDITOR_SPACING);
 
           const Util::RTTI::StructInfo &l_StructInfo =

@@ -7,6 +7,8 @@
 #include "LowEditorGui.h"
 #include "LowEditorPropertyEditors.h"
 
+#include "LowGui.h"
+
 namespace Low {
   namespace Editor {
     namespace Base {
@@ -15,7 +17,7 @@ namespace Low {
       {
         Math::Vector3 l_Vec = *p_Vector3;
         bool l_Edited = false;
-        if (EdGui::Vector3Edit(l_Vec, p_MaxWidth)) {
+        if (Gui::Vector3Edit(l_Vec, p_MaxWidth)) {
           *p_Vector3 = l_Vec;
           l_Edited = true;
         }
@@ -32,21 +34,21 @@ namespace Low {
       bool FloatEdit(const char *p_Label, float *p_Val, float p_Min,
                      float p_Max, float p_Step)
       {
-        return EdGui::DragFloatWithButtons(p_Label, p_Val, p_Step,
+        return Gui::DragFloatWithButtons(p_Label, p_Val, p_Step,
                                          p_Min, p_Max, "%.1f");
       }
 
       bool IntEdit(const char *p_Label, int *p_Val, int p_Min,
                    int p_Max, int p_Step)
       {
-        return EdGui::DragIntWithButtons(p_Label, p_Val, p_Step, p_Min,
+        return Gui::DragIntWithButtons(p_Label, p_Val, p_Step, p_Min,
                                        p_Max);
       }
 
       bool UInt32Edit(const char *p_Label, u32 *p_Val, u32 p_Max,
                       u32 p_Step)
       {
-        return EdGui::DragIntWithButtons(p_Label, (int *)p_Val, p_Step,
+        return Gui::DragIntWithButtons(p_Label, (int *)p_Val, p_Step,
                                        0, p_Max);
       }
 
@@ -59,7 +61,7 @@ namespace Low {
         memcpy(l_Buffer, l_String.c_str(), l_StringLength);
         l_Buffer[l_StringLength] = '\0';
 
-        if (EdGui::InputText(p_Label, l_Buffer, 255,
+        if (Gui::InputText(p_Label, l_Buffer, 255,
                            ImGuiInputTextFlags_EnterReturnsTrue)) {
           *p_String = l_Buffer;
 
@@ -85,7 +87,7 @@ namespace Low {
           l_Buffer[l_NameLength] = '\0';
         }
 
-        if (EdGui::InputText(p_Label, l_Buffer, 255,
+        if (Gui::InputText(p_Label, l_Buffer, 255,
                            ImGuiInputTextFlags_EnterReturnsTrue)) {
           p_Name->m_Index = LOW_NAME(l_Buffer).m_Index;
 
@@ -97,7 +99,7 @@ namespace Low {
 
       bool BoolEdit(const char *p_Label, bool *p_Bool)
       {
-        return EdGui::Checkbox(p_Label, p_Bool);
+        return Gui::Checkbox(p_Label, p_Bool);
       }
 
       bool VariantEdit(const char *p_Label, Util::Variant &p_Variant,
