@@ -26,6 +26,7 @@ add_dependencies(Lowder
 
 add_dependencies(Lowder
   LowEditor
+  LowCrashReporter
 )
 
 set(LOWDER_INCLUDE_DIRS
@@ -35,8 +36,6 @@ set(LOWDER_INCLUDE_DIRS
 
 #set_property(TARGET Lowder PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/${CMAKE_}")
 
-# The crash upload URL and token come from crash_reporting: in the
-# project's project.yaml at runtime, see LowderCrashReporter.h
 target_compile_definitions(Lowder PRIVATE
   LOW_MODULE_NAME="lowder"
   LOW_HIDE_WINDOWS_CONSOLE=$<IF:$<BOOL:${LOW_HIDE_CONSOLE}>,1,0>
@@ -57,12 +56,6 @@ target_link_libraries(Lowder PRIVATE
   assimp
   physx
 )
-
-if(WIN32)
-  target_link_libraries(Lowder PRIVATE Dbghelp.lib)
-  target_link_libraries(Lowder PRIVATE Gdiplus.lib)
-  target_link_libraries(Lowder PRIVATE Winhttp.lib)
-endif()
 
 target_link_libraries(Lowder PRIVATE
   LowEditor

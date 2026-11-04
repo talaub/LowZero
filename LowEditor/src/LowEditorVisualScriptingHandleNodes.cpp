@@ -1,6 +1,6 @@
 #include "LowEditorVisualScriptNodes.h"
 
-#include "LowEditorIcons.h"
+#include "LowGuiIcons.h"
 
 #include "LowEditor.h"
 #include "LowEditorMetadata.h"
@@ -416,7 +416,7 @@ namespace Low {
           {
             Util::String get_icon(const Graph &) const override
             {
-              return LOW_EDITOR_ICON_SEARCH;
+              return LOW_GUI_ICON_SEARCH;
             }
 
             virtual Util::Name get_name() const override
@@ -503,7 +503,7 @@ namespace Low {
           {
             Util::String get_icon(const Graph &) const override
             {
-              return LOW_EDITOR_ICON_DELETE;
+              return LOW_GUI_ICON_DELETE;
             }
 
             virtual Util::Name get_name() const override

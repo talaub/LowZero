@@ -1532,31 +1532,9 @@ namespace Low {
               g_DirectoryUpdateTimer);
 
       {
-        Util::String l_BasePath =
-            Util::get_project().engineDataPath + "/fonts/";
         // During engine/editor init:
-        Gui::Fonts::set_paths({
-            /* roboto_regular_ttf = */ l_BasePath +
-                "Roboto-Regular.ttf",
-            /* roboto_medium_ttf  = */
-            l_BasePath + "Roboto-Medium.ttf",
-            /* roboto_bold_ttf    = */
-            l_BasePath + "Roboto-Bold.ttf",
-            /* roboto_light_ttf    = */
-            l_BasePath + "Roboto-Light.ttf",
-            /* firacode_regular_ttf = */ l_BasePath +
-                "FiraCode-Regular.ttf",
-            /* firacode_medium_ttf  = */
-            l_BasePath + "FiraCode-Medium.ttf",
-            /* firacode_bold_ttf    = */
-            l_BasePath + "FiraCode-Bold.ttf",
-            /* firacode_light_ttf    = */
-            l_BasePath + "FiraCode-Light.ttf",
-            /* codicons_ttf       = */
-            l_BasePath + "codicon.ttf",
-            /* lucide_ttf         = */
-            l_BasePath + "lucide.ttf", // if you have it
-        });
+        Gui::Fonts::set_default_paths(
+            Util::get_project().engineDataPath);
 
         Gui::Fonts::set_preset_sizes(
             {12, 14, 17, 19, 25, 28, 33, 40}); // whatever you like

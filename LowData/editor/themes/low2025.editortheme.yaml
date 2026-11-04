@@ -1,0 +1,51 @@
+base: 242127 #x
+#base: 171519 #x
+text: f8f8f2
+#text: fef9ef
+subtext: d8d8d2
+text_disabled: d8d8d2
+button: 3d3843 #x
+button_hover: 4b4351 #x
+button_active: 4b4351 #x
+button_border: 171519 #x
+header: 584f5f #x
+header_hover: 4b4351 #x
+header_active: 4b4351 #x
+menubar: 171519 #x
+coords0: db2955 #x
+#coords1: 06ba63 #x
+coords1: 51d674 #x
+#coords2: 46b1c9 #x
+coords2: 2955db #x
+coords3: ffb86c
+#debug: 95b2b0 #x
+debug: 50d8d7 #x
+#info: 98ce00 #x
+info: 51d674 #x
+error: db2955 #x
+warning: f79d65 #x
+profile: 9f84bd #x
+#profile: 731dd8 #x
+title_background: 242027 #x
+title_background_active: 242027 #x
+title_background_collapsed: 282a36
+scrollbar_background: 242027 #x
+scrollbar: 584f5f #x
+scrollbar_hover: 4b4351 #x
+scrollbar_active: 4b4351 #z
+tab: 4b4351 #x
+tab_hover: 584f5f #x
+tab_active: 4b4351 #x
+tab_unfocused: 4b4351 #x
+tab_unfocused_active: 4b4351 #x
+input: 171519 #x
+input_hover: 171519 #x
+input_active: 171519 #x
+popup_background: 242027 #x
+border: 3d3843 #x
+#success: 98ce00 #x
+success: 51d674 #x
+save: 5578e2 #x
+add: 51d674
+#edit: ffcb77
+edit: f79d65

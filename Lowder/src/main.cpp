@@ -11,7 +11,7 @@
 #endif
 
 #include "LowderSplash.h"
-#include "LowderCrashReporter.h"
+#include "LowderCrashHandler.h"
 
 #include "LowMath.h"
 #include "LowMathVectorUtil.h"
@@ -327,22 +327,14 @@ int run_low(bool p_IsHost, Low::Util::String p_ProjectPath)
   Low::Util::Log::set_console_output_enabled(
       !LOW_HIDE_WINDOWS_CONSOLE);
   Low::Util::initialize(p_ProjectPath);
+  Low::Util::create_main_window();
 
   Low::Util::Globals::set(N(IS_HOST), p_IsHost);
 
   Lowder::Splash::set_status("Loading project...");
   load_project(p_ProjectPath);
+  Low::Util::write_context_yaml();
   // return 0;
-
-  // All modules of a project share its build id
-  {
-    const Low::Util::Project &l_Project = Low::Util::get_project();
-    const auto &l_Modules = Low::Util::get_module_infos();
-    Lowder::CrashReporter::set_project_info(
-        l_Project.name.c_str(), l_Project.version.c_str(),
-        l_Modules.empty() ? "unknown"
-                          : l_Modules[0].projectBuildId.c_str());
-  }
 
   Lowder::Splash::set_status("Initializing renderer...");
   Low::Renderer::initialize();
@@ -399,34 +391,6 @@ int run_low(bool p_IsHost, Low::Util::String p_ProjectPath)
   return 0;
 }
 
-// Read straight from project.yaml instead of through Util, so crashes
-// during startup can already be uploaded
-static void configure_crash_upload(const Low::Util::String &p_ProjectPath)
-{
-  try {
-    const Low::Util::Yaml::Node l_Config = Low::Util::Yaml::load_file(
-        (p_ProjectPath + "/project.yaml").c_str());
-    const Low::Util::Yaml::Node l_CrashReporting =
-        l_Config["crash_reporting"];
-    if (!l_CrashReporting || !l_CrashReporting.IsMap()) {
-      return;
-    }
-
-    std::string l_Url;
-    std::string l_Token;
-    if (l_CrashReporting["url"]) {
-      l_Url = l_CrashReporting["url"].as<std::string>();
-    }
-    if (l_CrashReporting["token"]) {
-      l_Token = l_CrashReporting["token"].as<std::string>();
-    }
-    Lowder::CrashReporter::set_upload_target(l_Url, l_Token);
-  } catch (const std::exception &) {
-    // A broken project.yaml is reported by Util::initialize, without
-    // upload target the crash reporter only saves reports locally
-  }
-}
-
 int main(int argc, char *argv[])
 {
   bool l_IsHost = false;
@@ -467,9 +431,8 @@ int main(int argc, char *argv[])
       l_EngineRoot.empty() ? ""
                            : l_EngineRoot + "/LowData/editor/images";
 
-  Lowder::CrashReporter::initialize(l_ProjectPath.c_str(),
-                                    l_ImageDirectory.c_str());
-  configure_crash_upload(l_ProjectPath);
+  Lowder::CrashHandler::initialize(
+      Low::Util::PathHelper::normalize(l_ProjectPath));
 
   Lowder::Splash::set_source_build(l_EngineSource ==
                                    Low::Util::EngineSource::Source);
@@ -479,6 +442,6 @@ int main(int argc, char *argv[])
   int l_Result = run_low(
       l_IsHost, Low::Util::PathHelper::normalize(l_ProjectPath));
   Lowder::Splash::stop();
-  Lowder::CrashReporter::shutdown();
+  Lowder::CrashHandler::shutdown();
   return l_Result;
 }

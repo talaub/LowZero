@@ -1,6 +1,6 @@
 #include "LowEditorVisualScriptNodes.h"
 
-#include "LowEditorIcons.h"
+#include "LowGuiIcons.h"
 
 #include "IconsFontAwesome5.h"
 

@@ -1,6 +1,6 @@
 #include "LowEditorVisualScriptNodes.h"
 
-#include "LowEditorIcons.h"
+#include "LowGuiIcons.h"
 
 namespace Low {
   namespace Editor {

@@ -121,7 +121,19 @@ namespace Low {
       LOW_EXPORT void set_current_thread_name(const char *p_Name);
       LOW_EXPORT String get_thread_name(uint64_t p_ThreadId);
 
-      void initialize();
+      // Sets up the logging thread. Safe to call more than once. Does
+      // not write any log file on its own, until enable_file_output()
+      // is called entries only go to the console and the callbacks
+      LOW_EXPORT void initialize();
+
+      // Starts writing log entries to the given files. An empty path
+      // disables that file. With p_Truncate the files are reset first,
+      // otherwise new entries are appended to what is already there
+      LOW_EXPORT void
+      enable_file_output(const String &p_LogFilePath,
+                         const String &p_ErrLogFilePath,
+                         bool p_Truncate = true);
+
       void cleanup();
 
     } // namespace Log

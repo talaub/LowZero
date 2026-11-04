@@ -20,6 +20,7 @@ SET(IMGUI_SOURCES
   "${IMGUI_PATH}/imgui_tables.cpp"
   "${IMGUI_PATH}/imgui_widgets.cpp"
   "${IMGUI_PATH}/imgui_stacklayout.cpp"
+  "${IMGUI_PATH}/backends/imgui_impl_sdl2.cpp"
 )
 
 SET(IMGUIZMO_SOURCES
@@ -84,4 +85,5 @@ target_include_directories(LowGui SYSTEM PUBLIC
 target_link_libraries(LowGui PRIVATE
   LowUtil
   LowMath
+  SDL2
 )

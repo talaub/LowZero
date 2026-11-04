@@ -193,6 +193,26 @@ namespace Low {
       {
         g_paths = p;
       }
+
+      void set_default_paths(const Util::String &p_EngineDataPath)
+      {
+        const Util::String l_BasePath = p_EngineDataPath + "/fonts/";
+
+        Paths l_Paths;
+        l_Paths.roboto_regular_ttf = l_BasePath + "Roboto-Regular.ttf";
+        l_Paths.roboto_medium_ttf = l_BasePath + "Roboto-Medium.ttf";
+        l_Paths.roboto_bold_ttf = l_BasePath + "Roboto-Bold.ttf";
+        l_Paths.roboto_light_ttf = l_BasePath + "Roboto-Light.ttf";
+        l_Paths.firacode_regular_ttf =
+            l_BasePath + "FiraCode-Regular.ttf";
+        l_Paths.firacode_medium_ttf = l_BasePath + "FiraCode-Medium.ttf";
+        l_Paths.firacode_bold_ttf = l_BasePath + "FiraCode-Bold.ttf";
+        l_Paths.firacode_light_ttf = l_BasePath + "FiraCode-Light.ttf";
+        l_Paths.codicons_ttf = l_BasePath + "codicon.ttf";
+        l_Paths.lucide_ttf = l_BasePath + "lucide.ttf";
+
+        set_paths(l_Paths);
+      }
       void set_preset_sizes(const Util::List<float> &sizes)
       {
         g_preset_sizes = sizes;

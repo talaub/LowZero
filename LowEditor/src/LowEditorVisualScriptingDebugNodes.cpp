@@ -2,7 +2,7 @@
 
 #include "IconsCodicons.h"
 
-#include "LowEditorIcons.h"
+#include "LowGuiIcons.h"
 
 namespace Low {
   namespace Editor {

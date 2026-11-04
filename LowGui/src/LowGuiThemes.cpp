@@ -26,6 +26,16 @@ namespace Low {
     Util::Map<Util::Name, ThemeInfo> g_ThemeInfos;
     Util::Name g_SelectedTheme;
 
+    static Util::String get_engine_theme_directory()
+    {
+      return Util::get_project().engineDataPath + "/editor/themes";
+    }
+
+    static bool has_project()
+    {
+      return !Util::get_project().dataPath.empty();
+    }
+
     static Util::String get_theme_directory()
     {
       return Util::get_project().dataPath + "/editor/themes";
@@ -494,51 +504,62 @@ namespace Low {
       g_Themes.clear();
       g_ThemeInfos.clear();
 
-      Util::String l_ThemeDirectory = get_theme_directory();
-      Util::String l_UserThemeDirectory = get_user_theme_directory();
-      ensure_user_theme_directory();
+      const Util::String l_Ending = ".editortheme.yaml";
 
-      Util::String l_Ending = ".editortheme.yaml";
+      auto l_LoadDirectory = [&](const Util::String &p_Directory,
+                                 bool p_Editable) -> Util::String {
+        Util::String l_FirstName;
 
-      bool l_First = true;
+        Util::List<Util::String> l_FilePaths;
+        Util::FileIO::list_directory(p_Directory.c_str(),
+                                     l_FilePaths);
+        for (Util::String &i_Path : l_FilePaths) {
+          if (!Util::StringHelper::ends_with(i_Path, l_Ending)) {
+            continue;
+          }
 
-      Util::List<Util::String> l_FilePaths;
-      Util::FileIO::list_directory(l_ThemeDirectory.c_str(),
-                                   l_FilePaths);
-      for (Util::String &i_Path : l_FilePaths) {
-        if (Util::StringHelper::ends_with(i_Path, l_Ending)) {
           Util::String i_Name = get_theme_name_from_path(i_Path);
 
           Util::Yaml::Node i_Node =
               Util::Yaml::load_file(i_Path.c_str());
 
-          parse_theme(i_Name, i_Node, i_Path, false);
+          parse_theme(i_Name, i_Node, i_Path, p_Editable);
 
-          // Apply first theme found
-          if (l_First) {
-            theme_apply(LOW_NAME(i_Name.c_str()));
-            l_First = !l_First;
+          if (l_FirstName.empty()) {
+            l_FirstName = i_Name;
           }
+        }
+
+        return l_FirstName;
+      };
+
+      // Engine themes come first, a project theme with the same name
+      // replaces the engine's
+      Util::String l_FirstEngineName;
+      if (!Util::get_project().engineDataPath.empty()) {
+        l_FirstEngineName =
+            l_LoadDirectory(get_engine_theme_directory(), false);
+      }
+
+      Util::String l_FirstName;
+      if (has_project()) {
+        ensure_user_theme_directory();
+
+        l_FirstName = l_LoadDirectory(get_theme_directory(), false);
+
+        const Util::String l_FirstUserName =
+            l_LoadDirectory(get_user_theme_directory(), true);
+        if (l_FirstName.empty()) {
+          l_FirstName = l_FirstUserName;
         }
       }
 
-      l_FilePaths.clear();
-      Util::FileIO::list_directory(l_UserThemeDirectory.c_str(),
-                                   l_FilePaths);
-      for (Util::String &i_Path : l_FilePaths) {
-        if (Util::StringHelper::ends_with(i_Path, l_Ending)) {
-          Util::String i_Name = get_theme_name_from_path(i_Path);
-
-          Util::Yaml::Node i_Node =
-              Util::Yaml::load_file(i_Path.c_str());
-
-          parse_theme(i_Name, i_Node, i_Path, true);
-
-          if (l_First) {
-            theme_apply(LOW_NAME(i_Name.c_str()));
-            l_First = !l_First;
-          }
-        }
+      // Apply first theme found, project themes before engine themes
+      if (l_FirstName.empty()) {
+        l_FirstName = l_FirstEngineName;
+      }
+      if (!l_FirstName.empty()) {
+        theme_apply(LOW_NAME(l_FirstName.c_str()));
       }
     }
 

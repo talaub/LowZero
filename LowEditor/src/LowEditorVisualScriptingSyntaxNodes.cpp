@@ -3,7 +3,7 @@
 #include "LowEditorVisualScriptNodes.h"
 
 #include "IconsCodicons.h"
-#include "LowEditorIcons.h"
+#include "LowGuiIcons.h"
 #include "LowUtilAssert.h"
 #include "LowUtilLogger.h"
 

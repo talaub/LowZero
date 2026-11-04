@@ -189,8 +189,10 @@ add_subdirectory(LowShim)
 add_subdirectory(LowLauncher)
 add_subdirectory(LowEditor)
 add_subdirectory(Lowder)
+add_subdirectory(LowAppHost)
+add_subdirectory(LowCrashReporter)
 
-foreach(i_Dir LowMath LowUtil LowGui LowRenderer LowRenderer2 LowCore LowCliCore LowCli LowShim LowLauncher LowEditor Lowder)
+foreach(i_Dir LowMath LowUtil LowGui LowRenderer LowRenderer2 LowCore LowCliCore LowCli LowShim LowLauncher LowEditor Lowder LowAppHost LowCrashReporter)
   low_set_folder("${CMAKE_CURRENT_SOURCE_DIR}/${i_Dir}" "LowEngine")
 endforeach()
 

@@ -107,7 +107,7 @@ New-Item -ItemType Directory -Force -Path $DownloadRoot | Out-Null
 
 $reportRoot = Join-Path $DownloadRoot ("report-" + $ReportId)
 $zipPath = Join-Path $DownloadRoot ("report-" + $ReportId + ".zip")
-$downloadUrl = $ServerBaseUrl.TrimEnd("/") + "/download.php?id=" + $ReportId
+$downloadUrl = $ServerBaseUrl.TrimEnd("/") + "/api/crashes/" + $ReportId + "/download"
 
 Write-Host "Downloading crash report #$ReportId"
 Invoke-WebRequest `

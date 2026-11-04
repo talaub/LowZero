@@ -16,13 +16,28 @@
 
 namespace Low {
   namespace Util {
+    // Everything that does not need a project: logging (console only,
+    // no log files), engine root and data paths, memory and names.
+    // Safe to call more than once. Standalone tools (profiler, crash
+    // reporter, ...) call this instead of initialize() so they do not
+    // touch the project's log files, .user folder or asset manager.
+    // initialize() calls it as well
+    LOW_EXPORT void initialize_engine();
+    LOW_EXPORT void cleanup_engine();
+    LOW_EXPORT bool is_engine_initialized();
+
     LOW_EXPORT void initialize(const Util::String &p_ProjectPath);
+    LOW_EXPORT void create_main_window();
     LOW_EXPORT void tick(float p_Delta);
     LOW_EXPORT void cleanup();
     LOW_EXPORT void set_main_window_initially_hidden(bool p_Hidden);
     LOW_EXPORT int execute_command(const String &p_Command,
                                    bool p_HideWindow = true,
                                    String *p_Output = nullptr);
+
+    LOW_EXPORT void write_context_yaml();
+    // Where write_context_yaml puts the file of the calling process
+    LOW_EXPORT String get_run_context_path(const String &p_ProjectRoot);
 
     LOW_EXPORT SettingsStore &user_settings();
 

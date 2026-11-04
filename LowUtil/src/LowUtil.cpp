@@ -12,14 +12,20 @@
 #include "LowUtilSerialization.h"
 #include "LowUtilFileIO.h"
 #include "LowUtilYaml.h"
+#include "LowUtilModuleInfo.h"
+#include "LowUtilMachine.h"
 #include "SDL_video.h"
+#include "LowUtilVersion.h"
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 #include <SDL_syswm.h>
 #include <SDL_vulkan.h>
 
+#include <cstdio>
+#include <ctime>
 #include <filesystem>
+#include <system_error>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -42,6 +48,7 @@ namespace Low {
 
     Low::Util::Window g_MainWindow;
     bool g_MainWindowInitiallyHidden = false;
+    bool g_MainWindowCreated = false;
 
 #ifdef _WIN32
     static LRESULT CALLBACK custom_window_proc(HWND p_Hwnd,
@@ -228,19 +235,36 @@ namespace Low {
       return SDL_HITTEST_NORMAL;
     }
 
-    void initialize(const Util::String &p_ProjectPath)
+    void create_main_window()
     {
+      SDL_Init(SDL_INIT_VIDEO);
 
-      g_Project.dataPath = p_ProjectPath + "/data";
-      g_Project.rootPath = p_ProjectPath;
-      g_Project.assetCachePath = g_Project.dataPath + "/.asset_cache";
-      g_Project.editorImagesPath =
-          g_Project.dataPath + "/.editor_images";
-      g_Project.managedPath = g_Project.dataPath + "/.managed";
-      g_Project.visualScriptOut = g_Project.dataPath + "/.vs_out";
-      g_Project.userPath = g_Project.rootPath + "/.user";
+      SDL_WindowFlags window_flags =
+          (SDL_WindowFlags)(SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE);
+      if (g_MainWindowInitiallyHidden) {
+        window_flags =
+            (SDL_WindowFlags)(window_flags | SDL_WINDOW_HIDDEN);
+      }
 
-      std::filesystem::create_directories(g_Project.userPath.c_str());
+      g_MainWindow.shouldClose = false;
+      g_MainWindow.minimized = false;
+      g_MainWindow.customResizeBorder = 10;
+      g_MainWindow.sdlwindow = SDL_CreateWindow(
+          "LowEngine", SDL_WINDOWPOS_UNDEFINED,
+          SDL_WINDOWPOS_UNDEFINED, 1280, 720, window_flags);
+      g_MainWindow.set_custom_decorations(true);
+
+      g_MainWindowCreated = true;
+    }
+
+    static bool g_EngineInitialized = false;
+
+    void initialize_engine()
+    {
+      if (g_EngineInitialized) {
+        return;
+      }
+      g_EngineInitialized = true;
 
       Log::initialize();
 
@@ -253,6 +277,275 @@ namespace Low {
 
       Memory::initialize();
       Name::initialize();
+    }
+
+    bool is_engine_initialized()
+    {
+      return g_EngineInitialized;
+    }
+
+    void cleanup_engine()
+    {
+      if (!g_EngineInitialized) {
+        return;
+      }
+      g_EngineInitialized = false;
+
+      Name::cleanup();
+      Memory::cleanup();
+
+      Profiler::evaluate_memory_allocation();
+
+      LOW_LOG_INFO << "Util shutdown" << LOW_LOG_END;
+      Log::cleanup();
+    }
+
+#ifdef _WIN32
+    static String wide_to_utf8(const wchar_t *p_Wide, int p_Length)
+    {
+      if (!p_Wide || p_Length <= 0) {
+        return "";
+      }
+
+      const int l_Size = WideCharToMultiByte(
+          CP_UTF8, 0, p_Wide, p_Length, nullptr, 0, nullptr, nullptr);
+      if (l_Size <= 0) {
+        return "";
+      }
+
+      String l_Result;
+      l_Result.resize(l_Size);
+      WideCharToMultiByte(CP_UTF8, 0, p_Wide, p_Length,
+                          l_Result.data(), l_Size, nullptr, nullptr);
+      return l_Result;
+    }
+
+#endif
+
+    static u32 get_process_id()
+    {
+#ifdef _WIN32
+      return static_cast<u32>(GetCurrentProcessId());
+#else
+      return static_cast<u32>(getpid());
+#endif
+    }
+
+    static const char *get_started_at()
+    {
+      static char g_StartedAt[32] = {};
+      if (g_StartedAt[0] == '\0') {
+        const std::time_t l_Now = std::time(nullptr);
+        std::tm l_Time = {};
+#ifdef _WIN32
+        gmtime_s(&l_Time, &l_Now);
+#else
+        gmtime_r(&l_Now, &l_Time);
+#endif
+        std::strftime(g_StartedAt, sizeof(g_StartedAt),
+                      "%Y-%m-%dT%H:%M:%SZ", &l_Time);
+      }
+      return g_StartedAt;
+    }
+
+    static String get_executable_path()
+    {
+      String l_Path;
+
+#ifdef _WIN32
+      wchar_t l_WidePath[MAX_PATH * 4];
+      const DWORD l_Length =
+          GetModuleFileNameW(nullptr, l_WidePath, MAX_PATH * 4);
+      if (l_Length == 0) {
+        return "";
+      }
+      l_Path = wide_to_utf8(l_WidePath, static_cast<int>(l_Length));
+#else
+      char l_Buffer[PATH_MAX];
+      const ssize_t l_Length =
+          readlink("/proc/self/exe", l_Buffer, sizeof(l_Buffer) - 1);
+      if (l_Length <= 0) {
+        return "";
+      }
+      l_Path.assign(l_Buffer, l_Length);
+#endif
+
+      return PathHelper::normalize(l_Path);
+    }
+
+    static String get_command_line()
+    {
+#ifdef _WIN32
+      const wchar_t *l_CommandLine = GetCommandLineW();
+      return wide_to_utf8(l_CommandLine, lstrlenW(l_CommandLine));
+#else
+      return "";
+#endif
+    }
+
+    static void fill_system_node(Util::Serial::Node &p_Node)
+    {
+      const Machine::OsInfo l_Os = Machine::get_os_info();
+      Util::Serial::Node l_OsNode;
+      l_OsNode["name"] = l_Os.name;
+      l_OsNode["version"] = l_Os.version;
+      l_OsNode["build"] = l_Os.build;
+      if (!l_Os.displayVersion.empty()) {
+        l_OsNode["display_version"] = l_Os.displayVersion;
+      }
+      p_Node["os"] = l_OsNode;
+
+      const Machine::CpuInfo l_Cpu = Machine::get_cpu_info();
+      Util::Serial::Node l_CpuNode;
+      l_CpuNode["name"] = l_Cpu.name;
+      l_CpuNode["logical_cores"] = l_Cpu.logicalCores;
+      p_Node["cpu"] = l_CpuNode;
+
+      Util::Serial::Node l_RamNode;
+      l_RamNode["total_bytes"] = Machine::get_total_ram_bytes();
+      p_Node["ram"] = l_RamNode;
+
+      Util::Serial::Node l_DisplaysNode;
+      for (const Machine::DisplayInfo &i_Display :
+           Machine::get_displays()) {
+        Util::Serial::Node i_DisplayNode;
+        i_DisplayNode["width"] = i_Display.width;
+        i_DisplayNode["height"] = i_Display.height;
+        i_DisplayNode["refresh_rate"] = i_Display.refreshRate;
+        i_DisplayNode["primary"] = i_Display.primary;
+        l_DisplaysNode.push_back(i_DisplayNode);
+      }
+      if (l_DisplaysNode.size() > 0) {
+        p_Node["displays"] = l_DisplaysNode;
+      }
+    }
+
+    String get_run_context_path(const String &p_ProjectRoot)
+    {
+      char l_FileName[64];
+      snprintf(l_FileName, sizeof(l_FileName), "/run_context_%u.yaml",
+               get_process_id());
+      return p_ProjectRoot + "/.low" + l_FileName;
+    }
+
+    static void remove_run_context()
+    {
+      if (g_Project.rootPath.empty()) {
+        return;
+      }
+
+      std::error_code l_Error;
+      std::filesystem::remove(
+          get_run_context_path(g_Project.rootPath).c_str(), l_Error);
+    }
+
+    void write_context_yaml()
+    {
+      if (g_Project.rootPath.empty()) {
+        return;
+      }
+
+      Util::Serial::Node l_Context;
+
+      const Util::List<RegisteredModuleInfo> &l_Modules =
+          get_module_infos();
+
+      // Basing this field on the info available
+      const char *l_Stage = "early";
+      if (!l_Modules.empty()) {
+        l_Stage = "modules_registered";
+      } else if (!g_Project.name.empty()) {
+        l_Stage = "project_loaded";
+      }
+
+      Util::Serial::Node l_RunNode;
+      l_RunNode["pid"] = get_process_id();
+      l_RunNode["started_at"] = get_started_at();
+      l_RunNode["stage"] = l_Stage;
+      l_RunNode["exe_path"] = get_executable_path();
+      l_RunNode["command_line"] = get_command_line();
+#ifdef NDEBUG
+      l_RunNode["build_config"] = "Release";
+#else
+      l_RunNode["build_config"] = "Debug";
+#endif
+      l_Context["run"] = l_RunNode;
+
+      Util::Serial::Node l_PathsNode;
+      l_PathsNode["project_root"] = g_Project.rootPath;
+      l_PathsNode["engine_root"] = g_Project.engineRootPath;
+      l_PathsNode["engine_data"] = g_Project.engineDataPath;
+      l_Context["paths"] = l_PathsNode;
+
+      Util::Serial::Node l_SystemNode;
+      fill_system_node(l_SystemNode);
+      l_Context["system"] = l_SystemNode;
+
+      Util::Serial::Node l_ProjectNode;
+      l_ProjectNode["name"] = g_Project.name;
+      l_ProjectNode["version"] = g_Project.version;
+
+      l_ProjectNode["engine_source"] = "UNKNOWN";
+      if (g_Project.engineSource == EngineSource::Source) {
+        l_ProjectNode["engine_source"] = "SOURCE";
+      } else if (g_Project.engineSource == EngineSource::Packaged) {
+        l_ProjectNode["engine_source"] = "PACKAGED";
+      }
+
+      for (const RegisteredModuleInfo &i_Module : l_Modules) {
+        Util::Serial::Node i_ModuleNode;
+        i_ModuleNode["name"] = i_Module.name;
+        i_ModuleNode["version"] = i_Module.version;
+        i_ModuleNode["engine_version"] = i_Module.engineVersion;
+        i_ModuleNode["engine_build_id"] = i_Module.engineBuildId;
+        i_ModuleNode["project_build_id"] = i_Module.projectBuildId;
+
+        l_ProjectNode["modules"].push_back(i_ModuleNode);
+      }
+
+      l_Context["project"] = l_ProjectNode;
+
+      l_Context["low_version"] = LOW_VERSION_STRING;
+      l_Context["low_build_id"] = LOW_ENGINE_BUILD_ID;
+
+      std::error_code l_Error;
+      std::filesystem::create_directories(
+          (g_Project.rootPath + "/.low").c_str(), l_Error);
+
+      // Write to a temp file first to avoid broken writes
+      const Util::String l_OutputLocation =
+          get_run_context_path(g_Project.rootPath);
+      const Util::String l_TempLocation = l_OutputLocation + ".tmp";
+
+      Util::Serial::write_yaml_file(l_TempLocation.c_str(),
+                                    l_Context);
+      std::filesystem::rename(l_TempLocation.c_str(),
+                              l_OutputLocation.c_str(), l_Error);
+    }
+
+    void initialize(const Util::String &p_ProjectPath)
+    {
+
+      g_Project.dataPath = p_ProjectPath + "/data";
+      g_Project.rootPath = p_ProjectPath;
+      g_Project.assetCachePath = g_Project.dataPath + "/.asset_cache";
+      g_Project.editorImagesPath =
+          g_Project.dataPath + "/.editor_images";
+      g_Project.managedPath = g_Project.dataPath + "/.managed";
+      g_Project.visualScriptOut = g_Project.dataPath + "/.vs_out";
+      g_Project.userPath = g_Project.rootPath + "/.user";
+      write_context_yaml();
+
+      std::filesystem::create_directories(g_Project.userPath.c_str());
+
+      // The project owns its log files, the logger is set up first so
+      // the engine init below is already written to them
+      Log::initialize();
+      Log::enable_file_output(g_Project.rootPath + "/low.log",
+                              g_Project.rootPath + "/lowerr.log");
+
+      initialize_engine();
+
       Config::initialize();
       JobManager::initialize();
       AssetManager::initialize();
@@ -286,25 +579,7 @@ namespace Low {
         }
       }
 
-      {
-        SDL_Init(SDL_INIT_VIDEO);
-
-        SDL_WindowFlags window_flags =
-            (SDL_WindowFlags)(SDL_WINDOW_VULKAN |
-                              SDL_WINDOW_RESIZABLE);
-        if (g_MainWindowInitiallyHidden) {
-          window_flags =
-              (SDL_WindowFlags)(window_flags | SDL_WINDOW_HIDDEN);
-        }
-
-        g_MainWindow.shouldClose = false;
-        g_MainWindow.minimized = false;
-        g_MainWindow.customResizeBorder = 10;
-        g_MainWindow.sdlwindow = SDL_CreateWindow(
-            "LowEngine", SDL_WINDOWPOS_UNDEFINED,
-            SDL_WINDOWPOS_UNDEFINED, 1280, 720, window_flags);
-        g_MainWindow.set_custom_decorations(true);
-      }
+      write_context_yaml();
 
       LOW_LOG_INFO << "Util initialized" << LOW_LOG_END;
     }
@@ -400,54 +675,57 @@ namespace Low {
       AssetManager::tick(p_Delta);
       tick_handle_reference_resolvers(p_Delta);
 
-      SDL_Event e;
+      if (g_MainWindowCreated) {
+        SDL_Event e;
 
-      while (SDL_PollEvent(&e) != 0) {
-        // close the window when user alt-f4s or clicks the X button
-        if (e.type == SDL_QUIT)
-          g_MainWindow.shouldClose = true;
-
-        if (e.type == SDL_WINDOWEVENT) {
-          if (e.window.event == SDL_WINDOWEVENT_MINIMIZED) {
-            g_MainWindow.minimized = true;
-          }
-          if (e.window.event == SDL_WINDOWEVENT_RESTORED) {
-            g_MainWindow.minimized = false;
-          }
-          if (e.window.event == SDL_WINDOWEVENT_CLOSE &&
-              e.window.windowID ==
-                  SDL_GetWindowID(g_MainWindow.sdlwindow)) {
+        while (SDL_PollEvent(&e) != 0) {
+          // close the window when user alt-f4s or clicks the X button
+          if (e.type == SDL_QUIT)
             g_MainWindow.shouldClose = true;
+
+          if (e.type == SDL_WINDOWEVENT) {
+            if (e.window.event == SDL_WINDOWEVENT_MINIMIZED) {
+              g_MainWindow.minimized = true;
+            }
+            if (e.window.event == SDL_WINDOWEVENT_RESTORED) {
+              g_MainWindow.minimized = false;
+            }
+            if (e.window.event == SDL_WINDOWEVENT_CLOSE &&
+                e.window.windowID ==
+                    SDL_GetWindowID(g_MainWindow.sdlwindow)) {
+              g_MainWindow.shouldClose = true;
+            }
+          }
+
+          for (u32 i = 0;
+               i < Window::get_main_window().eventCallbacks.size();
+               ++i) {
+            Window::get_main_window().eventCallbacks[i](&e);
           }
         }
 
-        for (u32 i = 0;
-             i < Window::get_main_window().eventCallbacks.size();
-             ++i) {
-          Window::get_main_window().eventCallbacks[i](&e);
+        // do not draw if we are minimized
+        if (g_MainWindow.minimized) {
+          // throttle the speed to avoid the endless spinning
+          std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
-      }
-
-      // do not draw if we are minimized
-      if (g_MainWindow.minimized) {
-        // throttle the speed to avoid the endless spinning
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
     }
 
     void cleanup()
     {
-      SDL_DestroyWindow(g_MainWindow.sdlwindow);
+      if (g_MainWindowCreated) {
+        SDL_DestroyWindow(g_MainWindow.sdlwindow);
+      }
 
       AssetManager::cleanup();
       JobManager::cleanup();
-      Name::cleanup();
-      Memory::cleanup();
 
-      Profiler::evaluate_memory_allocation();
+      cleanup_engine();
 
-      LOW_LOG_INFO << "Util shutdown" << LOW_LOG_END;
-      Log::cleanup();
+      // Reached only when the shutdown went through, a crash before
+      // this leaves the file for the crash reporter
+      remove_run_context();
     }
 
     const Project &get_project()
@@ -457,33 +735,11 @@ namespace Low {
 
     String get_executable_directory()
     {
-      String l_Path;
-
-#ifdef _WIN32
-      wchar_t l_WidePath[MAX_PATH * 4];
-      const DWORD l_Length =
-          GetModuleFileNameW(nullptr, l_WidePath, MAX_PATH * 4);
-      if (l_Length == 0) {
+      const String l_Path = get_executable_path();
+      if (l_Path.empty()) {
         return "";
       }
 
-      const int l_Size =
-          WideCharToMultiByte(CP_UTF8, 0, l_WidePath, l_Length,
-                              nullptr, 0, nullptr, nullptr);
-      l_Path.resize(l_Size);
-      WideCharToMultiByte(CP_UTF8, 0, l_WidePath, l_Length,
-                          l_Path.data(), l_Size, nullptr, nullptr);
-#else
-      char l_Buffer[PATH_MAX];
-      const ssize_t l_Length =
-          readlink("/proc/self/exe", l_Buffer, sizeof(l_Buffer) - 1);
-      if (l_Length <= 0) {
-        return "";
-      }
-      l_Path.assign(l_Buffer, l_Length);
-#endif
-
-      l_Path = PathHelper::normalize(l_Path);
       const size_t l_LastSlash = l_Path.find_last_of('/');
       if (l_LastSlash == String::npos) {
         return "";

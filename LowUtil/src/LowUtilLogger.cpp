@@ -29,6 +29,7 @@ namespace Low {
 
       String g_LogFilePath;
       String g_ErrLogFilePath;
+      Mutex g_FilePathMutex;
 
       Mutex g_PrintMutex;
       Mutex g_ThreadNameMutex;
@@ -71,20 +72,38 @@ namespace Low {
 
       void initialize()
       {
+        if (g_ThreadPool) {
+          return;
+        }
+
         set_current_thread_name("Main");
         g_ThreadPool = new JobManager::ThreadPool(1);
+      }
 
-        g_LogFilePath = get_project().rootPath + "/low.log";
-        g_ErrLogFilePath = get_project().rootPath + "/lowerr.log";
+      void enable_file_output(const String &p_LogFilePath,
+                              const String &p_ErrLogFilePath,
+                              bool p_Truncate)
+      {
+        if (p_Truncate) {
+          if (!p_LogFilePath.empty()) {
+            clear_log(p_LogFilePath, "log output");
+          }
+          if (!p_ErrLogFilePath.empty()) {
+            clear_log(p_ErrLogFilePath, "error output");
+          }
+        }
 
-        clear_log(g_LogFilePath, "log output");
-        clear_log(g_ErrLogFilePath, "error output");
+        g_FilePathMutex.lock();
+        g_LogFilePath = p_LogFilePath;
+        g_ErrLogFilePath = p_ErrLogFilePath;
+        g_FilePathMutex.unlock();
       }
 
       void cleanup()
       {
         if (g_ThreadPool) {
           delete g_ThreadPool;
+          g_ThreadPool = nullptr;
         }
       }
 
@@ -248,8 +267,19 @@ namespace Low {
         if (p_Entry.level == LogLevel::TRACE) {
           return;
         }
+
+        g_FilePathMutex.lock();
+        const String l_LogFilePath = g_LogFilePath;
+        const String l_ErrLogFilePath = g_ErrLogFilePath;
+        g_FilePathMutex.unlock();
+
+        // File output is not enabled (yet)
+        if (l_LogFilePath.empty()) {
+          return;
+        }
+
         FileIO::File l_LogFile = FileIO::open(
-            g_LogFilePath.c_str(), FileIO::FileMode::APPEND);
+            l_LogFilePath.c_str(), FileIO::FileMode::APPEND);
 
         struct tm *timeinfo;
         char buffer[80];
@@ -307,11 +337,12 @@ namespace Low {
 
         FileIO::close(l_LogFile);
 
-        if (p_Entry.level == LogLevel::ERROR ||
-            p_Entry.level == LogLevel::FATAL ||
-            p_Entry.level == LogLevel::ERR) {
+        if (!l_ErrLogFilePath.empty() &&
+            (p_Entry.level == LogLevel::ERROR ||
+             p_Entry.level == LogLevel::FATAL ||
+             p_Entry.level == LogLevel::ERR)) {
           FileIO::File l_LogFile = FileIO::open(
-              g_ErrLogFilePath.c_str(), FileIO::FileMode::APPEND);
+              l_ErrLogFilePath.c_str(), FileIO::FileMode::APPEND);
           FileIO::write_sync(l_LogFile, l_Content);
 
           FileIO::close(l_LogFile);

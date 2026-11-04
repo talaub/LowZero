@@ -93,6 +93,12 @@ namespace Low {
         Util::String lucide_ttf;   // If you have a Lucide TTF
       };
       LOW_GUI_API void set_paths(const Paths &);
+
+      // Points all fonts at the standard files in <engine data
+      // path>/fonts (Roboto, FiraCode, Codicons, Lucide). Pass the
+      // engine's LowData folder
+      LOW_GUI_API void
+      set_default_paths(const Util::String &p_EngineDataPath);
     } // namespace Fonts
   } // namespace Gui
 } // namespace Low

@@ -16,7 +16,6 @@ set(IMGUI_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/imgui3")
 set(VMA_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/VulkanMemoryAllocator")
 
 SET(IMGUI_SOURCES
-  "${IMGUI_PATH}/backends/imgui_impl_sdl2.cpp"
   "${IMGUI_PATH}/backends/imgui_impl_vulkan.cpp"
 )
 

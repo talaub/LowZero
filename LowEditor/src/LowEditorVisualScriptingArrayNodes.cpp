@@ -2,7 +2,7 @@
 #include "LowEditor.h"
 #include "LowEditorVisualScriptNodes.h"
 
-#include "LowEditorIcons.h"
+#include "LowGuiIcons.h"
 #include "LowEditorVisualScripting.h"
 
 namespace Low {
