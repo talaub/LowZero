@@ -76,3 +76,6 @@
 [submodule "LowDependencies/CLI11"]
 	path = LowDependencies/CLI11
 	url = https://github.com/CLIUtils/CLI11.git
+[submodule "LowDependencies/tracy"]
+	path = LowDependencies/tracy
+	url = https://github.com/wolfpld/tracy.git

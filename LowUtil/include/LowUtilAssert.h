@@ -4,8 +4,12 @@
 
 #include "LowUtilLogger.h"
 
-#if defined(_MSC_VER)
-// MSVC / clang-cl on Windows
+#include <atomic>
+#include <ctime>
+
+#if defined(_MSC_VER) || defined(_WIN32)
+// MSVC / clang-cl on Windows (also plain clang targeting Windows,
+// which has no SIGTRAP)
 #include <intrin.h>
 #define DEBUG_BREAK() __debugbreak()
 
@@ -48,6 +52,123 @@ namespace Low {
                         const char *p_Message, const char *p_File,
                         int p_Line, const char *p_Function,
                         bool p_Terminate);
+
+      struct ExpectFailEvent
+      {
+        String module;
+        String condition;
+        String message;
+        String file;
+        int line;
+        String function;
+        time_t time;
+      };
+
+      typedef void (*ExpectCallback)(const ExpectFailEvent &);
+
+      LOW_EXPORT void
+      register_expect_callback(ExpectCallback p_Callback);
+
+      LOW_EXPORT bool report_expect(const ExpectFailEvent &p_Event);
+
+      struct ExpectSite
+      {
+        constexpr ExpectSite() : m_Fired(false)
+        {
+        }
+
+        bool try_fire()
+        {
+          return !m_Fired.exchange(true, std::memory_order_relaxed);
+        }
+
+        std::atomic<bool> m_Fired;
+      };
+
+      struct ExpectFailure
+      {
+        ExpectFailure(ExpectSite &p_Site, const char *p_Module,
+                      const char *p_Condition, const char *p_File,
+                      int p_Line, const char *p_Function)
+            : m_Active(p_Site.try_fire()),
+              m_Stream(
+                  Log::begin_dead_log(Log::LogLevel::ERROR, p_Module))
+        {
+          if (m_Active) {
+            m_Event.module = p_Module;
+            m_Event.condition = p_Condition;
+            m_Event.file = p_File;
+            m_Event.line = p_Line;
+            m_Event.function = p_Function;
+            time(&m_Event.time);
+          }
+        }
+
+        ExpectFailure(const ExpectFailure &) = delete;
+        ExpectFailure &operator=(const ExpectFailure &) = delete;
+
+        template <typename T>
+        ExpectFailure &operator<<(const T &p_Value)
+        {
+          if (m_Active) {
+            m_Stream << p_Value;
+          }
+          return *this;
+        }
+
+        ~ExpectFailure()
+        {
+          if (!m_Active) {
+            return;
+          }
+          m_Event.message = m_Stream.get_message();
+          if (report_expect(m_Event)) {
+            DEBUG_BREAK();
+          }
+        }
+
+      private:
+        bool m_Active;
+        Log::LogStream m_Stream;
+        ExpectFailEvent m_Event;
+      };
+
+      struct AssertFailure
+      {
+        AssertFailure(const char *p_Module, const char *p_File,
+                      int p_Line, const char *p_Function)
+            : m_Module(p_Module), m_File(p_File), m_Line(p_Line),
+              m_Function(p_Function),
+              m_Stream(
+                  Log::begin_dead_log(Log::LogLevel::FATAL, p_Module))
+        {
+        }
+
+        AssertFailure(const AssertFailure &) = delete;
+        AssertFailure &operator=(const AssertFailure &) = delete;
+
+        template <typename T>
+        AssertFailure &operator<<(const T &p_Value)
+        {
+          m_Stream << p_Value;
+          return *this;
+        }
+
+        ~AssertFailure()
+        {
+          print_assert(Log::LogLevel::FATAL, m_Module,
+                       m_Stream.get_message().c_str(), m_File, m_Line,
+                       m_Function, true);
+          DEBUG_BREAK();
+        }
+
+      private:
+        const char *m_Module;
+        const char *m_File;
+        int m_Line;
+        const char *m_Function;
+        Log::LogStream m_Stream;
+      };
 
     } // namespace Assertion
   } // namespace Util
@@ -117,5 +238,41 @@ namespace Low {
       Low::Util::Assertion::print_assert(                            \
           Low::Util::Log::LogLevel::WARN, LOW_MODULE_NAME, nullptr,  \
           __FILE__, __LINE__, __FUNCTION__, false);                  \
+    }                                                                \
+  }
+
+#define LOW_ASSERT_MSG(cond)                                         \
+  if (cond) {                                                        \
+  } else                                                             \
+    Low::Util::Assertion::AssertFailure(LOW_MODULE_NAME, __FILE__,   \
+                                        __LINE__, __FUNCTION__)
+
+#define _LOW_EXPECT_TEXT(cond, text)                                 \
+  if (static Low::Util::Assertion::ExpectSite l_ExpectSite;          \
+      (cond)) {                                                      \
+  } else                                                             \
+    Low::Util::Assertion::ExpectFailure(                             \
+        l_ExpectSite, LOW_MODULE_NAME, text, __FILE__, __LINE__,     \
+        __FUNCTION__)
+
+#define LOW_EXPECT(cond) _LOW_EXPECT_TEXT(cond, #cond)
+
+#define LOW_UNEXPECTED() _LOW_EXPECT_TEXT(false, "unexpected")
+
+#define LOW_EXPECT_RETURN(cond, msg)                                 \
+  {                                                                  \
+    const bool l_ExpectOk = (cond);                                  \
+    _LOW_EXPECT_TEXT(l_ExpectOk, #cond) << msg;                      \
+    if (!l_ExpectOk) {                                               \
+      return;                                                        \
+    }                                                                \
+  }
+
+#define LOW_EXPECT_RETURN_FALSE(cond, msg)                           \
+  {                                                                  \
+    const bool l_ExpectOk = (cond);                                  \
+    _LOW_EXPECT_TEXT(l_ExpectOk, #cond) << msg;                      \
+    if (!l_ExpectOk) {                                               \
+      return false;                                                  \
     }                                                                \
   }

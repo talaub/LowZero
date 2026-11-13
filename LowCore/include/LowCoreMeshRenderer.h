@@ -33,6 +33,7 @@ namespace Low {
           Low::Renderer::Mesh mesh;
           Low::Renderer::Material material;
           Low::Renderer::RenderObject render_object;
+          Low::Math::Vector4 additional_fields;
           Low::Core::Entity entity;
           Low::Util::UniqueId unique_id;
           bool dirty;
@@ -155,6 +156,9 @@ namespace Low {
 
         Low::Renderer::RenderObject get_render_object() const;
         void set_render_object(Low::Renderer::RenderObject p_Value);
+
+        Low::Math::Vector4 get_additional_fields() const;
+        void set_additional_fields(Low::Math::Vector4 p_Value);
 
         Low::Core::Entity get_entity() const;
         void set_entity(Low::Core::Entity p_Value);

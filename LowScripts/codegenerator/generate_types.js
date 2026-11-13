@@ -1863,8 +1863,23 @@ function generate_source(p_Type) {
         continue;
       }
 
+      const i_ContainerType = get_container_type(i_Prop.type_object);
+
       // Container serialization not supported yet
-      if (get_container_type(i_Prop.type_object) !== "NONE") {
+      if (i_ContainerType === 'ENUM_MASK') {
+        t += line('{');  
+        t += line(`${i_Prop.type} i_Mask = ${i_Prop.getter_name}();`);
+        t += line(`Low::Util::Serial::Node i_MaskNode;`);
+        t += line(`for (u8 i = 0; i < ${i_Prop.type_object.inner.plain}Enum::get_entry_count(); ++i) {`);
+        t += line(`if (i_Mask.has_raw(i)) {`);
+        t += line(`i_MaskNode.push_back(${i_Prop.type_object.inner.plain}Enum::_entry_name(i));`);
+        t += line('}');  
+        t += line('}');  
+        t += line(`p_Node["${i_Prop.name}"] = i_MaskNode;`);
+        t += line('}');  
+        continue;
+      }
+      else if (i_ContainerType !== "NONE") {
         continue;
       }
 
@@ -2024,8 +2039,21 @@ function generate_source(p_Type) {
         continue;
       }
 
+      const i_ContainerType = get_container_type(i_Prop.type_object);
+
       // Container deserialization not supported yet
-      if (get_container_type(i_Prop.type_object) !== "NONE") {
+      if (i_ContainerType === 'ENUM_MASK') {
+        t += line(`if (p_Node["${i_PropName}"]) {`);
+        t += line(`Low::Util::Serial::Node& i_MaskNode = p_Node["${i_PropName}"];`);
+        t += line(`l_Handle.${i_Prop.getter_name}().clear();`);
+        t += line(`for (auto [k, v] : i_MaskNode) {`);
+        t += line(`const u8 i_Val = ${i_Prop.type_object.inner.plain}Enum::_entry_value(v.as<Low::Util::Name>());`);
+        t += line(`l_Handle.${i_Prop.getter_name}().set_raw(i_Val);`);
+        t += line(`}`);
+        t += line(`}`);
+        continue;
+      }
+      else if (i_ContainerType !== "NONE") {
         continue;
       }
 

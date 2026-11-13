@@ -132,27 +132,32 @@ namespace Low {
 
               Transaction l_Transaction("Parent entity");
               l_Transaction.add_operation(
-                  new CommonOperations::PropertyEditOperation(
+                  Util::make_unique<
+                      CommonOperations::PropertyEditOperation>(
                       l_Entity.get_transform(), N(position),
                       l_Entity.get_transform().position(),
                       translation));
               l_Transaction.add_operation(
-                  new CommonOperations::PropertyEditOperation(
+                  Util::make_unique<
+                      CommonOperations::PropertyEditOperation>(
                       l_Entity.get_transform(), N(rotation),
                       l_Entity.get_transform().rotation(), rotation));
               l_Transaction.add_operation(
-                  new CommonOperations::PropertyEditOperation(
+                  Util::make_unique<
+                      CommonOperations::PropertyEditOperation>(
                       l_Entity.get_transform(), N(scale),
                       l_Entity.get_transform().scale(), scale));
               l_Transaction.add_operation(
-                  new CommonOperations::PropertyEditOperation(
+                  Util::make_unique<
+                      CommonOperations::PropertyEditOperation>(
                       l_Entity.get_transform(), N(parent),
                       Util::Variant::from_handle(
                           l_Entity.get_transform().get_parent()),
                       Util::Variant::from_handle(
                           p_Entity.get_transform())));
 
-              get_global_changelist().add_entry(l_Transaction);
+              get_global_changelist().add_entry(
+                  std::move(l_Transaction));
 
               l_Entity.get_transform().position(translation);
               l_Entity.get_transform().rotation(rotation);

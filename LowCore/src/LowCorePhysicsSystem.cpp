@@ -27,8 +27,7 @@ namespace Low {
           return p_Collider.get_center();
         }
 
-        static void
-        set_body_from_transform(
+        static void set_body_from_transform(
             Low::Core::Physics::Body p_Body,
             Component::Transform p_Transform,
             const Low::Math::Vector3 &p_Center,
@@ -235,10 +234,12 @@ namespace Low {
           }
         }
 
-        static void write_character_controller_positions_to_transforms()
+        static void
+        write_character_controller_positions_to_transforms()
         {
           for (u32 i = 0u;
-               i < Component::CharacterController::living_count(); ++i) {
+               i < Component::CharacterController::living_count();
+               ++i) {
             Component::CharacterController i_Controller =
                 Component::CharacterController::living_instances()[i];
             if (!i_Controller.is_alive() ||
@@ -278,6 +279,7 @@ namespace Low {
 
         static void simulate_loaded_worlds(float p_Delta)
         {
+          LOW_PROFILE_CPU_N("Simulate worlds");
           for (u32 i = 0u; i < Scene::living_count(); ++i) {
             Scene i_Scene = Scene::living_instances()[i];
             if (!i_Scene.is_loaded()) {
@@ -287,6 +289,7 @@ namespace Low {
             Low::Core::Physics::World l_PhysicsWorld =
                 i_Scene.get_physics_world();
             if (l_PhysicsWorld.is_alive()) {
+              LOW_PROFILE_CPU_N("Simulate ");
               l_PhysicsWorld.simulate(p_Delta);
             }
           }
@@ -294,13 +297,16 @@ namespace Low {
 
         void tick(float p_Delta, Util::EngineState p_State)
         {
-          LOW_PROFILE_CPU("Core", "PhysicsSystem::TICK");
+          LOW_PROFILE_CPU_N("Physics system");
 
-          for (Component::BoxCollider i_Collider :
-               Component::BoxCollider::ms_Dirty) {
-            if (i_Collider.is_alive()) {
-              i_Collider.rebuild();
-              i_Collider.set_dirty(false);
+          {
+            LOW_PROFILE_CPU_N("Box colliders");
+            for (Component::BoxCollider i_Collider :
+                 Component::BoxCollider::ms_Dirty) {
+              if (i_Collider.is_alive()) {
+                i_Collider.rebuild();
+                i_Collider.set_dirty(false);
+              }
             }
           }
           Component::BoxCollider::ms_Dirty.clear();
@@ -358,6 +364,6 @@ namespace Low {
         }
 
       } // namespace Physics
-    } // namespace System
-  } // namespace Core
+    }   // namespace System
+  }     // namespace Core
 } // namespace Low

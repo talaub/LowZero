@@ -47,6 +47,7 @@ namespace Low {
 
           static bool setup_drawcommands(Component::Text p_Text)
           {
+            LOW_PROFILE_CPU();
             Renderer::Font l_Font = p_Text.get_font();
 
             if (!l_Font.get_texture().is_alive() ||
@@ -115,6 +116,7 @@ namespace Low {
             if (p_Text.get_draw_commands().empty()) {
               return;
             }
+            LOW_PROFILE_CPU_N("Align");
 
             Renderer::Font l_Font = p_Text.get_font();
             Element l_Element = p_Text.get_element();
@@ -228,6 +230,7 @@ namespace Low {
 
           static void calculate_format(Component::Text p_Text)
           {
+            LOW_PROFILE_CPU_N("Calculate format");
             p_Text.get_formatted_text_lines().clear();
 
             Element l_Element = p_Text.get_element();
@@ -309,6 +312,7 @@ namespace Low {
 
           void tick(float p_Delta, Util::EngineState p_State)
           {
+            LOW_PROFILE_CPU_N("UI Text system");
             Util::List<Reschedule> l_Reschedules;
 
             for (Component::Text i_Text : Component::Text::ms_Dirty) {
@@ -363,7 +367,7 @@ namespace Low {
           }
 
         } // namespace Text
-      } // namespace System
-    } // namespace UI
-  } // namespace Core
+      }   // namespace System
+    }     // namespace UI
+  }       // namespace Core
 } // namespace Low

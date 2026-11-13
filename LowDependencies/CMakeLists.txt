@@ -32,6 +32,14 @@ add_subdirectory(assimp EXCLUDE_FROM_ALL)
 set(AS_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
 add_subdirectory(angelscript/sdk/angelscript/projects/cmake)
 
+option(LOW_ENABLE_PROFILING "Enable Tracy profiling" OFF)
+
+set(TRACY_ENABLE ${LOW_ENABLE_PROFILING} CACHE BOOL "" FORCE)
+set(TRACY_STATIC OFF CACHE BOOL "" FORCE)
+set(TRACY_ON_DEMAND ON CACHE BOOL "" FORCE)
+
+add_subdirectory(tracy)
+
 # Make everything PIC by default (safe on non-Windows)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 

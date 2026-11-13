@@ -13,7 +13,7 @@ namespace Low {
                                       Util::Variant p_NewValue);
 
         void execute(ChangeList &p_ChangeList, Transaction &p_Transaction);
-        Operation *invert(ChangeList &p_ChangeList, Transaction &p_Transaction);
+        Util::UniquePtr<Operation> invert(ChangeList &p_ChangeList, Transaction &p_Transaction);
 
         Util::Handle m_Handle;
         Util::Name m_PropertyName;

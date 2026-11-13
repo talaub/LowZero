@@ -5,11 +5,16 @@
 #include "LowEditorPropertyEditors.h"
 #include "LowEditorGui.h"
 #include "LowEditorAssetWidget.h"
+#include "LowEditorNotifications.h"
 
 #include "imgui.h"
 
+#include "LowUtilHashing.h"
 #include "LowUtil.h"
 #include "LowUtilString.h"
+
+#include "LowGuiThemes.h"
+#include "LowGuiIcons.h"
 
 #include "LowCore.h"
 #include "LowCorePrefab.h"
@@ -136,7 +141,8 @@ namespace Low {
       i_Context.surface = p_Surface;
 
       for (PropertyAction &i_Action : l_PropertyPos->second) {
-        bool i_Display = is_surface_compatible(p_Surface, i_Action.flags);
+        bool i_Display =
+            is_surface_compatible(p_Surface, i_Action.flags);
 
         if (i_Display && i_Action.is_visible) {
           i_Display = i_Action.is_visible(i_Context);
@@ -257,10 +263,10 @@ namespace Low {
                                l_Actions);
 
       std::sort(l_Actions.begin(), l_Actions.end(),
-               [](const PropertyAction *p_Left,
-                  const PropertyAction *p_Right) {
-                 return p_Left->priority < p_Right->priority;
-               });
+                [](const PropertyAction *p_Left,
+                   const PropertyAction *p_Right) {
+                  return p_Left->priority < p_Right->priority;
+                });
 
       bool i_AnyMenuItem = false;
 
@@ -354,22 +360,23 @@ namespace Low {
       return std::make_unique<TypeEditor>(p_Handle);
     }
 
-    void TypeEditor::show_line(const Util::String p_Label,
+    bool TypeEditor::show_line(const Util::String p_Label,
                                Util::Function<bool()> p_Function)
     {
-      PropertyEditors::render_line(p_Label, p_Function);
+      return PropertyEditors::render_line(p_Label, p_Function);
     }
 
-    void TypeEditor::show_line(const Util::String p_Label,
+    bool TypeEditor::show_line(const Util::String p_Label,
                                const Util::String p_Content)
     {
-      PropertyEditors::render_line(p_Label, [p_Content]() -> bool {
-        ImGui::Text(p_Content.c_str());
-        return false;
-      });
+      return PropertyEditors::render_line(
+          p_Label, [p_Content]() -> bool {
+            ImGui::Text(p_Content.c_str());
+            return false;
+          });
     }
 
-    void TypeEditor::show_editor(Util::Name p_PropertyName)
+    bool TypeEditor::show_editor(Util::Name p_PropertyName)
     {
       /*
       PropertyMetadataBase l_PropBase =
@@ -382,7 +389,7 @@ namespace Low {
                   return false;
                 });
                 */
-      PropertyEditors::render_editor(m_Handle, p_PropertyName);
+      return PropertyEditors::render_editor(m_Handle, p_PropertyName);
     }
 
     void TypeEditor::cleanup_registered_types()
@@ -414,6 +421,8 @@ namespace Low {
     {
       uint32_t l_Id = 0;
       static Util::Name l_EntityName = N(entity);
+
+      DiffTracker l_DiffTracker(m_Handle);
 
       for (auto it = m_Metadata.properties.begin();
            it != m_Metadata.properties.end(); ++it) {
@@ -525,6 +534,84 @@ namespace Low {
         }
         ImGui::PopID();
       }
+    }
+
+    static Util::String get_asset_path(const Util::Handle p_Handle,
+                                       TypeMetadata &p_Metadata)
+    {
+      Util::String l_LowerCase = p_Metadata.name.c_str();
+      l_LowerCase.make_lower();
+
+      if (p_Metadata.hasUniqueId) {
+        Util::String l_SavePath =
+            Util::get_project().dataPath + "/assets/" + l_LowerCase +
+            "/" +
+            Util::hash_to_string(p_Metadata.get_unique_id(p_Handle)) +
+            "." + l_LowerCase + ".yaml";
+        return l_SavePath;
+      }
+
+      Util::RTTI::PropertyInfo l_NamePropertyInfo =
+          p_Metadata.typeInfo.properties[N(name)];
+
+      // Read name from handle and convert to string
+      Util::Name l_Name;
+      l_NamePropertyInfo.get(p_Handle, &l_Name);
+      Util::String l_NameString = l_Name.c_str();
+
+      Util::String l_SavePath =
+          Util::get_project().dataPath + "/assets/" + l_LowerCase +
+          "/" + l_NameString + "." + l_LowerCase + ".yaml";
+
+      return l_SavePath;
+    }
+
+    void TypeEditor::save(Util::Handle p_Handle,
+                          TypeMetadata &p_Metadata)
+    {
+      handle_before_save(p_Handle);
+
+      // Contains the name of the type in lowercase
+      Util::String l_SavePath = get_asset_path(p_Handle, p_Metadata);
+
+      Util::Serial::Node l_Node;
+      p_Metadata.typeInfo.serialize(p_Handle, l_Node);
+
+      Util::Serial::write_yaml_file(l_SavePath.c_str(), l_Node);
+
+      LOW_LOG_INFO << "Saved " << p_Metadata.typeInfo.name
+                   << LOW_LOG_END;
+
+      {
+        Util::RTTI::PropertyInfo l_NamePropertyInfo =
+            p_Metadata.typeInfo.properties[N(name)];
+
+        // Read name from handle and convert to string
+        Util::Name l_Name;
+        l_NamePropertyInfo.get(p_Handle, &l_Name);
+        Util::String l_NameString = l_Name.c_str();
+
+        Util::String l_NotificationSubtitle = p_Metadata.friendlyName;
+        l_NotificationSubtitle += " '";
+        l_NotificationSubtitle += l_NameString;
+        l_NotificationSubtitle += "'";
+
+        push_notification(LOW_GUI_ICON_SAVE, "Saved",
+                          l_NotificationSubtitle, "", 5.0f,
+                          Gui::theme_get_current().save);
+      }
+
+      handle_after_save(p_Handle);
+    }
+
+    void TypeEditor::save(Util::Handle p_Handle)
+    {
+      save(p_Handle, get_type_metadata(p_Handle.get_type()));
+    }
+
+    void TypeEditor::save()
+    {
+      save(m_Handle, m_Metadata);
     }
   } // namespace Editor
 } // namespace Low

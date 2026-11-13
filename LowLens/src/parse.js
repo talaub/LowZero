@@ -1,11 +1,12 @@
 'use strict';
 
-const { extract_function, extract_enum, find_enum_specifier, extract_struct, find_struct_specifier } = require('./extract');
+const { extract_function, extract_enum, find_enum_specifier, extract_struct, extract_struct_variant, find_struct_specifier } = require('./extract');
 const { parse_args } = require('./args');
 
 const g_LowFunctionMacro = 'LOW_FUNCTION';
 const g_LowEnumMacro = 'LOW_ENUM';
 const g_LowStructMacro = 'LOW_STRUCT';
+const g_LowStructVariantMacro = 'LOW_STRUCT_VARIANT';
 
 function find_matching_close(p_Src, p_OpenIdx) {
   const l_Pairs = { '(': ')', '[': ']' };
@@ -38,7 +39,7 @@ function find_matching_close(p_Src, p_OpenIdx) {
 }
 
 function sanitize_macro_arg_nesting(p_Src) {
-  const l_Pattern = /\b(?:LOW_FUNCTION|LOW_ENUM|LOW_STRUCT)\s*\(/g;
+  const l_Pattern = /\b(?:LOW_FUNCTION|LOW_ENUM|LOW_STRUCT_VARIANT|LOW_STRUCT|)\s*\(/g;
   let l_Chars = null;
   let l_Match;
 
@@ -130,6 +131,7 @@ function get_macro_args(p_Node, p_Src) {
       find_macro_call(p_Node, p_Src, g_LowFunctionMacro) ||
       find_macro_call(p_Node, p_Src, g_LowEnumMacro) ||
       find_macro_call(p_Node, p_Src, g_LowStructMacro) ||
+      find_macro_call(p_Node, p_Src, g_LowStructVariantMacro) ||
       p_Node;
   if (l_Node.type === 'expression_statement') l_Node = l_Node.namedChildren[0];
   if (!l_Node || l_Node.type !== 'call_expression') return {};
@@ -141,7 +143,7 @@ function get_macro_args(p_Node, p_Src) {
   return parse_args(l_Raw);
 }
 
-function walk_children(p_Children, p_Src, p_NamespaceStack, p_Functions, p_Enums, p_Structs) {
+function walk_children(p_Children, p_Src, p_NamespaceStack, p_Functions, p_Enums, p_Structs, p_StructVariants) {
   let l_I = 0;
   while (l_I < p_Children.length) {
     const l_Node = p_Children[l_I];
@@ -153,7 +155,7 @@ function walk_children(p_Children, p_Src, p_NamespaceStack, p_Functions, p_Enums
         const l_NextStack = l_NsName
           ? [...p_NamespaceStack, l_NsName]
           : p_NamespaceStack;
-        walk_children(l_BodyNode.namedChildren, p_Src, l_NextStack, p_Functions, p_Enums, p_Structs);
+        walk_children(l_BodyNode.namedChildren, p_Src, l_NextStack, p_Functions, p_Enums, p_Structs, p_StructVariants);
       }
       l_I++;
       continue;
@@ -218,6 +220,26 @@ function walk_children(p_Children, p_Src, p_NamespaceStack, p_Functions, p_Enums
       }
     }
 
+    if (is_macro_call(l_Node, p_Src, g_LowStructVariantMacro)) {
+      const l_MacroArgs = get_macro_args(l_Node, p_Src);
+      const l_Next = p_Children[l_I + 1];
+      if (l_Next && l_Next.type == 'alias_declaration') {
+        const l_Variant = extract_struct_variant(l_Next, p_Src);
+        if (l_Variant) {
+          p_StructVariants.push({
+            ...l_Variant,
+            namespace: p_NamespaceStack.join('::'),
+            macro_args: l_MacroArgs,
+            bind_name: l_MacroArgs.bind_name || l_Variant.name,
+            bind_namespace: l_MacroArgs.bind_namespace || '',
+            scripting: l_MacroArgs.scripting === true,
+          });
+          l_I += 2;
+          continue;
+        }
+      }
+    }
+
     l_I++;
   }
 }
@@ -226,8 +248,9 @@ function parse_file(p_Src, p_Tree) {
   const l_Functions = [];
   const l_Enums = [];
   const l_Structs = [];
-  walk_children(p_Tree.rootNode.namedChildren, p_Src, [], l_Functions, l_Enums, l_Structs);
-  return { functions: l_Functions, enums: l_Enums, structs: l_Structs };
+  const l_StructVariants = [];
+  walk_children(p_Tree.rootNode.namedChildren, p_Src, [], l_Functions, l_Enums, l_Structs, l_StructVariants);
+  return { functions: l_Functions, enums: l_Enums, structs: l_Structs, struct_variants: l_StructVariants };
 }
 
 module.exports = { parse_file, sanitize_macro_arg_nesting };

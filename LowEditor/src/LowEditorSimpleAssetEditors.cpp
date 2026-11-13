@@ -4,6 +4,7 @@
 #include "LowEditor.h"
 #include "LowEditorGui.h"
 #include "LowEditorViewport.h"
+#include "LowEditorChangeList.h"
 
 #include "LowGui.h"
 #include "LowGuiFonts.h"
@@ -20,6 +21,7 @@
 #include "LowRendererTextureState.h"
 #include "LowRendererResourceManager.h"
 #include "LowEditorPropertyEditors.h"
+#include "LowUtilAssert.h"
 #include "LowUtilHashing.h"
 #include "LowUtilLogger.h"
 #include "LowUtilAssetManager.h"
@@ -54,8 +56,8 @@ namespace Low {
           ImGui::GetColorU32(ImVec4(0.11f, 0.12f, 0.13f, 1.0f));
       const ImU32 l_BorderColor =
           ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.06f));
-      const ImU32 l_AccentU32 =
-          Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType));
+      const ImU32 l_AccentU32 = Gui::color_to_imcolor(
+          get_color_for_asset_type(p_AssetType));
       const ImU32 l_TypeColor =
           ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.58f));
 
@@ -162,6 +164,38 @@ namespace Low {
       m_MeshViewer->set_dimensions(l_Avail.x, l_Avail.y);
     }
 
+    struct MaterialSetPropertyOperation : public Operation
+    {
+      MaterialSetPropertyOperation(Renderer::Material p_Material,
+                                   Util::Name p_PropertyName,
+                                   Util::Variant p_OldValue,
+                                   Util::Variant p_NewValue)
+          : m_Material(p_Material), m_PropertyName(p_PropertyName),
+            m_OldValue(p_OldValue), m_NewValue(p_NewValue)
+      {
+        LOW_EXPECT(p_Material.is_alive())<< "Created changelist operation for dead material" << LOW_LOG_END;
+        LOW_EXPECT(p_OldValue.m_Type == p_NewValue.m_Type) << "Material input types don't match for changelist operation" <<LOW_LOG_END;
+      }
+
+      void execute(ChangeList &p_ChangeList,
+                   Transaction &p_Transaction)
+      {
+        m_Material.set_property_variant(m_PropertyName, m_NewValue);
+      }
+
+      Util::UniquePtr<Operation> invert(ChangeList &p_ChangeList,
+                                        Transaction &p_Transaction)
+      {
+        return Util::make_unique<MaterialSetPropertyOperation>(
+            m_Material, m_PropertyName, m_NewValue, m_OldValue);
+      }
+
+      Renderer::Material m_Material;
+      Util::Name m_PropertyName;
+      Util::Variant m_OldValue;
+      Util::Variant m_NewValue;
+    };
+
     MaterialAssetEditor::MaterialAssetEditor(Util::Handle p_Handle)
         : TypeEditor(p_Handle)
     {
@@ -200,6 +234,10 @@ namespace Low {
 
       const u64 l_MaterialHandleId = l_Material.get_id();
 
+      Transaction l_Transaction(
+          "Edit material " +
+          Util::String(l_Material.get_name().c_str()));
+
       for (Util::Name i_InputName : l_InputNames) {
         Renderer::MaterialTypeInputType i_InputType =
             l_MaterialType.get_input_type(i_InputName);
@@ -207,15 +245,21 @@ namespace Low {
         case Renderer::MaterialTypeInputType::FLOAT: {
           show_line(
               i_InputName.c_str(),
-              [l_MaterialHandleId, i_InputName]() -> bool {
+              [l_MaterialHandleId, i_InputName,
+               &l_Transaction]() -> bool {
                 Renderer::Material i_Material = l_MaterialHandleId;
                 float i_Val =
                     i_Material.get_property_float(i_InputName);
+                const float i_Saved = i_Val;
                 if (Gui::DragFloatWithButtons(
                         (Util::String("##") + i_InputName.c_str())
                             .c_str(),
                         &i_Val)) {
                   i_Material.set_property_float(i_InputName, i_Val);
+                  l_Transaction.add_operation(
+                      Util::make_unique<MaterialSetPropertyOperation>(
+                          i_Material, i_InputName, i_Saved, i_Val));
+                  return true;
                 }
                 return false;
               });
@@ -224,15 +268,21 @@ namespace Low {
         case Renderer::MaterialTypeInputType::VECTOR3: {
           show_line(
               i_InputName.c_str(),
-              [l_MaterialHandleId, i_InputName]() -> bool {
+              [l_MaterialHandleId, i_InputName,
+               &l_Transaction]() -> bool {
                 Renderer::Material i_Material = l_MaterialHandleId;
                 Math::Vector3 i_Val =
                     i_Material.get_property_vector3(i_InputName);
+                const Math::Vector3 i_Saved = i_Val;
                 if (Gui::ColorRGBInput(
                         (Util::String("##") + i_InputName.c_str())
                             .c_str(),
                         &i_Val)) {
                   i_Material.set_property_vector3(i_InputName, i_Val);
+                  l_Transaction.add_operation(
+                      Util::make_unique<MaterialSetPropertyOperation>(
+                          i_Material, i_InputName, i_Saved, i_Val));
+                  return true;
                 }
                 return false;
               });
@@ -241,15 +291,20 @@ namespace Low {
         case Renderer::MaterialTypeInputType::VECTOR4: {
           show_line(
               i_InputName.c_str(),
-              [l_MaterialHandleId, i_InputName]() -> bool {
+              [l_MaterialHandleId, i_InputName,
+               &l_Transaction]() -> bool {
                 Renderer::Material i_Material = l_MaterialHandleId;
                 Math::Vector4 i_Val =
                     i_Material.get_property_vector4(i_InputName);
+                const Math::Vector4 i_Saved = i_Val;
                 if (ImGui::ColorPicker4(
                         (Util::String("##") + i_InputName.c_str())
                             .c_str(),
                         (float *)&i_Val)) {
                   i_Material.set_property_vector4(i_InputName, i_Val);
+                  l_Transaction.add_operation(
+                      Util::make_unique<MaterialSetPropertyOperation>(
+                          i_Material, i_InputName, i_Saved, i_Val));
                 }
                 return false;
               });
@@ -259,10 +314,15 @@ namespace Low {
 
           Renderer::Texture i_Val =
               l_Material.get_property_texture(i_InputName);
+          Renderer::Texture i_Saved = i_Val;
           if (PropertyEditors::render_handle_selector(
                   i_InputName.c_str(), Renderer::Texture::type_id(),
                   (u64 *)&i_Val)) {
             l_Material.set_property_texture(i_InputName, i_Val);
+
+            l_Transaction.add_operation(
+                Util::make_unique<MaterialSetPropertyOperation>(
+                    l_Material, i_InputName, i_Saved, i_Val));
           }
           /*)
     show_line(
@@ -287,6 +347,10 @@ namespace Low {
       }
 
       ImGui::Dummy(ImVec2(0, 10));
+
+      if (!l_Transaction.empty()) {
+        get_global_changelist().add_entry(std::move(l_Transaction));
+      }
 
       if (Gui::SaveButton()) {
         Util::AssetManager::save(l_Material);
@@ -408,12 +472,11 @@ namespace Low {
 
       const float l_CardWidth = 140.0f;
       const float l_CardSpacing = 14.0f;
-      const float l_AvailableWidth =
-          ImGui::GetContentRegionAvail().x;
+      const float l_AvailableWidth = ImGui::GetContentRegionAvail().x;
       const int l_Columns = LOW_MATH_MAX(
-          1, (int)Math::Util::floor((l_AvailableWidth +
-                                     l_CardSpacing) /
-                                    (l_CardWidth + l_CardSpacing)));
+          1,
+          (int)Math::Util::floor((l_AvailableWidth + l_CardSpacing) /
+                                 (l_CardWidth + l_CardSpacing)));
       int l_Column = 0;
 
       for (u32 i = 0u; i < Renderer::AnimationClip::living_count();
@@ -431,9 +494,9 @@ namespace Low {
           continue;
         }
 
-        AssetCardResult i_Result = asset_card(
-            i_Clip.get_id(), AssetType::AnimClip, i_Clip,
-            i_Clip.get_name().c_str());
+        AssetCardResult i_Result =
+            asset_card(i_Clip.get_id(), AssetType::AnimClip, i_Clip,
+                       i_Clip.get_name().c_str());
 
         if (i_Result.clicked) {
           set_selected_handle(i_Clip);

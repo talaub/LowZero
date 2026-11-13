@@ -12,7 +12,9 @@ namespace Low {
       enum class Family
       {
         Roboto,
-        FiraCode
+        FiraCode,
+        Unbounded,
+        Grotesk
       };
       enum class Weight
       {
@@ -64,6 +66,18 @@ namespace Low {
         return get({Family::Roboto, w, size_px});
       }
 
+      inline ImFont *Title(float size_px = 23.0f,
+                           Weight w = Weight::Bold)
+      {
+        return get({Family::Unbounded, w, size_px});
+      }
+
+      inline ImFont *Heading(float size_px = 21.0f,
+                             Weight w = Weight::Bold)
+      {
+        return get({Family::Grotesk, w, size_px});
+      }
+
       inline ImFont *Code(float size_px = 16.0f,
                           Weight w = Weight::Regular)
       {
@@ -71,7 +85,8 @@ namespace Low {
       }
 
       // Let callers choose which sizes you bake up-front
-      LOW_GUI_API void set_preset_sizes(const Util::List<float> &sizes);
+      LOW_GUI_API void
+      set_preset_sizes(const Util::List<float> &sizes);
 
       // Call once per frame if you support multi-viewport DPI changes
       LOW_GUI_API void tick_dpi(float new_dpi_scale);
@@ -88,6 +103,16 @@ namespace Low {
         Util::String firacode_medium_ttf;
         Util::String firacode_bold_ttf;
         Util::String firacode_light_ttf;
+
+        Util::String unbounded_regular_ttf;
+        Util::String unbounded_medium_ttf;
+        Util::String unbounded_bold_ttf;
+        Util::String unbounded_light_ttf;
+
+        Util::String grotesk_regular_ttf;
+        Util::String grotesk_medium_ttf;
+        Util::String grotesk_bold_ttf;
+        Util::String grotesk_light_ttf;
 
         Util::String codicons_ttf; // IconFontCppHeaders: Codicons
         Util::String lucide_ttf;   // If you have a Lucide TTF

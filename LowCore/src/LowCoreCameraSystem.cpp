@@ -40,7 +40,7 @@ namespace Low {
             return;
           }
 
-          LOW_PROFILE_CPU("Core", "CameraSystem::TICK");
+          LOW_PROFILE_CPU_N("Camera system");
 
           Component::Camera *l_Cameras =
               Component::Camera::living_instances();
@@ -80,6 +80,6 @@ namespace Low {
         }
 
       } // namespace Camera
-    } // namespace System
-  } // namespace Core
+    }   // namespace System
+  }     // namespace Core
 } // namespace Low

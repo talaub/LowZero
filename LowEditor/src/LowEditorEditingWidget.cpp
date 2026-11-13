@@ -214,6 +214,9 @@ namespace Low {
     private:
       EditorTool m_ActiveTool;
       ViewportUi::ToolbarState m_ToolbarState;
+      bool m_SavedTransformGizmoActive = false;
+
+      Util::Map<Util::Handle, Util::StoredHandle> m_StoredHandles;
 
       void render_selection(Viewport &p_Viewport, float p_Delta);
       void render_picking(Viewport &p_Viewport, float p_Delta);
@@ -277,9 +280,20 @@ namespace Low {
         }
       }
 
+      if (!m_SavedTransformGizmoActive) {
+        m_StoredHandles.clear();
+      }
+
       Util::List<Core::Component::Transform> l_RootSelectedTransforms;
       for (Core::Component::Transform i_Transform :
            l_SelectedTransforms) {
+
+        if (!m_SavedTransformGizmoActive) {
+          Util::StoredHandle i_StoredHandle;
+          Util::DiffUtil::store_handle(i_StoredHandle, i_Transform);
+          m_StoredHandles[i_Transform.get_id()] = i_StoredHandle;
+        }
+
         bool l_HasSelectedParent = false;
         Core::Component::Transform i_Parent =
             i_Transform.get_parent();
@@ -337,89 +351,32 @@ namespace Low {
           }
         }
 
-        Util::List<Util::StoredHandle> l_Before;
-        for (Core::Component::Transform i_Transform :
-             l_RootSelectedTransforms) {
-          Util::StoredHandle i_Before;
-          Util::DiffUtil::store_handle(i_Before, i_Transform);
-          l_Before.push_back(i_Before);
-        }
-
         TransformGizmoResult l_GizmoResult = render_transform_gizmo(
             l_GizmoConfig, l_RootSelectedTransforms);
 
-        if (l_GizmoResult.changed) {
+        if (!l_GizmoResult.active && m_SavedTransformGizmoActive) {
+          // The user stopped using the gizmo
 
-          bool l_IsFirst = false;
-          if (!get_gizmos_dragged()) {
-            l_IsFirst = true;
-          }
+          Transaction l_Transaction("Transform entities");
 
-          Transaction l_Transaction(
-              l_SelectedTransforms.size() == 1
-                  ? "Transform entity"
-                  : "Transform selected entities");
-
-          for (uint32_t i = 0; i < l_RootSelectedTransforms.size();
-               ++i) {
-            Core::Component::Transform i_Transform =
-                l_RootSelectedTransforms[i];
-
-            Util::StoredHandle l_After;
-            Util::DiffUtil::store_handle(l_After, i_Transform);
-
-            Transaction l_TransformTransaction =
-                Transaction::from_diff(i_Transform, l_Before[i],
-                                       l_After);
-
-            for (uint32_t j = 0;
-                 j < l_TransformTransaction.get_operations().size();
-                 ++j) {
-              l_Transaction.add_operation(
-                  l_TransformTransaction.get_operations()[j]);
+          for (Core::Component::Transform i_Transform :
+               l_SelectedTransforms) {
+            auto i_Pos = m_StoredHandles.find(i_Transform.get_id());
+            if (i_Pos != m_StoredHandles.end()) {
+              Util::StoredHandle i_Stored;
+              Util::DiffUtil::store_handle(i_Stored, i_Transform);
+              l_Transaction.add_diff(i_Transform, i_Pos->second,
+                                     i_Stored);
             }
           }
 
           if (!l_Transaction.empty()) {
-            set_gizmos_dragged(true);
-          }
-
-          if (!l_IsFirst && !l_Transaction.empty()) {
-            Transaction l_OldTransaction =
-                get_global_changelist().peek();
-
-            for (uint32_t i = 0;
-                 i < l_Transaction.get_operations().size(); ++i) {
-              CommonOperations::PropertyEditOperation *i_Operation =
-                  (CommonOperations::PropertyEditOperation *)
-                      l_Transaction.get_operations()[i];
-              for (uint32_t j = 0;
-                   j < l_OldTransaction.get_operations().size();
-                   ++j) {
-                CommonOperations::PropertyEditOperation
-                    *i_OldOperation =
-                        (CommonOperations::PropertyEditOperation *)
-                            l_OldTransaction.get_operations()[j];
-
-                if (i_OldOperation->m_Handle ==
-                        i_Operation->m_Handle &&
-                    i_OldOperation->m_PropertyName ==
-                        i_Operation->m_PropertyName) {
-                  i_Operation->m_OldValue =
-                      i_OldOperation->m_OldValue;
-                }
-              }
-            }
-            Transaction l_Old = get_global_changelist().pop();
-            l_Old.cleanup();
-          }
-          get_global_changelist().add_entry(l_Transaction);
-
-        } else {
-          if (!ImGui::IsAnyItemActive()) {
-            set_gizmos_dragged(false);
+            Editor::get_global_changelist().add_entry(
+                std::move(l_Transaction));
           }
         }
+
+        m_SavedTransformGizmoActive = l_GizmoResult.active;
       }
     }
 

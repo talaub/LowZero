@@ -160,6 +160,7 @@ namespace Low {
           ENUM,
           VECTOR4,
           STRUCT,
+          STRUCT_VARIANT,
           VOID
         };
       }
@@ -259,6 +260,7 @@ namespace Low {
       };
 
       template <typename T> struct StructTraits;
+      template <typename T> struct StructVariantTraits;
 
       struct StructFieldInfo
       {
@@ -274,6 +276,7 @@ namespace Low {
         void *scripting_setter = nullptr;
         String scripting_get_type;
         String scripting_set_type;
+        bool hide_editor = false;
       };
 
       struct StructInfo
@@ -288,6 +291,33 @@ namespace Low {
                             void *) = nullptr;
 
         List<StructFieldInfo> fields;
+
+        bool has_field(const Name p_Name) const
+        {
+          for (const StructFieldInfo &i_Field : fields) {
+            if (i_Field.name == p_Name) {
+              return true;
+            }
+          }
+
+          return false;
+        }
+
+        const StructFieldInfo &
+        find_field_by_name_checked(const Name p_Name) const
+        {
+          for (const StructFieldInfo &i_Field : fields) {
+            if (i_Field.name == p_Name) {
+              return i_Field;
+            }
+          }
+
+          LOW_ASSERT_MSG(false) << "Failed to find field '" << p_Name
+                                << "' of struct type '" << identifier
+                                << "'." << LOW_LOG_END;
+
+          return fields[0];
+        }
       };
     } // namespace RTTI
 
@@ -445,5 +475,5 @@ namespace Low {
         }
       };
     } // namespace Serial
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

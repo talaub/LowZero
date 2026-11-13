@@ -108,6 +108,7 @@ types:
 
   MeshRenderer:
     component: true
+    scripting_expose: true
     editor:
       icon: cube
     header_imports:
@@ -121,7 +122,7 @@ types:
         handle: true
         skip_serialization: true
         skip_deserialization: true
-        expose_scripting: true
+        expose_scripting: false
         dirty_flag: dirty
       material:
         editor_editable: true
@@ -129,14 +130,18 @@ types:
         handle: true
         skip_serialization: true
         skip_deserialization: true
-        expose_scripting: true
+        expose_scripting: false
         dirty_flag: dirty
       render_object:
         editor_editable: false
         type: Low::Renderer::RenderObject
         handle: true
+        expose_scripting: false
         skip_deserialization: true
         skip_serialization: true
+      additional_fields:
+        type: Low::Math::Vector4
+        expose_scripting: true
 
   Animator:
     component: true

@@ -12,7 +12,6 @@
 #ifndef LOW_RENDERER_COMPILE_SHADERS
 #define LOW_RENDERER_COMPILE_SHADERS 0
 #endif
-#define LOW_RENDERER_COMPILE_SHADERS 0
 
 namespace Low {
   namespace Renderer {
@@ -375,6 +374,6 @@ namespace Low {
           return true;
         }
       } // namespace PipelineManager
-    } // namespace Vulkan
-  } // namespace Renderer
+    }   // namespace Vulkan
+  }     // namespace Renderer
 } // namespace Low

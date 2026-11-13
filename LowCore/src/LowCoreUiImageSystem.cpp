@@ -25,6 +25,7 @@ namespace Low {
         namespace Image {
           void tick(float p_Delta, Util::EngineState p_State)
           {
+            LOW_PROFILE_CPU_N("UI Image system");
             Component::Image *l_Images =
                 Component::Image::living_instances();
 
@@ -85,7 +86,7 @@ namespace Low {
             }
           }
         } // namespace Image
-      } // namespace System
-    } // namespace UI
-  } // namespace Core
+      }   // namespace System
+    }     // namespace UI
+  }       // namespace Core
 } // namespace Low

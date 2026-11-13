@@ -37,9 +37,12 @@ namespace Low {
 
     LOW_EXPORT void write_context_yaml();
     // Where write_context_yaml puts the file of the calling process
-    LOW_EXPORT String get_run_context_path(const String &p_ProjectRoot);
+    LOW_EXPORT String
+    get_run_context_path(const String &p_ProjectRoot);
 
     LOW_EXPORT SettingsStore &user_settings();
+
+    LOW_EXPORT bool is_debugger_attached();
 
     struct ConfigSettings
     {

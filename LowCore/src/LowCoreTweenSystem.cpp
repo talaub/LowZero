@@ -4,6 +4,7 @@
 #include "LowCoreTweenEase.h"
 
 #include "LowMath.h"
+#include "LowUtilProfiler.h"
 
 namespace Low {
   namespace Core {
@@ -21,8 +22,7 @@ namespace Low {
 
         static float out_quad(const float p_Progress)
         {
-          return 1.0f - ((1.0f - p_Progress) *
-                         (1.0f - p_Progress));
+          return 1.0f - ((1.0f - p_Progress) * (1.0f - p_Progress));
         }
 
         static float in_out_quad(const float p_Progress)
@@ -54,20 +54,18 @@ namespace Low {
         static float out_quart(const float p_Progress)
         {
           const float l_Tail = 1.0f - p_Progress;
-          return 1.0f -
-                 (l_Tail * l_Tail * l_Tail * l_Tail);
+          return 1.0f - (l_Tail * l_Tail * l_Tail * l_Tail);
         }
 
         static float in_out_quart(const float p_Progress)
         {
           if (p_Progress < 0.5f) {
-            return 8.0f * p_Progress * p_Progress *
-                   p_Progress * p_Progress;
+            return 8.0f * p_Progress * p_Progress * p_Progress *
+                   p_Progress;
           }
 
           const float l_Tail = -2.0f * p_Progress + 2.0f;
-          return 1.0f -
-                 ((l_Tail * l_Tail * l_Tail * l_Tail) * 0.5f);
+          return 1.0f - ((l_Tail * l_Tail * l_Tail * l_Tail) * 0.5f);
         }
 
         static float out_back(const float p_Progress)
@@ -179,6 +177,7 @@ namespace Low {
         void tick(const float p_Delta,
                   const Util::EngineState p_State)
         {
+          LOW_PROFILE_CPU_N("Tween system");
           (void)p_State;
 
           Util::List<Core::Tween> l_Tweens =
@@ -203,6 +202,6 @@ namespace Low {
           }
         }
       } // namespace Tween
-    } // namespace System
-  } // namespace Core
+    }   // namespace System
+  }     // namespace Core
 } // namespace Low

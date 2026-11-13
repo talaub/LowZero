@@ -1,6 +1,7 @@
 #include "LowCoreScripting.h"
 #include "LowEditor.h"
 #include "LowEditorVisualScriptNodes.h"
+#include "LowGuiIcons.h"
 
 #include "LowGuiIcons.h"
 
@@ -173,7 +174,7 @@ namespace Low {
                       l_Node->handle_type)
                       .visual_script_info;
               return l_VsInfo.icon_name.is_valid()
-                         ? get_icon_by_name(l_VsInfo.icon_name)
+                         ? Gui::get_icon_by_name(l_VsInfo.icon_name)
                          : ICON_LC_LIST_TREE;
             }
 
@@ -274,9 +275,9 @@ namespace Low {
               i_SpawnEntry.title = i_Struct.visual_script_info.title;
             }
             i_SpawnEntry.subtitle = l_StructFriendlyName;
-            i_SpawnEntry.search_text =
-                Util::String("break ") + l_StructFriendlyName + " " +
-                i_SpawnEntry.title;
+            i_SpawnEntry.search_text = Util::String("break ") +
+                                       l_StructFriendlyName + " " +
+                                       i_SpawnEntry.title;
             i_SpawnEntry.node_type = l_BreakStructNodeType;
 
             const Util::TypeIdentifier l_Identifier =

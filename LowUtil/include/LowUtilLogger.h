@@ -48,6 +48,7 @@
 namespace Low {
   namespace Util {
     struct LOW_EXPORT Handle;
+    struct TypeIdentifier;
     namespace Log {
       namespace LogLevel {
         enum Enum
@@ -87,14 +88,20 @@ namespace Low {
                                      const char *p_Module,
                                      bool p_Terminate = false);
 
+      LOW_EXPORT LogStream begin_dead_log(uint8_t p_LogLevel,
+                                          const char *p_Module,
+                                          bool p_Terminate = false);
+
       struct LOW_EXPORT LogStream
       {
         friend LogStream begin_log(uint8_t, const char *, bool);
+        friend LogStream begin_dead_log(uint8_t, const char *, bool);
 
         LogStream &operator<<(LogLineEnd p_End);
         LogStream &operator<<(String p_Message);
         LogStream &operator<<(const char *p_Message);
         LogStream &operator<<(std::string p_Message);
+        LogStream &operator<<(const TypeIdentifier &p_Message);
 
         LogStream &operator<<(int p_Message);
         LogStream &operator<<(uint32_t p_Message);
@@ -112,8 +119,14 @@ namespace Low {
         LogStream &operator<<(Name p_Name);
         LogStream &operator<<(Handle p_Message);
 
+        const String &get_message() const
+        {
+          return m_Entry.message;
+        }
+
       private:
         LogEntry m_Entry;
+        bool m_Dead = false;
       };
 
       LOW_EXPORT void register_log_callback(LogCallback p_Callback);
@@ -127,8 +140,9 @@ namespace Low {
       LOW_EXPORT void initialize();
 
       // Starts writing log entries to the given files. An empty path
-      // disables that file. With p_Truncate the files are reset first,
-      // otherwise new entries are appended to what is already there
+      // disables that file. With p_Truncate the files are reset
+      // first, otherwise new entries are appended to what is already
+      // there
       LOW_EXPORT void
       enable_file_output(const String &p_LogFilePath,
                          const String &p_ErrLogFilePath,
@@ -137,5 +151,5 @@ namespace Low {
       void cleanup();
 
     } // namespace Log
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

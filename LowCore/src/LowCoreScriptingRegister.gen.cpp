@@ -6,6 +6,7 @@
 #include "LowCoreEntity.h"
 #include "LowCoreGameMode.h"
 #include "LowCoreTransform.h"
+#include "LowCoreMeshRenderer.h"
 #include "LowCoreAnimator.h"
 #include "LowCoreCharacterController.h"
 #include "LowCoreCamera.h"
@@ -1155,6 +1156,156 @@ static void expose_LowCore_Transform(asIScriptEngine *p_Engine)
   // LOW_CODEGEN:BEGIN:CUSTOM:LOWCORE:TRANSFORM:EXPOSE
 
   // LOW_CODEGEN::END::CUSTOM:LOWCORE:TRANSFORM:EXPOSE
+}
+
+// --------------------------
+static void LowCore_MeshRenderer_default_construct(
+    Low::Core::Component::MeshRenderer *p_Memory)
+{
+  new (p_Memory) Low::Core::Component::MeshRenderer;
+}
+static void LowCore_MeshRenderer_id_construct(
+    u64 p_Id, Low::Core::Component::MeshRenderer *p_Memory)
+{
+  new (p_Memory) Low::Core::Component::MeshRenderer(p_Id);
+}
+static void LowCore_MeshRenderer_copy_construct(
+    const Low::Core::Component::MeshRenderer &p_Other,
+    Low::Core::Component::MeshRenderer *p_Memory)
+{
+  new (p_Memory) Low::Core::Component::MeshRenderer(p_Other);
+}
+static Low::Core::Component::MeshRenderer &
+LowCore_MeshRenderer_assign(
+    const Low::Core::Component::MeshRenderer &p_Other,
+    Low::Core::Component::MeshRenderer *p_Self)
+{
+  *p_Self = p_Other;
+  return *p_Self;
+}
+static void LowCore_MeshRenderer_destruct(
+    Low::Core::Component::MeshRenderer *p_Memory)
+{
+  using namespace Low::Core::Component;
+  p_Memory->~MeshRenderer();
+}
+static u32 LowCore_MeshRenderer_living_count()
+{
+  return Low::Core::Component::MeshRenderer::living_count();
+}
+static u16 LowCore_MeshRenderer_type_id()
+{
+  return Low::Core::Component::MeshRenderer::type_id();
+}
+// LOW_CODEGEN:BEGIN:CUSTOM:LOWCORE:MESHRENDERER:HELPERS
+// LOW_CODEGEN::END::CUSTOM:LOWCORE:MESHRENDERER:HELPERS
+
+static void register_LowCore_MeshRenderer(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->RegisterObjectType(
+      "MeshRenderer", sizeof(Low::Core::Component::MeshRenderer),
+      asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose Low::Core::Component::MeshRenderer type.");
+}
+static void expose_LowCore_MeshRenderer(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->RegisterObjectBehaviour(
+      "MeshRenderer", asBEHAVE_CONSTRUCT, "void f()",
+      asFUNCTION(LowCore_MeshRenderer_default_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose default constructor of "
+                     "Low::Core::Component::MeshRenderer.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "MeshRenderer", asBEHAVE_CONSTRUCT, "void f(u64 id)",
+      asFUNCTION(LowCore_MeshRenderer_id_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose id constructor of "
+                     "Low::Core::Component::MeshRenderer.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "MeshRenderer", asBEHAVE_CONSTRUCT,
+      "void f(const MeshRenderer& in)",
+      asFUNCTION(LowCore_MeshRenderer_copy_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose copy constructor of "
+                     "Low::Core::Component::MeshRenderer.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer",
+      "MeshRenderer& opAssign(const MeshRenderer& in)",
+      asFUNCTION(LowCore_MeshRenderer_assign), asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
+                     "Low::Core::Component::MeshRenderer.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "MeshRenderer", asBEHAVE_DESTRUCT, "void f()",
+      asFUNCTION(LowCore_MeshRenderer_destruct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose destructor of "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "bool get_is_alive() const property",
+      asMETHODPR(Low::Core::Component::MeshRenderer, is_alive,
+                 () const, bool),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "void destroy()",
+      asMETHODPR(Low::Core::Component::MeshRenderer, destroy, (),
+                 void),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose destroy for "
+                     "Low::Core::Component::MeshRenderer.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer",
+      "Vector4 get_additional_fields() const property",
+      asMETHOD(Low::Core::Component::MeshRenderer,
+               get_additional_fields),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose property getter for additional_fields "
+             "of Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "void set_additional_fields(Vector4) property",
+      asMETHODPR(Low::Core::Component::MeshRenderer,
+                 set_additional_fields, (Low::Math::Vector4), void),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose property setter for additional_fields "
+             "of Low::Core::Component::MeshRenderer.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "Entity get_entity() const property",
+      asMETHOD(Low::Core::Component::MeshRenderer, get_entity),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property getter for entity of "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "void set_entity(Entity) property",
+      asMETHOD(Low::Core::Component::MeshRenderer, set_entity),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property setter for entity of "
+                     "Low::Core::Component::MeshRenderer.");
+
+  r = p_Engine->SetDefaultNamespace("MeshRenderer");
+  LOW_ASSERT(r >= 0, "Failed to set namespace for "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterGlobalFunction(
+      "u16 get_TYPE_ID() property",
+      asFUNCTION(LowCore_MeshRenderer_type_id), asCALL_CDECL);
+  LOW_ASSERT(r >= 0, "Failed to expose TYPE_ID for "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(r >= 0, "Failed to reset default namespace.");
+  // LOW_CODEGEN:BEGIN:CUSTOM:LOWCORE:MESHRENDERER:EXPOSE
+  // LOW_CODEGEN::END::CUSTOM:LOWCORE:MESHRENDERER:EXPOSE
 }
 
 // --------------------------
@@ -3860,6 +4011,7 @@ namespace Low::Core {
     register_LowCore_Entity(p_Engine);
     register_LowCore_GameMode(p_Engine);
     register_LowCore_Transform(p_Engine);
+    register_LowCore_MeshRenderer(p_Engine);
     register_LowCore_Animator(p_Engine);
     register_LowCore_CharacterController(p_Engine);
     register_LowCore_Camera(p_Engine);
@@ -3885,6 +4037,7 @@ namespace Low::Core {
     expose_LowCore_Entity(p_Engine);
     expose_LowCore_GameMode(p_Engine);
     expose_LowCore_Transform(p_Engine);
+    expose_LowCore_MeshRenderer(p_Engine);
     expose_LowCore_Animator(p_Engine);
     expose_LowCore_CharacterController(p_Engine);
     expose_LowCore_Camera(p_Engine);

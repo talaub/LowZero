@@ -8,6 +8,7 @@ namespace Low {
       void store_handle(StoredHandle &p_StoredHandle, Handle p_Handle)
       {
         p_StoredHandle.typeId = p_Handle.get_type();
+        p_StoredHandle.handle_id = p_Handle.get_id();
 
         RTTI::TypeInfo &l_TypeInfo =
             Handle::get_type_info(p_StoredHandle.typeId);
@@ -39,5 +40,5 @@ namespace Low {
         return !p_Diff.empty();
       }
     } // namespace DiffUtil
-  }   // namespace Util
+  } // namespace Util
 } // namespace Low

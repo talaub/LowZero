@@ -206,6 +206,8 @@ namespace Low {
           p_Config.local ? ImGuizmo::LOCAL : ImGuizmo::WORLD,
           &l_GizmoMatrix[0][0], nullptr, l_Snap);
 
+      l_Result.active = ImGuizmo::IsUsing();
+
       if (!l_Result.changed) {
         return l_Result;
       }
@@ -780,9 +782,9 @@ namespace Low {
           m_StatePulseTween.destroy();
         }
 
-        m_StatePulseTween =
-            Core::Tween::start(TRANSFORM_SPHERE_STATE_PULSE_TWEEN_TIME,
-                               Core::TweenEase::OUTCUBIC);
+        m_StatePulseTween = Core::Tween::start(
+            TRANSFORM_SPHERE_STATE_PULSE_TWEEN_TIME,
+            Core::TweenEase::OUTCUBIC);
       }
     }
 

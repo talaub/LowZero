@@ -35,6 +35,10 @@
 #include <unistd.h>
 #endif
 
+#if defined(_WIN32)
+extern "C" __declspec(dllimport) int __stdcall IsDebuggerPresent();
+#endif
+
 namespace Low {
   namespace Util {
     Project g_Project;
@@ -1133,6 +1137,15 @@ namespace Low {
     void Window::hide()
     {
       SDL_HideWindow(sdlwindow);
+    }
+
+    bool is_debugger_attached()
+    {
+#ifdef _WIN32
+      return IsDebuggerPresent() != 0;
+#else
+      return false;
+#endif
     }
   } // namespace Util
 } // namespace Low

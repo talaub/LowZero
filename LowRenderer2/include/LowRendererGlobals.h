@@ -32,6 +32,7 @@ namespace Low {
     struct DrawCommandUpload
     {
       alignas(16) Low::Math::Matrix4x4 worldTransform;
+      Math::Vector4 additionalFields;
       u32 materialIndex;
       u32 objectId;
     };

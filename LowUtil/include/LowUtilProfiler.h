@@ -6,17 +6,12 @@
 
 #include <stdint.h>
 
-#define LOW_PROFILE_ALLOC(msg)
+#include <tracy/Tracy.hpp>
 
-#define LOW_PROFILE_FREE(msg)
-
-#define LOW_PROFILE_TOKEN_PASTE_INNER(_x, _y) _x##_y
-#define LOW_PROFILE_TOKEN_PASTE(_x, _y)                             \
-  LOW_PROFILE_TOKEN_PASTE_INNER(_x, _y)
-
-#define LOW_PROFILE_CPU(_grp, _name)                                \
-  Low::Util::Profiler::Scope LOW_PROFILE_TOKEN_PASTE(               \
-      l_LowProfileScope, __LINE__)(_grp, _name)
+#define LOW_PROFILE_CPU() ZoneScoped
+#define LOW_PROFILE_CPU_N(name) ZoneScopedN(name)
+#define LOW_PROFILE_FRAME() FrameMark
+#define LOW_PROFILE_PLOT(n, v) TracyPlot(n, v)
 
 namespace Low {
   namespace Util {
@@ -65,5 +60,5 @@ namespace Low {
       LOW_EXPORT List<Frame> get_frames();
       LOW_EXPORT Frame get_latest_frame();
     } // namespace Profiler
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

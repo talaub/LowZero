@@ -45,6 +45,7 @@ namespace Low {
     struct TransformGizmoResult
     {
       bool changed = false;
+      bool active = false;
     };
 
     struct Transform3D
@@ -229,8 +230,8 @@ namespace Low {
       TransformSphere(const Math::Vector3 p_Position,
                       Renderer::RenderView p_RenderView)
           : m_Position(p_Position), m_Visible(false),
-            m_VisibilityMultiplier(0.0f),
-            m_RenderView(p_RenderView), m_Destroyed(false)
+            m_VisibilityMultiplier(0.0f), m_RenderView(p_RenderView),
+            m_Destroyed(false)
       {
         show();
       }

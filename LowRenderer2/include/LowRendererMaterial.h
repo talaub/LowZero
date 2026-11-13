@@ -225,6 +225,8 @@ namespace Low {
       uint32_t get_property_u32(Util::Name p_Name) const;
       Low::Renderer::Texture
       get_property_texture(Util::Name p_Name) const;
+      void set_property_variant(Util::Name p_Name,
+                                Util::Variant &p_Value);
       static bool get_page_for_index(const u32 p_Index,
                                      u32 &p_PageIndex,
                                      u32 &p_SlotIndex);

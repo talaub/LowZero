@@ -17,7 +17,7 @@
 #include "LowUtilFileIO.h"
 
 #ifdef _WIN32
-extern "C" __declspec(dllimport) void *__stdcall GetConsoleWindow();
+#include <io.h>
 #endif
 
 namespace Low {
@@ -144,11 +144,19 @@ namespace Low {
 
       static bool should_print_to_console()
       {
+        if (!g_ConsoleOutputEnabled) {
+          return false;
+        }
 #ifdef _WIN32
-        return g_ConsoleOutputEnabled &&
-               GetConsoleWindow() != nullptr;
+        // A launcher can redirect stdout without attaching a console.
+        const int l_StdoutFd = _fileno(stdout);
+        if (l_StdoutFd < 0) {
+          return false;
+        }
+        const auto l_Handle = _get_osfhandle(l_StdoutFd);
+        return l_Handle != -1 && l_Handle != -2;
 #else
-        return g_ConsoleOutputEnabled;
+        return true;
 #endif
       }
 
@@ -240,11 +248,37 @@ namespace Low {
 #endif
       }
 
+      LogStream begin_dead_log(uint8_t p_LogLevel,
+                               const char *p_Module, bool p_Terminate)
+      {
+        LogStream l_LogStream;
+        l_LogStream.m_Entry = LogEntry();
+
+        l_LogStream.m_Dead = true;
+
+        l_LogStream.m_Entry.terminate = p_Terminate;
+        if (p_LogLevel == LogLevel::ERR) {
+          l_LogStream.m_Entry.level = LogLevel::ERROR;
+        } else {
+          l_LogStream.m_Entry.level = p_LogLevel;
+        }
+        l_LogStream.m_Entry.module = p_Module;
+        time(&l_LogStream.m_Entry.time);
+
+        l_LogStream.m_Entry.threadId = get_current_thread_id();
+        l_LogStream.m_Entry.threadName =
+            get_thread_label(l_LogStream.m_Entry.threadId);
+
+        return l_LogStream;
+      }
+
       LogStream begin_log(uint8_t p_LogLevel, const char *p_Module,
                           bool p_Terminate)
       {
         LogStream l_LogStream;
         l_LogStream.m_Entry = LogEntry();
+
+        l_LogStream.m_Dead = false;
 
         l_LogStream.m_Entry.terminate = p_Terminate;
         if (p_LogLevel == LogLevel::ERR) {
@@ -351,6 +385,9 @@ namespace Low {
 
       LogStream &LogStream::operator<<(LogLineEnd p_LineEnd)
       {
+        if (m_Dead) {
+          return *this;
+        }
         g_PrintMutex.lock();
         if (should_print_to_console()) {
           print_time(m_Entry);
@@ -397,6 +434,12 @@ namespace Low {
       LogStream &LogStream::operator<<(Name p_Name)
       {
         return *this << p_Name.c_str();
+      }
+
+      LogStream &
+      LogStream::operator<<(const TypeIdentifier &p_Message)
+      {
+        return *this << static_cast<String>(p_Message);
       }
 
       LogStream &LogStream::operator<<(Handle p_Message)
@@ -483,5 +526,5 @@ namespace Low {
                      << ", " << p_Vec.z << ")";
       }
     } // namespace Log
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

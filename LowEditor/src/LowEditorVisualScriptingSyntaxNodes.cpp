@@ -798,10 +798,11 @@ namespace Low {
         GlobalFunctionCallNode::get_icon(const Graph &p_Graph) const
         {
           if (function_name.empty() ||
-              !function_info.visual_script_info.icon_name.is_valid()) {
+              !function_info.visual_script_info.icon_name
+                   .is_valid()) {
             return ICON_CI_SYMBOL_METHOD;
           }
-          return get_icon_by_name(
+          return Gui::get_icon_by_name(
               function_info.visual_script_info.icon_name);
         }
 
@@ -986,14 +987,16 @@ namespace Low {
             i_Entry.id = LOW_NAME(i_EntryId.c_str());
             i_Entry.category =
                 i_Function.visual_script_info.category.c_str();
-            i_Entry.title = i_Function.visual_script_info.title.empty()
-                                ? prettify_name(i_Function.name)
-                                : i_Function.visual_script_info.title;
+            i_Entry.title =
+                i_Function.visual_script_info.title.empty()
+                    ? prettify_name(i_Function.name)
+                    : i_Function.visual_script_info.title;
             i_Entry.subtitle =
                 i_Function.visual_script_info.category.c_str();
             i_Entry.node_type = l_GlobalFunctionCallNodeType;
             i_Entry.search_text =
-                Util::String(i_Function.name.c_str()) + " " + i_Entry.title;
+                Util::String(i_Function.name.c_str()) + " " +
+                i_Entry.title;
 
             i_Entry.initialize_node = [i_Function](Graph &,
                                                    Node &p_Node) {

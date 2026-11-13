@@ -859,6 +859,30 @@ namespace Low {
         l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
         // End function: get_property_texture
       }
+      {
+        // Function: set_property_variant
+        Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+        l_FunctionInfo.name = N(set_property_variant);
+        l_FunctionInfo.type = Low::Util::RTTI::PropertyType::VOID;
+        l_FunctionInfo.handleType = 0;
+        {
+          Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+          l_ParameterInfo.name = N(p_Name);
+          l_ParameterInfo.type = Low::Util::RTTI::PropertyType::NAME;
+          l_ParameterInfo.handleType = 0;
+          l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+        }
+        {
+          Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+          l_ParameterInfo.name = N(p_Value);
+          l_ParameterInfo.type =
+              Low::Util::RTTI::PropertyType::UNKNOWN;
+          l_ParameterInfo.handleType = 0;
+          l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+        }
+        l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+        // End function: set_property_variant
+      }
       ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER,
                                                         l_TypeInfo);
       // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
@@ -1841,6 +1865,41 @@ namespace Low {
 
       return get_properties()[p_Name].as_u64();
       // LOW_CODEGEN::END::CUSTOM:FUNCTION_get_property_texture
+    }
+
+    void Material::set_property_variant(Util::Name p_Name,
+                                        Util::Variant &p_Value)
+    {
+      // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_set_property_variant
+      MaterialTypeInputType l_PropertyType =
+          get_material_type().get_input_type(p_Name);
+
+      switch (l_PropertyType) {
+      case MaterialTypeInputType::FLOAT: {
+        set_property_float(p_Name, p_Value.as_float());
+        break;
+      }
+      case MaterialTypeInputType::TEXTURE: {
+        set_property_texture(p_Name, p_Value.as_u64());
+        break;
+      }
+      case MaterialTypeInputType::VECTOR2: {
+        set_property_vector2(p_Name, (Math::Vector2)p_Value);
+        break;
+      }
+      case MaterialTypeInputType::VECTOR3: {
+        set_property_vector3(p_Name, (Math::Vector3)p_Value);
+        break;
+      }
+      case MaterialTypeInputType::VECTOR4: {
+        set_property_vector4(p_Name, (Math::Vector4)p_Value);
+        break;
+      }
+      default:
+        LOW_ASSERT(false, "Unsupported material input type");
+        break;
+      }
+      // LOW_CODEGEN::END::CUSTOM:FUNCTION_set_property_variant
     }
 
     uint32_t Material::create_instance(u32 &p_PageIndex,

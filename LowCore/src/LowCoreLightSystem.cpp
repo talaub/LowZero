@@ -19,7 +19,7 @@ namespace Low {
       namespace Light {
         void tick(float p_Delta, Util::EngineState p_State)
         {
-          LOW_PROFILE_CPU("Core", "LightSystem tick");
+          LOW_PROFILE_CPU_N("Light system");
           if (Component::DirectionalLight::living_count() > 0u) {
             Component::Transform l_Transform =
                 Component::DirectionalLight::living_instances()[0]
@@ -72,6 +72,6 @@ namespace Low {
           }
         }
       } // namespace Light
-    } // namespace System
-  } // namespace Core
+    }   // namespace System
+  }     // namespace Core
 } // namespace Low

@@ -12,6 +12,7 @@ namespace Low {
     {
       Util::Map<Util::Name, Util::Variant> properties;
       uint16_t typeId;
+      u64 handle_id;
     };
 
     namespace DiffUtil {
@@ -20,6 +21,7 @@ namespace Low {
 
       bool LOW_EXPORT diff(StoredHandle &p_H1, StoredHandle &p_H2,
                            Util::List<Util::Name> &p_Diff);
+
     } // namespace DiffUtil
-  }   // namespace Util
+  } // namespace Util
 } // namespace Low

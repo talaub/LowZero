@@ -243,6 +243,77 @@ function extract_enum(p_Node, p_Src) {
   return { name: l_Name, values: l_Values };
 }
 
+function extract_struct_variant(p_Node, p_Src) {
+  if (p_Node.type !== 'alias_declaration') {
+    return null;
+  }
+
+  const l_NameNode = p_Node.childForFieldName('name');
+  const l_TypeNode = p_Node.childForFieldName('type');
+
+  if (!l_NameNode || !l_TypeNode) {
+    return null;
+  }
+
+  const l_Name = node_text(l_NameNode, p_Src);
+
+  // Find the qualified identifier (std::variant<...>).
+  const l_QualifiedNode = l_TypeNode.namedChildren.find(
+    n => n.type === 'qualified_identifier'
+  );
+
+  if (!l_QualifiedNode) {
+    return null;
+  }
+
+  // Extract the template type (variant<...>).
+  const l_TemplateNode =
+    l_QualifiedNode.childForFieldName('name');
+
+  if (!l_TemplateNode || l_TemplateNode.type !== 'template_type') {
+    return null;
+  }
+
+  // Verify that we're actually dealing with std::variant.
+  const l_NamespaceNode =
+    l_QualifiedNode.childForFieldName('scope');
+
+  const l_TemplateNameNode =
+    l_TemplateNode.childForFieldName('name');
+
+  if (!l_NamespaceNode || !l_TemplateNameNode) {
+    return null;
+  }
+
+  const l_Namespace = node_text(l_NamespaceNode, p_Src);
+  const l_TemplateName = node_text(l_TemplateNameNode, p_Src);
+
+  if (l_Namespace !== 'std' || l_TemplateName !== 'variant') {
+    return null;
+  }
+
+  // Extract the template arguments.
+  const l_ArgumentList =
+    l_TemplateNode.childForFieldName('arguments');
+
+  if (!l_ArgumentList) {
+    return null;
+  }
+
+  const l_Types = l_ArgumentList.namedChildren.map(
+    n => node_text(n, p_Src)
+  );
+
+  if (l_Types.length === 0) {
+    return null;
+  }
+
+  return {
+    name: l_Name,
+    types: l_Types
+  };
+}
+
 function extract_struct(p_Node, p_Src) {
   // p_Node is a declaration or struct_specifier
   let l_StructSpec = p_Node;
@@ -272,32 +343,37 @@ function extract_struct(p_Node, p_Src) {
   while (l_I < l_Children.length) {
     const l_Child = l_Children[l_I];
 
-    // Inside a struct body, LOW_FIELD() is parsed as a declaration
-    // containing a function_declarator whose name is LOW_FIELD
-    if (l_Child.type === 'declaration') {
-      const l_FuncDecl = l_Child.namedChildren.find(
-        n => n.type === 'function_declarator'
-      );
-      if (l_FuncDecl) {
-        const l_FnName = l_FuncDecl.namedChildren.find(
-          n => n.type === 'identifier'
-        );
-        const l_MacroName = l_FnName ? node_text(l_FnName, p_Src) : '';
-        if (l_MacroName === 'LOW_FIELD') {
-          const l_Next = l_Children[l_I + 1];
-          if (l_Next && l_Next.type === 'field_declaration') {
-            l_Fields.push(extract_field(l_Next, p_Src));
-            l_I += 2;
-            continue;
-          }
-        }
-        // LOW_BODY and other macros are skipped
+    // Tree-sitter represents LOW_FIELD() as a declaration, but a bare
+    // argument such as LOW_FIELD(hideEditor) as a field_declaration.
+    const l_MacroArgs = extract_low_field_macro_args(l_Child, p_Src);
+    if (l_MacroArgs) {
+      const l_Next = l_Children[l_I + 1];
+      if (l_Next && l_Next.type === 'field_declaration') {
+        l_Fields.push({
+          ...extract_field(l_Next, p_Src),
+          macro_args: l_MacroArgs,
+        });
+        l_I += 2;
+        continue;
       }
     }
     l_I++;
   }
 
   return { name: l_Name, fields: l_Fields };
+}
+
+function extract_low_field_macro_args(p_Node, p_Src) {
+  if (p_Node.type !== 'declaration' &&
+      p_Node.type !== 'field_declaration') return null;
+
+  const l_Text = node_text(p_Node, p_Src);
+  const l_Match = /^LOW_FIELD\s*\(/.exec(l_Text);
+  if (!l_Match) return null;
+
+  const l_CloseIdx = l_Text.lastIndexOf(')');
+  if (l_CloseIdx < l_Match[0].length) return null;
+  return parse_macro_args_text(l_Text.slice(l_Match[0].length, l_CloseIdx));
 }
 
 function extract_field(p_Node, p_Src) {
@@ -323,4 +399,4 @@ function find_struct_specifier(p_Node) {
   return null;
 }
 
-module.exports = { extract_function, extract_enum, find_enum_specifier, extract_struct, find_struct_specifier };
+module.exports = { extract_function, extract_enum, find_enum_specifier, extract_struct, extract_struct_variant, find_struct_specifier };

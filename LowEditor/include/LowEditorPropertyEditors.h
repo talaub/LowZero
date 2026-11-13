@@ -9,7 +9,6 @@
 #include "LowGui.h"
 #include "LowGuiButtons.h"
 
-
 #include "LowUtilHandle.h"
 #include "LowUtilString.h"
 
@@ -23,7 +22,7 @@ namespace Low {
         bool added = false;
       };
 
-      void LOW_EDITOR_API render_editor(
+      bool LOW_EDITOR_API render_editor(
           PropertyMetadata &p_PropertyMetadata, Util::Handle p_Handle,
           const void *p_DataPtr, bool p_RenderLabel = true);
 
@@ -59,25 +58,25 @@ namespace Low {
           Util::RTTI::PropertyInfoBase &p_PropertyInfoBase,
           Util::Handle p_Handle);
 
-      void LOW_EDITOR_API render_editor(Util::Handle p_Handle,
+      bool LOW_EDITOR_API render_editor(Util::Handle p_Handle,
                                         TypeMetadata &p_Metadata,
                                         Util::Name p_PropertyName);
 
-      void LOW_EDITOR_API render_editor(Util::Handle p_Handle,
+      bool LOW_EDITOR_API render_editor(Util::Handle p_Handle,
                                         Util::Name p_PropertyName);
 
       void LOW_EDITOR_API
       render_handle_selector(PropertyMetadata &p_PropertyMetadata,
                              Util::Handle p_Handle);
 
-      void LOW_EDITOR_API render_editor_no_label(
+      bool LOW_EDITOR_API render_editor_no_label(
           Util::Handle p_Handle, TypeMetadata &p_Metadata,
           Util::Name p_PropertyName);
 
-      void LOW_EDITOR_API render_editor_no_label(
+      bool LOW_EDITOR_API render_editor_no_label(
           Util::Handle p_Handle, Util::Name p_PropertyName);
 
-      void LOW_EDITOR_API render_editor(
+      bool LOW_EDITOR_API render_editor(
           Util::String p_Label, Util::Function<void()> p_Function);
 
       bool LOW_EDITOR_API render_string_editor(Util::String &p_Label,
@@ -97,7 +96,7 @@ namespace Low {
                                                u32 &p_Value,
                                                bool p_RenderLabel);
 
-      void
+      bool
       render_editor(Util::String p_Label, Util::Handle p_Handle,
                     Util::RTTI::PropertyInfoBase p_PropertyInfoBase,
                     bool p_RenderLabel = true);

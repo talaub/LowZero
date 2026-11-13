@@ -146,6 +146,9 @@ namespace Low {
           i_Upload.worldTransform =
               i_DrawCommand.get_world_transform();
 
+          i_Upload.additionalFields =
+              i_DrawCommand.get_additional_fields();
+
           i_Upload.objectId = i_DrawCommand.get_object_id();
 
           i_Upload.materialIndex =
@@ -281,6 +284,9 @@ namespace Low {
                 i_Material.get_state() != MaterialState::LOADED) {
               i_HasPendingMaterial = true;
             }
+
+            i_DrawCommand.set_additional_fields(
+                i_RenderObject.get_additional_fields());
           }
 
           size_t l_StagingOffset = 0;
@@ -342,6 +348,9 @@ namespace Low {
             i_Upload.worldTransform =
                 i_DrawCommand.get_world_transform();
             i_Upload.objectId = i_DrawCommand.get_object_id();
+
+            i_Upload.additionalFields =
+                i_DrawCommand.get_additional_fields();
 
             i_Upload.materialIndex =
                 get_default_material().get_gpu().get_index();
@@ -450,11 +459,12 @@ namespace Low {
           MeshGeometry i_MeshGeometry = i_Mesh.get_geometry();
           RenderScene i_RenderScene = i_SRO.get_render_scene_handle();
 
-          // Create MeshInstanceNodes once geometry nodes are available.
-          // Geometry nodes may be empty on first tick if the skeleton
-          // wasn't loaded yet when the mesh callback ran, so we retry
-          // every frame until they appear.
-          if (i_SRO.get_nodes().empty() && i_MeshGeometry.is_alive() &&
+          // Create MeshInstanceNodes once geometry nodes are
+          // available. Geometry nodes may be empty on first tick if
+          // the skeleton wasn't loaded yet when the mesh callback
+          // ran, so we retry every frame until they appear.
+          if (i_SRO.get_nodes().empty() &&
+              i_MeshGeometry.is_alive() &&
               !i_MeshGeometry.get_nodes().empty()) {
             Util::List<MeshNode> &i_MeshNodes =
                 i_MeshGeometry.get_nodes();
@@ -464,7 +474,8 @@ namespace Low {
                   i_MeshNodes[i].bone_index);
               i_SRO.get_nodes().push_back(i_Node);
             }
-            // Re-wire DrawCommands that existed before nodes were ready
+            // Re-wire DrawCommands that existed before nodes were
+            // ready
             for (DrawCommand i_Dc : i_SRO.get_draw_commands()) {
               const i32 i_RewireIdx =
                   i_Dc.get_submesh().get_node_index();
@@ -574,9 +585,9 @@ namespace Low {
               }
 
               if (!i_HasNodeTransform) {
-                i_WorldTransform = i_SRO.get_world_transform() *
-                                   i_DrawCommand.get_submesh()
-                                       .get_transform();
+                i_WorldTransform =
+                    i_SRO.get_world_transform() *
+                    i_DrawCommand.get_submesh().get_transform();
               }
               i_DrawCommand.set_world_transform(i_WorldTransform);
             } else {
@@ -1046,5 +1057,5 @@ namespace Low {
         update_ss2d_drawcommand_buffer(p_Delta);
       }
     } // namespace RenderObjectSystem
-  } // namespace Renderer
+  }   // namespace Renderer
 } // namespace Low

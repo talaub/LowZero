@@ -7,6 +7,7 @@
 
 struct RenderObject {
   mat4 worldMatrix;
+  vec4 additionalFields;
   int materialIndex;
   int objectId;
 };

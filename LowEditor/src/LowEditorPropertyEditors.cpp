@@ -396,7 +396,8 @@ namespace Low {
                             l_Rounding);
         l_DrawList->AddRectFilled(
             l_Pos, ImVec2(l_Pos.x + 3.0f, l_Max.y),
-            Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType)),
+            Gui::color_to_imcolor(
+                get_color_for_asset_type(p_AssetType)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
 
         const ImVec2 l_ThumbMin = l_Pos + ImVec2(10.0f, 5.0f);
@@ -419,7 +420,8 @@ namespace Low {
             get_asset_type_name(p_AssetType));
         ImVec4 l_TypeColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
         l_TypeColor.w = 0.3f;
-        ImGui::PushFont(Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
+        ImGui::PushFont(
+            Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
         l_DrawList->AddText(ImVec2(l_TextX, l_Pos.y + 31.0f),
                             ImColor(l_TypeColor), l_TypeName.c_str());
         ImGui::PopFont();
@@ -463,7 +465,8 @@ namespace Low {
                             l_Rounding);
         l_DrawList->AddRectFilled(
             l_Pos, ImVec2(l_Pos.x + 3.0f, l_Max.y),
-            Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType)),
+            Gui::color_to_imcolor(
+                get_color_for_asset_type(p_AssetType)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
 
         const ImVec2 l_ThumbMin = l_Pos + ImVec2(10.0f, 5.0f);
@@ -486,7 +489,8 @@ namespace Low {
             get_asset_type_name(p_AssetType));
         ImVec4 l_TypeColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
         l_TypeColor.w = 0.3f;
-        ImGui::PushFont(Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
+        ImGui::PushFont(
+            Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
         l_DrawList->AddText(ImVec2(l_TextX, l_Pos.y + 31.0f),
                             ImColor(l_TypeColor), l_TypeName.c_str());
         ImGui::PopFont();
@@ -627,15 +631,16 @@ namespace Low {
         const ImVec2 l_ButtonMin(l_FieldMax.x - l_ButtonWidth,
                                  l_CursorPos.y);
 
-        l_DrawList->AddRectFilled(l_CursorPos, l_FieldMax,
-                                  Gui::color_to_imcolor(l_Theme.input),
-                                  l_Rounding);
+        l_DrawList->AddRectFilled(
+            l_CursorPos, l_FieldMax,
+            Gui::color_to_imcolor(l_Theme.input), l_Rounding);
         l_DrawList->AddRect(l_CursorPos, l_FieldMax,
                             Gui::color_to_imcolor(l_Theme.border),
                             l_Rounding);
         l_DrawList->AddRectFilled(
             l_CursorPos, ImVec2(l_CursorPos.x + 3.0f, l_FieldMax.y),
-            Gui::color_to_imcolor(get_color_for_asset_type(p_AssetType)),
+            Gui::color_to_imcolor(
+                get_color_for_asset_type(p_AssetType)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
         l_DrawList->AddLine(
             ImVec2(l_ButtonMin.x, l_CursorPos.y + 6.0f),
@@ -695,7 +700,8 @@ namespace Low {
                        (l_ButtonWidth - l_IconSize.x) * 0.5f,
                    l_Pos.y + (l_FieldHeight - l_IconSize.y) * 0.5f +
                        1.0f),
-            Gui::color_to_imcolor(l_Theme.subtext), ICON_LC_CIRCLE_DOT);
+            Gui::color_to_imcolor(l_Theme.subtext),
+            ICON_LC_CIRCLE_DOT);
 
         if (ImGui::BeginPopup(l_PopupName.c_str())) {
 #define SEARCH_BUFFER_SIZE 255
@@ -1185,7 +1191,8 @@ namespace Low {
             ImVec2(
                 l_ButtonMin.x + (l_ButtonWidth - l_IconSize.x) * 0.5f,
                 l_FieldMin.y + (l_FieldHeight - l_IconSize.y) * 0.5f),
-            Gui::color_to_imcolor(l_Theme.subtext), ICON_LC_CIRCLE_DOT);
+            Gui::color_to_imcolor(l_Theme.subtext),
+            ICON_LC_CIRCLE_DOT);
 
         if (ImGui::BeginDragDropTarget()) {
           if (const ImGuiPayload *l_Payload =
@@ -1376,7 +1383,8 @@ namespace Low {
               l_Pos,
               ImVec2(l_Pos.x + 3.0f,
                      l_Pos.y + ImGui::GetFrameHeight()),
-              Gui::color_to_imcolor(get_color_for_asset_type(l_AssetType)),
+              Gui::color_to_imcolor(
+                  get_color_for_asset_type(l_AssetType)),
               2.0f, ImDrawFlags_RoundCornersLeft);
           l_TextOffsetX = ASSET_SELECTOR_PREVIEW_SIZE + 9.0f;
         }
@@ -1913,76 +1921,75 @@ namespace Low {
         return l_Changed;
       }
 
-      void render_editor(Util::Handle p_Handle,
+      bool render_editor(Util::Handle p_Handle,
                          Util::Name p_PropertyName)
       {
-        render_editor(p_Handle,
-                      get_type_metadata(p_Handle.get_type()),
-                      p_PropertyName);
+        return render_editor(p_Handle,
+                             get_type_metadata(p_Handle.get_type()),
+                             p_PropertyName);
       }
 
-      void LOW_EDITOR_API render_editor(Util::Handle p_Handle,
+      bool LOW_EDITOR_API render_editor(Util::Handle p_Handle,
                                         TypeMetadata &p_Metadata,
                                         Util::Name p_PropertyName)
       {
         for (int i = 0; i < p_Metadata.properties.size(); ++i) {
           if (p_Metadata.properties[i].name == p_PropertyName) {
-            render_editor(p_Metadata.properties[i].friendlyName,
-                          p_Handle, p_Metadata.properties[i].propInfo,
-                          true);
-            return;
+            return render_editor(
+                p_Metadata.properties[i].friendlyName, p_Handle,
+                p_Metadata.properties[i].propInfo, true);
           }
         }
         for (int i = 0; i < p_Metadata.virtualProperties.size();
              ++i) {
           if (p_Metadata.virtualProperties[i].name ==
               p_PropertyName) {
-            render_editor(
+            return render_editor(
                 p_Metadata.virtualProperties[i].friendlyName,
                 p_Handle,
                 p_Metadata.virtualProperties[i].virtPropInfo, true);
-            return;
           }
         }
       }
 
-      void render_editor_no_label(Util::Handle p_Handle,
+      bool render_editor_no_label(Util::Handle p_Handle,
                                   Util::Name p_PropertyName)
       {
-        render_editor_no_label(p_Handle,
-                               get_type_metadata(p_Handle.get_type()),
-                               p_PropertyName);
+        return render_editor_no_label(
+            p_Handle, get_type_metadata(p_Handle.get_type()),
+            p_PropertyName);
       }
 
-      void render_editor_no_label(Util::Handle p_Handle,
+      bool render_editor_no_label(Util::Handle p_Handle,
                                   TypeMetadata &p_Metadata,
                                   Util::Name p_PropertyName)
       {
         for (int i = 0; i < p_Metadata.properties.size(); ++i) {
           if (p_Metadata.properties[i].name == p_PropertyName) {
-            render_editor(
+            return render_editor(
                 p_Metadata.properties[i], p_Handle,
                 p_Metadata.properties[i].propInfo.get_return(
                     p_Handle),
                 false);
-            return;
           }
         }
       }
 
-      void render_editor(PropertyMetadata &p_PropertyMetadata,
+      bool render_editor(PropertyMetadata &p_PropertyMetadata,
                          Util::Handle p_Handle, const void *p_DataPtr,
                          bool p_RenderLabel)
       {
-        render_editor(p_PropertyMetadata.friendlyName, p_Handle,
-                      p_PropertyMetadata.propInfo, p_RenderLabel);
+        return render_editor(p_PropertyMetadata.friendlyName,
+                             p_Handle, p_PropertyMetadata.propInfo,
+                             p_RenderLabel);
       }
 
-      void render_editor(Util::String p_Label,
+      bool render_editor(Util::String p_Label,
                          Util::Function<void()> p_Function)
       {
 
         p_Function();
+        return false;
       }
 
       bool render_single_editor(const u32 p_SingleType, void *p_Value,
@@ -2099,7 +2106,7 @@ namespace Low {
             p_PropertyInfoBase.handleType, p_Value);
       }
 
-      void
+      bool
       render_editor(Util::String p_Label, Util::Handle p_Handle,
                     Util::RTTI::PropertyInfoBase p_PropertyInfoBase,
                     bool p_RenderLabel)
@@ -2126,7 +2133,7 @@ namespace Low {
         }
 
         ImGui::BeginGroup();
-        render_line(
+        bool l_Result = render_line(
             p_Label, [p_Handle, p_PropertyInfoBase]() -> bool {
               if (p_PropertyInfoBase.containerType ==
                   Util::RTTI::ContainerType::LIST) {
@@ -2185,6 +2192,7 @@ namespace Low {
               l_PopupId.c_str(), p_Handle, p_PropertyInfoBase.name,
               PropertyActionSurface::DetailsPanel);
         }
+        return l_Result;
       }
 
       bool render_line(Util::String p_Label,
@@ -2642,6 +2650,13 @@ namespace Low {
             Util::get_struct_info(p_StructType);
         for (const Util::RTTI::StructFieldInfo &i_Field :
              l_StructInfo.fields) {
+          if (i_Field.hide_editor) {
+            continue;
+          }
+          if (i_Field.type == Util::RTTI::PropertyType::UNKNOWN) {
+            continue;
+          }
+
           const Util::String i_Label =
               Low::Editor::prettify_name(i_Field.name);
           render_line(
@@ -2657,5 +2672,5 @@ namespace Low {
       }
 
     } // namespace PropertyEditors
-  } // namespace Editor
+  }   // namespace Editor
 } // namespace Low

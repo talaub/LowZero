@@ -9,7 +9,6 @@
 #include "LowEditorPropertyEditors.h"
 #include "LowEditor.h"
 
-
 #include "imgui.h"
 
 namespace Low {
@@ -65,7 +64,8 @@ namespace Low {
     {
       for (auto &[i_Category, i_Entries] : m_Store.categories) {
 
-        ImGui::PushFont(Gui::Fonts::UI(21.0f, Gui::Fonts::Weight::Bold));
+        ImGui::PushFont(
+            Gui::Fonts::UI(21.0f, Gui::Fonts::Weight::Bold));
         ImGui::Text(i_Category.c_str());
         ImGui::PopFont();
         for (const Util::Name i_EntryName : i_Entries) {
@@ -92,7 +92,8 @@ namespace Low {
         return;
       }
 
-      ImGui::PushFont(Gui::Fonts::UI(23.0f, Gui::Fonts::Weight::Bold));
+      ImGui::PushFont(
+          Gui::Fonts::UI(23.0f, Gui::Fonts::Weight::Bold));
       ImGui::Text(l_Pos->second.title.c_str());
       ImGui::PopFont();
 

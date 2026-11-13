@@ -23,6 +23,7 @@ const TypeKind = {
   VECTOR3:    'vector3',
   VECTOR4:    'vector4',
   QUATERNION: 'quaternion',
+  STRUCT_VARIANT: 'struct_variant',
 };
 
 // CRC32 matching Low::Util::Name::to_hash (polynomial 0xEDB88320)
@@ -80,7 +81,7 @@ function write_file_if_changed(p_FilePath, p_Content) {
 }
 
 // Write this module's discovered types to a lensdb.yaml
-function write_db(p_FilePath, p_ModuleName, p_Enums, p_Structs) {
+function write_db(p_FilePath, p_ModuleName, p_Enums, p_Structs, p_StructVariants) {
   const l_Types = {};
 
   for (const i_Enum of p_Enums) {
@@ -104,6 +105,18 @@ function write_db(p_FilePath, p_ModuleName, p_Enums, p_Structs) {
       name: i_Struct.name,
       bind_name: i_Struct.bind_name || i_Struct.name,
       bind_namespace: i_Struct.bind_namespace || '',
+    };
+  }
+
+  for (const i_StructVariant of p_StructVariants) {
+    const l_Key = make_key(p_ModuleName, i_StructVariant.name);
+    l_Types[l_Key] = {
+      kind: TypeKind.STRUCT_VARIANT,
+      module: p_ModuleName,
+      namespace: i_StructVariant.namespace,
+      name: i_StructVariant.name,
+      bind_name: i_StructVariant.bind_name || i_StructVariant.name,
+      bind_namespace: i_StructVariant.bind_namespace || '',
     };
   }
 

@@ -329,7 +329,8 @@ namespace Low {
                                     Util::List<float> &p_Geometry)
         {
           // TODO: Replace this with the Jolt-backed physics geometry
-          // collection API once collider/body geometry collection exists.
+          // collection API once collider/body geometry collection
+          // exists.
         }
 
         void process_navmesh(rcContext &p_Ctx)
@@ -672,7 +673,7 @@ namespace Low {
 
         void tick(float p_Delta, Util::EngineState p_State)
         {
-          LOW_PROFILE_CPU("Core", "Navmesh Tick");
+          LOW_PROFILE_CPU("Navmesh system");
           SYSTEM_ON_START(start);
 
           int a = g_NavMesh->getMaxTiles();

@@ -59,6 +59,32 @@ namespace Low {
           }
           break;
         }
+        case Family::Unbounded: {
+          switch (w) {
+          case Weight::Regular:
+            return g_paths.unbounded_regular_ttf.c_str();
+          case Weight::Medium:
+            return g_paths.unbounded_medium_ttf.c_str();
+          case Weight::Bold:
+            return g_paths.unbounded_bold_ttf.c_str();
+          case Weight::Light:
+            return g_paths.unbounded_light_ttf.c_str();
+          }
+          break;
+        }
+        case Family::Grotesk: {
+          switch (w) {
+          case Weight::Regular:
+            return g_paths.grotesk_regular_ttf.c_str();
+          case Weight::Medium:
+            return g_paths.grotesk_medium_ttf.c_str();
+          case Weight::Bold:
+            return g_paths.grotesk_bold_ttf.c_str();
+          case Weight::Light:
+            return g_paths.grotesk_light_ttf.c_str();
+          }
+          break;
+        }
         case Family::FiraCode: {
           switch (w) {
           case Weight::Regular:
@@ -163,7 +189,9 @@ namespace Low {
 
         g_fonts.clear();
 
-        const Family families[] = {Family::Roboto, Family::FiraCode};
+        const Family families[] = {Family::Roboto, Family::FiraCode,
+                                   Family::Unbounded,
+                                   Family::Grotesk};
         const Weight weights[] = {Weight::Regular, Weight::Medium,
                                   Weight::Bold, Weight::Light};
 
@@ -199,17 +227,38 @@ namespace Low {
         const Util::String l_BasePath = p_EngineDataPath + "/fonts/";
 
         Paths l_Paths;
-        l_Paths.roboto_regular_ttf = l_BasePath + "Roboto-Regular.ttf";
+        l_Paths.roboto_regular_ttf =
+            l_BasePath + "Roboto-Regular.ttf";
         l_Paths.roboto_medium_ttf = l_BasePath + "Roboto-Medium.ttf";
         l_Paths.roboto_bold_ttf = l_BasePath + "Roboto-Bold.ttf";
         l_Paths.roboto_light_ttf = l_BasePath + "Roboto-Light.ttf";
         l_Paths.firacode_regular_ttf =
             l_BasePath + "FiraCode-Regular.ttf";
-        l_Paths.firacode_medium_ttf = l_BasePath + "FiraCode-Medium.ttf";
+        l_Paths.firacode_medium_ttf =
+            l_BasePath + "FiraCode-Medium.ttf";
         l_Paths.firacode_bold_ttf = l_BasePath + "FiraCode-Bold.ttf";
-        l_Paths.firacode_light_ttf = l_BasePath + "FiraCode-Light.ttf";
+        l_Paths.firacode_light_ttf =
+            l_BasePath + "FiraCode-Light.ttf";
         l_Paths.codicons_ttf = l_BasePath + "codicon.ttf";
         l_Paths.lucide_ttf = l_BasePath + "lucide.ttf";
+
+        l_Paths.unbounded_regular_ttf =
+            l_BasePath + "Unbounded-Regular.ttf";
+        l_Paths.unbounded_medium_ttf =
+            l_BasePath + "Unbounded-Medium.ttf";
+        l_Paths.unbounded_bold_ttf =
+            l_BasePath + "Unbounded-Bold.ttf";
+        l_Paths.unbounded_light_ttf =
+            l_BasePath + "Unbounded-Light.ttf";
+
+        l_Paths.grotesk_regular_ttf =
+            l_BasePath + "SchibstedGrotesk-Regular.ttf";
+        l_Paths.grotesk_medium_ttf =
+            l_BasePath + "SchibstedGrotesk-Medium.ttf";
+        l_Paths.grotesk_bold_ttf =
+            l_BasePath + "SchibstedGrotesk-Bold.ttf";
+        l_Paths.grotesk_light_ttf =
+            l_BasePath + "SchibstedGrotesk-Black.ttf";
 
         set_paths(l_Paths);
       }

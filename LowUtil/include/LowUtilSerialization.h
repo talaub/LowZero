@@ -10,6 +10,7 @@
 namespace Low {
   namespace Util {
     struct TypeIdentifier;
+    struct Handle;
   }
 }
 
@@ -393,6 +394,8 @@ namespace Low {
       LOW_EXPORT void serialize_enum(Node &p_Node, u16 p_EnumId,
                                      u8 p_EnumValue);
       [[nodiscard]] LOW_EXPORT u8 deserialize_enum(Node &p_Node);
+      LOW_EXPORT void serialize_handle(Node &p_Node, Handle p_Handle);
+      [[nodiscard]] LOW_EXPORT Handle deserialize_handle(Node &p_Node);
 
       LOW_EXPORT void serialize_struct(Node &p_Node,
                                        TypeIdentifier p_Identifier,

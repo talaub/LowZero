@@ -691,5 +691,5 @@ namespace Low {
         }
       }
     } // namespace Serial
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

@@ -24,7 +24,6 @@ void main()
       o_Albedo = vec4(texture(TEX2D(l_TextureId), in_TextureCoordinates).xyz, 1.0);
     }
 
-
     /*
     o_Albedo = vec4(
             texture(TEX2D(0), in_TextureCoordinates).xyz,

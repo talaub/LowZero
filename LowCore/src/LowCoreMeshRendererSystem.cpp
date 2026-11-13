@@ -241,9 +241,8 @@ namespace Low {
 
             for (u32 i = 0u; i < l_BoneCount; ++i) {
               l_GlobalPose[i] = l_Bones[i].global_bind_transform;
-              l_PoseMatrices[i] =
-                  l_Bones[i].global_bind_transform *
-                  l_Bones[i].inverse_bind_matrix;
+              l_PoseMatrices[i] = l_Bones[i].global_bind_transform *
+                                  l_Bones[i].inverse_bind_matrix;
             }
 
             l_SkinningPose.mark_dirty();
@@ -426,6 +425,9 @@ namespace Low {
             return;
           }
 
+          l_RenderObject.set_additional_fields(
+              p_MeshRenderer.get_additional_fields());
+
           Renderer::Material l_Material =
               Renderer::get_default_material_texture();
 
@@ -484,6 +486,6 @@ namespace Low {
           }
         }
       } // namespace MeshRenderer
-    } // namespace System
-  } // namespace Core
+    }   // namespace System
+  }     // namespace Core
 } // namespace Low

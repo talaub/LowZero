@@ -36,6 +36,7 @@ namespace Low {
         Low::Renderer::Material material;
         Low::Util::List<DrawCommand> draw_commands;
         uint32_t object_id;
+        Math::Vector4 additional_fields;
         bool dirty;
         Low::Util::Name name;
 
@@ -176,6 +177,9 @@ namespace Low {
 
       uint32_t get_object_id() const;
       void set_object_id(uint32_t p_Value);
+
+      Math::Vector4 get_additional_fields() const;
+      void set_additional_fields(Math::Vector4 p_Value);
 
       bool is_dirty() const;
       void set_dirty(bool p_Value);

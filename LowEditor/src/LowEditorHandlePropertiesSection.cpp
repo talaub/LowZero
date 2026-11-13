@@ -190,9 +190,9 @@ namespace Low {
 
       if (l_Component) {
         bool l_MenuClicked = false;
-        l_Open = Gui::CollapsibleHeader(t, l_Icon.c_str(),
-                                        Gui::theme_get_current().debug,
-                                        ICON_LC_COG, &l_MenuClicked);
+        l_Open = Gui::CollapsibleHeader(
+            t, l_Icon.c_str(), Gui::theme_get_current().debug,
+            ICON_LC_COG, &l_MenuClicked);
 
         Util::String l_PopupName = title + "ContextPopup";
 
@@ -216,19 +216,15 @@ namespace Low {
 
       } else {
         if (m_Collapsible) {
-          l_Open = Gui::CollapsibleHeader(t, l_Icon.c_str(),
-                                          Gui::theme_get_current().debug,
-                                          m_DefaultOpen);
+          l_Open = Gui::CollapsibleHeader(
+              t, l_Icon.c_str(), Gui::theme_get_current().debug,
+              m_DefaultOpen);
         } else {
           l_Open = true;
         }
       }
       if (l_Open) {
-
-        Util::StoredHandle l_StoredHandle;
-
         if (!l_SkipFooter) {
-          Util::DiffUtil::store_handle(l_StoredHandle, m_Handle);
           ImGui::PushID(m_Handle.get_id());
           if (m_Handle.get_type() == Core::Entity::type_id()) {
             l_SkipFooter = l_SkipFooter || render_entity(p_Delta);
@@ -239,18 +235,6 @@ namespace Low {
             render_footer(m_Handle, m_Metadata.typeInfo);
           }
           ImGui::PopID();
-        }
-
-        if (!l_SkipFooter) {
-          Util::StoredHandle l_AfterChange;
-          Util::DiffUtil::store_handle(l_AfterChange, m_Handle);
-
-          if (!Renderer::Material::is_alive(m_Handle)) {
-            Transaction l_Transaction = Transaction::from_diff(
-                m_Handle, l_StoredHandle, l_AfterChange);
-
-            get_global_changelist().add_entry(l_Transaction);
-          }
         }
       }
     }

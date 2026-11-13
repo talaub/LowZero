@@ -15,7 +15,7 @@ namespace Low {
       namespace Transform {
         void tick(float p_Delta, Util::EngineState p_State)
         {
-          LOW_PROFILE_CPU("Core", "TransformSystem::TICK");
+          LOW_PROFILE_CPU_N("Transform system");
 
           Component::Transform *l_Transforms =
               Component::Transform::living_instances();

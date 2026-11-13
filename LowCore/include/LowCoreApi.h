@@ -6,6 +6,7 @@
 #define LOW_FIELD(...)
 #define LOW_FUNCTION(...)
 #define LOW_PARAM(...)
+#define LOW_STRUCT_VARIANT(...)
 
 /* Define LOW_CORE_API and related macros for both Windows and
    Unix-like compilers. Usage: prefix any symbol that should be

@@ -1,5 +1,6 @@
 #include "LowCoreScripting.h"
 #include "LowEditor.h"
+#include "LowGuiIcons.h"
 #include "LowEditorVisualScriptNodes.h"
 
 #include "LowGuiIcons.h"
@@ -68,7 +69,7 @@ namespace Low {
                       l_Node->handle_type)
                       .visual_script_info;
               return l_VsInfo.icon_name.is_valid()
-                         ? get_icon_by_name(l_VsInfo.icon_name)
+                         ? Gui::get_icon_by_name(l_VsInfo.icon_name)
                          : ICON_LC_LIST;
             }
 

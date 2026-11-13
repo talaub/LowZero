@@ -36,13 +36,15 @@ function process_directory(p_DirPath, p_Extensions = [".h", ".hpp", ".cpp"]) {
         functions: l_Fns,
         enums: l_Enums,
         structs: l_Structs,
+        struct_variants: l_StructVariants
       } = process_file(l_Full);
-      if (l_Fns.length > 0 || l_Enums.length > 0 || l_Structs.length > 0) {
+      if (l_Fns.length > 0 || l_Enums.length > 0 || l_Structs.length > 0 || l_StructVariants.length > 0) {
         l_Results.push({
           file: l_Full,
           functions: l_Fns,
           enums: l_Enums,
           structs: l_Structs,
+          struct_variants: l_StructVariants
         });
       }
     }
@@ -138,6 +140,7 @@ if (require.main === module) {
     const l_AllFunctions = [];
     const l_AllEnums = [];
     const l_AllStructs = [];
+    const l_AllStructVariants = [];
     const l_Headers = [];
 
     // First pass: collect everything so within-module type resolution works
@@ -145,6 +148,7 @@ if (require.main === module) {
       l_AllFunctions.push(...i_Result.functions);
       l_AllEnums.push(...i_Result.enums);
       l_AllStructs.push(...i_Result.structs);
+      l_AllStructVariants.push(...i_Result.struct_variants);
     }
 
     // Register this module's own discovered types into the DB so field
@@ -165,13 +169,21 @@ if (require.main === module) {
         i_Struct.name,
       );
     }
+    for (const i_StructVariant of l_AllStructVariants) {
+      db.register_type(
+        db.TypeKind.STRUCT_VARIANT,
+        l_ModuleName,
+        i_StructVariant.namespace,
+        i_StructVariant.name,
+      );
+    }
 
     // Second pass: generate per-header files
     for (const i_Result of l_FileResults) {
       const l_BaseName = path.basename(i_Result.file);
       l_Headers.push(l_BaseName);
 
-      if (i_Result.enums.length > 0 || i_Result.structs.length > 0) {
+      if (i_Result.enums.length > 0 || i_Result.structs.length > 0 || i_Result.struct_variants.length > 0) {
         const l_GenHeaderName = `${path.basename(l_BaseName, path.extname(l_BaseName))}.gen.h`;
         const l_GenHeaderPath = path.join(l_GenDir, l_GenHeaderName);
         if (
@@ -180,6 +192,7 @@ if (require.main === module) {
             generate_header_file(
               i_Result.enums,
               i_Result.structs,
+              i_Result.struct_variants,
               l_Parsed.api,
             ),
           )
@@ -200,6 +213,7 @@ if (require.main === module) {
           l_AllFunctions,
           l_AllEnums,
           l_AllStructs,
+          l_AllStructVariants,
           l_Headers,
         ),
       )
@@ -211,7 +225,7 @@ if (require.main === module) {
 
     // Write this module's lensdb for downstream consumers
     const l_DbPath = path.join(l_OutputDir, `${l_ModuleName}.lensdb.yaml`);
-    db.write_db(l_DbPath, l_ModuleName, l_AllEnums, l_AllStructs);
+    db.write_db(l_DbPath, l_ModuleName, l_AllEnums, l_AllStructs, l_AllStructVariants);
   } else if (l_Positional.length === 1) {
     const l_Result = process_file(l_Positional[0]);
     console.log(JSON.stringify(l_Result, null, 2));

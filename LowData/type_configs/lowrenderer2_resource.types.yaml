@@ -671,6 +671,14 @@ types:
         parameters:
           - name: name
             type: Util::Name
+      set_property_variant:
+        return_type: void
+        parameters:
+          - name: name
+            type: Util::Name
+          - name: value
+            type: Util::Variant
+            handle:
 
   MaterialResource:
     private_make: true

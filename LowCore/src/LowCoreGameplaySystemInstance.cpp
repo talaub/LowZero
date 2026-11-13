@@ -5,7 +5,6 @@
 #include "LowUtil.h"
 #include "LowUtilAssert.h"
 #include "LowUtilLogger.h"
-#include "LowUtilProfiler.h"
 #include "LowUtilConfig.h"
 #include "LowUtilHashing.h"
 #include "LowUtilSerialization.h"
@@ -13,6 +12,7 @@
 
 // LOW_CODEGEN:BEGIN:CUSTOM:SOURCE_CODE
 #include "LowCoreGameplaySystem.h"
+#include "LowUtilProfiler.h"
 // LOW_CODEGEN::END::CUSTOM:SOURCE_CODE
 
 namespace Low {
@@ -684,6 +684,14 @@ namespace Low {
     void GameplaySystemInstance::tick(float p_Delta)
     {
       // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_tick
+      Util::StringBuilder l_Builder("Tick ");
+      l_Builder.append(get_name());
+
+      const auto &l_Name = l_Builder.get();
+
+      LOW_PROFILE_CPU();
+      ZoneName(l_Name.c_str(), l_Name.size());
+
       GameplaySystem l_System = get_gameplay_system();
       if (l_System.is_script()) {
         Scripting::ClassInstance l_ClassInstance =

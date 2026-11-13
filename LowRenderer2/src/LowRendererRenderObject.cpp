@@ -478,6 +478,41 @@ namespace Low {
         // End property: object_id
       }
       {
+        // Property: additional_fields
+        Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+        l_PropertyInfo.name = N(additional_fields);
+        l_PropertyInfo.editorProperty = false;
+        l_PropertyInfo.dataOffset =
+            offsetof(RenderObject::Data, additional_fields);
+        l_PropertyInfo.size =
+            sizeof(RenderObject::Data::additional_fields);
+        l_PropertyInfo.containerType =
+            Low::Util::RTTI::ContainerType::NONE;
+        l_PropertyInfo.type = Low::Util::RTTI::PropertyType::UNKNOWN;
+        l_PropertyInfo.handleType = 0;
+        l_PropertyInfo.get_return =
+            [](Low::Util::Handle p_Handle) -> void const * {
+          RenderObject l_Handle = p_Handle.get_id();
+          l_Handle.get_additional_fields();
+          return (void *)&ACCESSOR_TYPE_SOA(p_Handle, RenderObject,
+                                            additional_fields,
+                                            Math::Vector4);
+        };
+        l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                const void *p_Data) -> void {
+          RenderObject l_Handle = p_Handle.get_id();
+          l_Handle.set_additional_fields(*(Math::Vector4 *)p_Data);
+        };
+        l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                void *p_Data) {
+          RenderObject l_Handle = p_Handle.get_id();
+          *((Math::Vector4 *)p_Data) =
+              l_Handle.get_additional_fields();
+        };
+        l_TypeInfo.properties[l_PropertyInfo.name] = l_PropertyInfo;
+        // End property: additional_fields
+      }
+      {
         // Property: dirty
         Low::Util::RTTI::PropertyInfo l_PropertyInfo;
         l_PropertyInfo.name = N(dirty);
@@ -692,6 +727,7 @@ namespace Low {
         l_Handle.set_material(get_material());
       }
       l_Handle.set_object_id(get_object_id());
+      l_Handle.set_additional_fields(get_additional_fields());
       l_Handle.set_dirty(is_dirty());
 
       // LOW_CODEGEN:BEGIN:CUSTOM:DUPLICATE
@@ -1067,6 +1103,37 @@ namespace Low {
         // LOW_CODEGEN::END::CUSTOM:SETTER_object_id
 
         broadcast_observable(N(object_id));
+      }
+    }
+
+    Math::Vector4 RenderObject::get_additional_fields() const
+    {
+      _LOW_ASSERT(is_alive());
+
+      // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_additional_fields
+      // LOW_CODEGEN::END::CUSTOM:GETTER_additional_fields
+
+      return TYPE_SOA(RenderObject, additional_fields, Math::Vector4);
+    }
+    void RenderObject::set_additional_fields(Math::Vector4 p_Value)
+    {
+      _LOW_ASSERT(is_alive());
+
+      // LOW_CODEGEN:BEGIN:CUSTOM:PRESETTER_additional_fields
+      // LOW_CODEGEN::END::CUSTOM:PRESETTER_additional_fields
+
+      if (get_additional_fields() != p_Value) {
+        // Set dirty flags
+        mark_dirty();
+
+        // Set new value
+        TYPE_SOA(RenderObject, additional_fields, Math::Vector4) =
+            p_Value;
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:SETTER_additional_fields
+        // LOW_CODEGEN::END::CUSTOM:SETTER_additional_fields
+
+        broadcast_observable(N(additional_fields));
       }
     }
 

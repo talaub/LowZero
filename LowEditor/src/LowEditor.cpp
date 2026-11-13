@@ -60,6 +60,7 @@
 #include "LowEditorGameModeTypeEditor.h"
 
 #include "imgui.h"
+#include "imgui_internal.h"
 
 #include <corecrt_io.h>
 #include <filesystem>
@@ -1021,7 +1022,7 @@ namespace Low {
       if (p_Node["icon"]) {
         p_Metadata.hasIcon = true;
         p_Metadata.iconName = p_Node["icon"].as<Util::Name>();
-        p_Metadata.icon = get_icon_by_name(p_Metadata.iconName);
+        p_Metadata.icon = Gui::get_icon_by_name(p_Metadata.iconName);
       }
       p_Metadata.managerWidgetPath = "";
       if (p_Node["manager_widget_path"]) {
@@ -1068,6 +1069,30 @@ namespace Low {
 
       const char *l_PropertiesName = "properties";
       const char *l_VirtualPropertiesName = "virtual_properties";
+
+      p_Metadata.hasUniqueId = false;
+      if (p_Node["unique_id"]) {
+        p_Metadata.hasUniqueId = p_Node["unique_id"].as<bool>();
+      }
+
+      if (p_Node["unique_id"]) {
+        PropertyMetadata l_Metadata;
+        l_Metadata.name = N(unique_id);
+        l_Metadata.friendlyName = prettify_name(l_Metadata.name);
+        l_Metadata.editor = false;
+        l_Metadata.scriptingExpose = true;
+        l_Metadata.hideFlode = false;
+        l_Metadata.hideGetterFlode = false;
+        l_Metadata.hideSetterFlode = false;
+        l_Metadata.enumType = false;
+        l_Metadata.getterName = "get_unique_id";
+        l_Metadata.setterName = "set_unqiue_id";
+        l_Metadata.propInfo =
+            p_Metadata.typeInfo.properties[l_Metadata.name];
+        l_Metadata.propInfoBase = l_Metadata.propInfo;
+
+        p_Metadata.properties.push_back(l_Metadata);
+      }
 
       if (p_Node[l_PropertiesName]) {
         if (!p_Node["component"]) {
@@ -1563,11 +1588,14 @@ namespace Low {
             Gui::color_from_hex("#7c40c1");
         g_AssetTypeColor[AssetType::Texture] =
             Gui::color_from_hex("#bf5641");
-        g_AssetTypeColor[AssetType::Font] = Gui::color_from_hex("#b744ac");
-        g_AssetTypeColor[AssetType::Mesh] = Gui::color_from_hex("#baa343");
+        g_AssetTypeColor[AssetType::Font] =
+            Gui::color_from_hex("#b744ac");
+        g_AssetTypeColor[AssetType::Mesh] =
+            Gui::color_from_hex("#baa343");
         g_AssetTypeColor[AssetType::Flode] =
             Gui::color_from_hex("#c47a32");
-        g_AssetTypeColor[AssetType::File] = Gui::color_from_hex("#b2b2b2");
+        g_AssetTypeColor[AssetType::File] =
+            Gui::color_from_hex("#b2b2b2");
         g_AssetTypeColor[AssetType::UiWidget] =
             Gui::color_from_hex("#4bb3bb");
         g_AssetTypeColor[AssetType::Skeleton] =
@@ -1700,19 +1728,18 @@ namespace Low {
         }
       }
       {
-        /*
-        TypeEditor::register_action(
-            Renderer::Skeleton::type_id(),
-            TypeAction{
-                N(skeleton_rename), "Rename",
-                LOW_EDITOR_ICON_FILE_LOCKED,
-                TypeActionFlags::ContextMenu, 100, nullptr, nullptr,
-                [](const TypeActionContext &p_Context) {
-                  Renderer::Skeleton l_Skeleton = p_Context.handle;
-                }});
-                */
-      }
-      {
+          /*
+          TypeEditor::register_action(
+              Renderer::Skeleton::type_id(),
+              TypeAction{
+                  N(skeleton_rename), "Rename",
+                  LOW_EDITOR_ICON_FILE_LOCKED,
+                  TypeActionFlags::ContextMenu, 100, nullptr, nullptr,
+                  [](const TypeActionContext &p_Context) {
+                    Renderer::Skeleton l_Skeleton = p_Context.handle;
+                  }});
+                  */
+      } {
         TypeEditor::register_property_action(
             Core::UI::Component::Text::type_id(), N(text),
             PropertyAction{
@@ -1775,6 +1802,10 @@ namespace Low {
     void tick(float p_Delta, Util::EngineState p_State)
     {
       LOW_PROFILE_CPU("Editor", "TICK");
+
+      // Must run before any widgets so pending edit gestures get
+      // flushed once their widget is no longer active
+      get_global_changelist().begin_frame(ImGui::GetActiveID());
 
       render_main_window(p_Delta, p_State);
 
@@ -1922,7 +1953,9 @@ namespace Low {
       for (Util::Handle i_Handle : p_Handles) {
         Util::Handle i_NewHandle = duplicate_handle(i_Handle);
         l_Transaction.add_operation(
-            new CommonOperations::HandleCreateOperation(i_NewHandle));
+            Util::make_unique<
+                CommonOperations::HandleCreateOperation>(
+                i_NewHandle));
         l_NewHandles.push_back(i_NewHandle);
       }
 
@@ -1930,7 +1963,7 @@ namespace Low {
         set_selected_handle(l_NewHandles[0]);
       }
 
-      get_global_changelist().add_entry(l_Transaction);
+      get_global_changelist().add_entry(std::move(l_Transaction));
     }
 
     bool is_editor_job_in_progress()
@@ -2036,7 +2069,8 @@ namespace Low {
         Transaction l_Transaction("Create objects");
 
         l_Transaction.add_operation(
-            new CommonOperations::HandleCreateOperation(p_Handle));
+            Util::make_unique<
+                CommonOperations::HandleCreateOperation>(p_Handle));
 
         return l_Transaction;
       }
@@ -2046,7 +2080,8 @@ namespace Low {
         Transaction l_Transaction("Delete objects");
 
         l_Transaction.add_operation(
-            new CommonOperations::HandleDestroyOperation(p_Handle));
+            Util::make_unique<
+                CommonOperations::HandleDestroyOperation>(p_Handle));
 
         return l_Transaction;
       }

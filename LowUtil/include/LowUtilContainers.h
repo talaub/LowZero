@@ -65,6 +65,12 @@ namespace Low {
     template <typename T> using UniquePtr = std::unique_ptr<T>;
 
     template <typename T, typename... TArgs>
+    UniquePtr<T> make_unique(TArgs &&...p_Args)
+    {
+      return std::make_unique<T>(std::forward<TArgs>(p_Args)...);
+    }
+
+    template <typename T, typename... TArgs>
     SharedPtr<T> make_shared(TArgs &&...p_Args)
     {
       return std::make_shared<T>(std::forward<TArgs>(p_Args)...);

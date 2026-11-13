@@ -164,13 +164,15 @@ namespace Low {
                                       TypeEventHandler *p_Handler);
 
     protected:
-      void show_editor(Util::Name p_PropertyName);
+      bool show_editor(Util::Name p_PropertyName);
 
-      void show_line(const Util::String p_Label,
+      bool show_line(const Util::String p_Label,
                      const Util::String p_Content);
-      void show_line(const Util::String p_Label,
+      bool show_line(const Util::String p_Label,
                      Util::Function<bool()> p_Function);
       void default_render(const float p_Delta);
+
+      void save();
 
     public:
       static void cleanup_registered_types();
@@ -180,6 +182,10 @@ namespace Low {
       static TypeEditor *create(Util::Handle p_Handle);
       static std::unique_ptr<TypeEditor>
       create_unique(Util::Handle p_Handle);
+
+      static void save(Util::Handle p_Handle);
+      static void save(Util::Handle p_Handle,
+                       TypeMetadata &p_Metadata);
 
       TYPE_MANAGER_HANDLER(after_add)
       TYPE_MANAGER_HANDLER(before_delete)
@@ -213,20 +219,18 @@ namespace Low {
       collect_actions(Util::Handle p_Handle,
                       const TypeActionSurface p_Surface,
                       Util::List<TypeAction *> &p_Actions);
-      static void
-      collect_property_actions(Util::Handle p_Handle,
-                               const Util::Name p_PropertyName,
-                               const PropertyActionSurface p_Surface,
-                               Util::List<PropertyAction *> &p_Actions);
+      static void collect_property_actions(
+          Util::Handle p_Handle, const Util::Name p_PropertyName,
+          const PropertyActionSurface p_Surface,
+          Util::List<PropertyAction *> &p_Actions);
       static bool
       render_context_menu(const char *p_PopupId,
                           Util::Handle p_Handle,
                           const TypeActionSurface p_Surface);
-      static bool
-      render_property_context_menu(const char *p_PopupId,
-                                   Util::Handle p_Handle,
-                                   const Util::Name p_PropertyName,
-                                   const PropertyActionSurface p_Surface);
+      static bool render_property_context_menu(
+          const char *p_PopupId, Util::Handle p_Handle,
+          const Util::Name p_PropertyName,
+          const PropertyActionSurface p_Surface);
 
     protected:
       Util::Handle m_Handle;

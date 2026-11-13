@@ -462,6 +462,41 @@ namespace Low {
         // End property: skinning_command
       }
       {
+        // Property: additional_fields
+        Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+        l_PropertyInfo.name = N(additional_fields);
+        l_PropertyInfo.editorProperty = false;
+        l_PropertyInfo.dataOffset =
+            offsetof(DrawCommand::Data, additional_fields);
+        l_PropertyInfo.size =
+            sizeof(DrawCommand::Data::additional_fields);
+        l_PropertyInfo.containerType =
+            Low::Util::RTTI::ContainerType::NONE;
+        l_PropertyInfo.type = Low::Util::RTTI::PropertyType::UNKNOWN;
+        l_PropertyInfo.handleType = 0;
+        l_PropertyInfo.get_return =
+            [](Low::Util::Handle p_Handle) -> void const * {
+          DrawCommand l_Handle = p_Handle.get_id();
+          l_Handle.get_additional_fields();
+          return (void *)&ACCESSOR_TYPE_SOA(p_Handle, DrawCommand,
+                                            additional_fields,
+                                            Math::Vector4);
+        };
+        l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                const void *p_Data) -> void {
+          DrawCommand l_Handle = p_Handle.get_id();
+          l_Handle.set_additional_fields(*(Math::Vector4 *)p_Data);
+        };
+        l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                void *p_Data) {
+          DrawCommand l_Handle = p_Handle.get_id();
+          *((Math::Vector4 *)p_Data) =
+              l_Handle.get_additional_fields();
+        };
+        l_TypeInfo.properties[l_PropertyInfo.name] = l_PropertyInfo;
+        // End property: additional_fields
+      }
+      {
         // Property: name
         Low::Util::RTTI::PropertyInfo l_PropertyInfo;
         l_PropertyInfo.name = N(name);
@@ -792,6 +827,7 @@ namespace Low {
       if (get_skinning_command().is_alive()) {
         l_Handle.set_skinning_command(get_skinning_command());
       }
+      l_Handle.set_additional_fields(get_additional_fields());
 
       // LOW_CODEGEN:BEGIN:CUSTOM:DUPLICATE
 
@@ -1160,6 +1196,37 @@ namespace Low {
       // LOW_CODEGEN::END::CUSTOM:SETTER_skinning_command
 
       broadcast_observable(N(skinning_command));
+    }
+
+    Math::Vector4 DrawCommand::get_additional_fields() const
+    {
+      _LOW_ASSERT(is_alive());
+
+      // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_additional_fields
+      // LOW_CODEGEN::END::CUSTOM:GETTER_additional_fields
+
+      return TYPE_SOA(DrawCommand, additional_fields, Math::Vector4);
+    }
+    void DrawCommand::set_additional_fields(Math::Vector4 p_Value)
+    {
+      _LOW_ASSERT(is_alive());
+
+      // LOW_CODEGEN:BEGIN:CUSTOM:PRESETTER_additional_fields
+      if (p_Value != get_additional_fields()) {
+        if (!has_any_dirty_render_object()) {
+          ms_Dirty.insert(get_id());
+        }
+      }
+      // LOW_CODEGEN::END::CUSTOM:PRESETTER_additional_fields
+
+      // Set new value
+      TYPE_SOA(DrawCommand, additional_fields, Math::Vector4) =
+          p_Value;
+
+      // LOW_CODEGEN:BEGIN:CUSTOM:SETTER_additional_fields
+      // LOW_CODEGEN::END::CUSTOM:SETTER_additional_fields
+
+      broadcast_observable(N(additional_fields));
     }
 
     Low::Util::Name DrawCommand::get_name() const

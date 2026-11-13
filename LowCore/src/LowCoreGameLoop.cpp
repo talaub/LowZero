@@ -95,6 +95,8 @@ namespace Low {
 
       static void execute_ticks(float p_Delta)
       {
+        LOW_PROFILE_CPU_N("Execute ticks");
+
         static bool l_FirstRun = true;
         static bool l_FirstRunInPlayMode = true;
 
@@ -175,6 +177,8 @@ namespace Low {
 
       static void execute_late_ticks(float p_Delta)
       {
+        LOW_PROFILE_CPU_N("Execute late ticks");
+
         static bool l_FirstRun = true;
         if (!l_FirstRun) {
           System::Physics::late_tick(p_Delta, get_engine_state());
@@ -211,6 +215,8 @@ namespace Low {
 
         while (g_Running) {
           {
+            LOW_PROFILE_CPU_N("Frame");
+
             if (0) {
               // FIX: Remove test code
               Low::Renderer::Font l_Font =
@@ -241,7 +247,6 @@ namespace Low {
             } else if (l_Frames % 100 == 0) {
               // TaskScheduler::tick();
             }
-            LOW_PROFILE_CPU("Core", "Tick");
 
             l_SecondAccumulator += l_Accumulator;
 
@@ -321,5 +326,5 @@ namespace Low {
         return g_DeltaTime;
       }
     } // namespace GameLoop
-  } // namespace Core
+  }   // namespace Core
 } // namespace Low

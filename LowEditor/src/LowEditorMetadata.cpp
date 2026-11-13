@@ -34,5 +34,21 @@ namespace Low {
                  "Could not find property metadata of name on type");
       return properties[0];
     }
+
+    u64 TypeMetadata::get_unique_id(Util::Handle p_Handle)
+    {
+      LOW_ASSERT_MSG(hasUniqueId)
+          << "Cannot get unique id if the requested type does not "
+             "have a unique id"
+          << LOW_LOG_END;
+
+      PropertyMetadata l_Metadata =
+          find_property_by_name(N(unique_id));
+
+      u64 l_UniqueId = 0;
+      l_Metadata.propInfo.get(p_Handle, &l_UniqueId);
+
+      return l_UniqueId;
+    }
   } // namespace Editor
 } // namespace Low

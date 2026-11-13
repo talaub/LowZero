@@ -20,6 +20,7 @@ const g_TypeKindToPropertyType = {
   [db.TypeKind.QUATERNION]: "QUATERNION",
   [db.TypeKind.ENUM]: "ENUM",
   [db.TypeKind.STRUCT]: "STRUCT",
+  [db.TypeKind.STRUCT_VARIANT]: "STRUCT_VARIANT",
   [db.TypeKind.UNKNOWN]: "UNKNOWN",
 };
 
@@ -78,6 +79,12 @@ function is_list_type(p_Type) {
 function get_list_element_type(p_Type) {
   const l_Clean = clean_type(p_Type);
   const l_Match = l_Clean.match(/^(?:(?:Low::)?Util::)?List\s*<([\s\S]+)>$/);
+  return l_Match ? l_Match[1].trim() : "";
+}
+
+function get_enum_mask_element_type(p_Type) {
+  const l_Clean = clean_type(p_Type);
+  const l_Match = l_Clean.match(/^(?:(?:Low::)?Util::)?EnumMask\s*<([\s\S]+)>$/);
   return l_Match ? l_Match[1].trim() : "";
 }
 
@@ -805,21 +812,117 @@ function generate_struct_header_declarations(p_Struct, p_ApiMacro) {
   t += `  static Low::Util::Serial::Node encode(const ${l_FullType} &p_Value)\n`;
   t += `  {\n`;
   t += `    Low::Util::Serial::Node n;\n`;
-  t += `    Low::Util::Serial::serialize_struct(\n`;
-  t += `        n, ${l_FullType}Struct::IDENTIFIER, (void *)&p_Value);\n`;
+  t += `    ${l_FullType}Struct::serialize(n, (void *)&p_Value);\n`;
   t += `    return n;\n`;
   t += `  }\n`;
   t += `  static bool decode(const Low::Util::Serial::Node &p_Node,\n`;
   t += `                     ${l_FullType} &p_Out)\n`;
   t += `  {\n`;
-  t += `    if (!p_Node["struct_type"] || !p_Node["fields"]) return false;\n`;
-  t += `    Low::Util::Serial::deserialize_struct(\n`;
-  t += `        const_cast<Low::Util::Serial::Node &>(p_Node),\n`;
-  t += `        (void *)&p_Out);\n`;
+  t += `    const auto *l_Type = p_Node.find("struct_type");\n`;
+  t += `    const auto *l_Fields = p_Node.find("fields");\n`;
+  t += `    if (!l_Type || !l_Fields || !l_Fields->is_dict()) return false;\n`;
+  t += `    if (static_cast<u64>(l_Type->as<Low::Util::TypeIdentifier>()) !=\n`;
+  t += `        static_cast<u64>(${l_FullType}Struct::IDENTIFIER)) return false;\n`;
+  t += `    ${l_FullType}Struct::deserialize(p_Node, (void *)&p_Out);\n`;
   t += `    return true;\n`;
   t += `  }\n`;
   t += `};\n`;
 
+  return t;
+}
+
+function generate_struct_field_serialization(p_Field) {
+  const l_IsList = is_list_type(p_Field.type);
+  const l_MaskElementType = get_enum_mask_element_type(p_Field.type);
+  const l_ElementType = l_IsList ? get_list_element_type(p_Field.type)
+    : l_MaskElementType || p_Field.type;
+  const l_Resolved = db.resolve_type(l_ElementType);
+  const l_Value = `l_Instance.${p_Field.name}`;
+  let t = '';
+
+  if (l_Resolved.kind === db.TypeKind.UNKNOWN) return t;
+
+  t += `    {\n`;
+  t += `      auto &l_FieldNode = l_Fields["${p_Field.name}"];\n`;
+  if (l_MaskElementType && l_Resolved.kind === db.TypeKind.ENUM) {
+    const l_Entry = l_Resolved.entry;
+    t += `      l_FieldNode.ensure_seq();\n`;
+    t += `      const auto &l_EnumInfo = Low::Util::get_enum_info(Low::Util::TypeIdentifier(N(${l_Entry.module}), N(${l_Entry.name})));\n`;
+    t += `      for (const auto &i_Entry : l_EnumInfo.entries) {\n`;
+    t += `        if (${l_Value}.has_raw(i_Entry.value)) l_FieldNode.push_back(i_Entry.name);\n`;
+    t += `      }\n`;
+  } else if (l_IsList) {
+    t += `      l_FieldNode.ensure_seq();\n`;
+    t += `      for (const ${l_ElementType} &i_Value : ${l_Value}) {\n`;
+    if (l_Resolved.kind === db.TypeKind.ENUM) {
+      const l_Entry = l_Resolved.entry;
+      t += `        Low::Util::Serial::Node l_EntryNode;\n`;
+      t += `        Low::Util::Serial::serialize_enum(l_EntryNode, Low::Util::get_enum_id(Low::Util::TypeIdentifier(N(${l_Entry.module}), N(${l_Entry.name}))), static_cast<u8>(i_Value));\n`;
+      t += `        l_FieldNode.push_back(std::move(l_EntryNode));\n`;
+    } else if (l_Resolved.kind === db.TypeKind.HANDLE) {
+      t += `        Low::Util::Serial::Node l_EntryNode;\n`;
+      t += `        Low::Util::Serial::serialize_handle(l_EntryNode, i_Value);\n`;
+      t += `        l_FieldNode.push_back(std::move(l_EntryNode));\n`;
+    } else {
+      t += `        l_FieldNode.push_back(i_Value);\n`;
+    }
+    t += `      }\n`;
+  } else if (l_Resolved.kind === db.TypeKind.ENUM) {
+    const l_Entry = l_Resolved.entry;
+    t += `      Low::Util::Serial::serialize_enum(l_FieldNode, Low::Util::get_enum_id(Low::Util::TypeIdentifier(N(${l_Entry.module}), N(${l_Entry.name}))), static_cast<u8>(${l_Value}));\n`;
+  } else if (l_Resolved.kind === db.TypeKind.HANDLE) {
+    t += `      Low::Util::Serial::serialize_handle(l_FieldNode, ${l_Value});\n`;
+  } else {
+    t += `      l_FieldNode = ${l_Value};\n`;
+  }
+  t += `    }\n`;
+  return t;
+}
+
+function generate_struct_field_deserialization(p_Field) {
+  const l_IsList = is_list_type(p_Field.type);
+  const l_MaskElementType = get_enum_mask_element_type(p_Field.type);
+  const l_ElementType = l_IsList ? get_list_element_type(p_Field.type)
+    : l_MaskElementType || p_Field.type;
+  const l_Resolved = db.resolve_type(l_ElementType);
+  const l_Value = `l_Instance.${p_Field.name}`;
+  let t = '';
+
+  if (l_Resolved.kind === db.TypeKind.UNKNOWN) return t;
+
+  t += `    if (const auto *l_FieldNode = l_Fields->find("${p_Field.name}");\n`;
+  t += `        l_FieldNode && !l_FieldNode->is_null()) {\n`;
+  if (l_MaskElementType && l_Resolved.kind === db.TypeKind.ENUM) {
+    const l_Entry = l_Resolved.entry;
+    t += `      LOW_ASSERT(l_FieldNode->is_seq(), "Expected a sequence for struct field ${p_Field.name}");\n`;
+    t += `      ${l_Value}.clear();\n`;
+    t += `      const auto &l_EnumInfo = Low::Util::get_enum_info(Low::Util::TypeIdentifier(N(${l_Entry.module}), N(${l_Entry.name})));\n`;
+    t += `      for (std::size_t i = 0; i < l_FieldNode->size(); ++i) {\n`;
+    t += `        ${l_Value}.set_raw(l_EnumInfo.entry_value((*l_FieldNode)[i].as<Low::Util::Name>()));\n`;
+    t += `      }\n`;
+  } else if (l_IsList) {
+    t += `      LOW_ASSERT(l_FieldNode->is_seq(), "Expected a sequence for struct field ${p_Field.name}");\n`;
+    t += `      ${l_Value}.clear();\n`;
+    t += `      ${l_Value}.reserve(l_FieldNode->size());\n`;
+    t += `      for (std::size_t i = 0; i < l_FieldNode->size(); ++i) {\n`;
+    if (l_Resolved.kind === db.TypeKind.ENUM || l_Resolved.kind === db.TypeKind.HANDLE) {
+      t += `        Low::Util::Serial::Node l_EntryNode = (*l_FieldNode)[i];\n`;
+      const l_Decode = l_Resolved.kind === db.TypeKind.ENUM
+        ? 'deserialize_enum' : 'deserialize_handle';
+      t += `        ${l_Value}.push_back(static_cast<${l_ElementType}>(Low::Util::Serial::${l_Decode}(l_EntryNode)));\n`;
+    } else {
+      t += `        ${l_Value}.push_back((*l_FieldNode)[i].as<${l_ElementType}>());\n`;
+    }
+    t += `      }\n`;
+  } else if (l_Resolved.kind === db.TypeKind.ENUM || l_Resolved.kind === db.TypeKind.HANDLE) {
+    t += `      Low::Util::Serial::Node l_EntryNode = *l_FieldNode;\n`;
+    const l_Decode = l_Resolved.kind === db.TypeKind.ENUM
+      ? 'deserialize_enum' : 'deserialize_handle';
+    t += `      ${l_Value} = static_cast<${p_Field.type}>(Low::Util::Serial::${l_Decode}(l_EntryNode));\n`;
+  } else {
+    t += `      ${l_Value} = l_FieldNode->as<${p_Field.type}>();\n`;
+  }
+  t += `    }\n`;
   return t;
 }
 
@@ -844,11 +947,23 @@ function generate_struct_impl(p_Struct, p_ModuleName) {
   t += `  }\n\n`;
 
   t += `  void serialize(Low::Util::Serial::Node& p_Node, void* p_Value) {\n`;
-  t += `    p_Node = *(${p_Struct.name}*)p_Value;\n`;
+  t += `    const auto &l_Instance = *static_cast<const ${l_FullType} *>(p_Value);\n`;
+  t += `    p_Node = Low::Util::Serial::Node::dictionary({});\n`;
+  t += `    p_Node["struct_type"] = ((Low::Util::String)IDENTIFIER).c_str();\n`;
+  t += `    auto &l_Fields = p_Node["fields"];\n`;
+  t += `    l_Fields.ensure_dict();\n`;
+  for (const i_Field of p_Struct.fields) {
+    t += generate_struct_field_serialization(i_Field);
+  }
   t += `  }\n\n`;
 
   t += `  void deserialize(const Low::Util::Serial::Node& p_Node, void* p_Value) {\n`;
-  t += `    *((${p_Struct.name}*)p_Value) = p_Node.as<${p_Struct.name}>();\n`;
+  t += `    auto &l_Instance = *static_cast<${l_FullType} *>(p_Value);\n`;
+  t += `    const auto *l_Fields = p_Node.find("fields");\n`;
+  t += `    LOW_ASSERT(l_Fields && l_Fields->is_dict(), "Node is not a serialized struct");\n`;
+  for (const i_Field of p_Struct.fields) {
+    t += generate_struct_field_deserialization(i_Field);
+  }
   t += `  }\n\n`;
 
   // typed getters/setters
@@ -940,14 +1055,15 @@ function generate_struct_rtti_registration(p_Struct, p_ModuleName) {
 
   for (const i_Field of p_Struct.fields) {
     const l_IsList = is_list_type(i_Field.type);
+    const l_MaskElementType = get_enum_mask_element_type(i_Field.type);
     const l_ResolveType = l_IsList
       ? get_list_element_type(i_Field.type)
-      : i_Field.type;
+      : l_MaskElementType || i_Field.type;
     const l_Resolved = db.resolve_type(l_ResolveType);
     const l_PropType = g_TypeKindToPropertyType[l_Resolved.kind] || "UNKNOWN";
     const l_AsType = l_IsList
       ? get_list_as_type(i_Field.type)
-      : db.get_as_type_string(i_Field.type);
+      : db.get_as_type_string(l_ResolveType);
 
     t += `    {\n`;
     t += `      Low::Util::RTTI::StructFieldInfo l_Field;\n`;
@@ -955,6 +1071,8 @@ function generate_struct_rtti_registration(p_Struct, p_ModuleName) {
     t += `      l_Field.type = Low::Util::RTTI::PropertyType::${l_PropType};\n`;
     if (l_IsList) {
       t += `      l_Field.container = Low::Util::RTTI::ContainerType::LIST;\n`;
+    } else if (l_MaskElementType && l_Resolved.kind === db.TypeKind.ENUM) {
+      t += `      l_Field.container = Low::Util::RTTI::ContainerType::ENUM_MASK;\n`;
     }
     if (l_Resolved.entry) {
       t += `      l_Field.referenced_type = Low::Util::TypeIdentifier(N(${l_Resolved.entry.module}), N(${l_Resolved.entry.name}));\n`;
@@ -963,6 +1081,12 @@ function generate_struct_rtti_registration(p_Struct, p_ModuleName) {
     t += `      l_Field.offset = offsetof(${l_FullType}, ${i_Field.name});\n`;
     t += `      l_Field.getter = (void*)&${l_HelperNs}::get_${i_Field.name};\n`;
     t += `      l_Field.setter = (void*)&${l_HelperNs}::set_${i_Field.name};\n`;
+    if (i_Field.macro_args.hideEditor) {
+      t += `      l_Field.hide_editor = true;\n`
+    }
+    else {
+      t += `      l_Field.hide_editor = false;\n`
+    }
     if (p_Struct.scripting && is_string_type(i_Field.type)) {
       t += `      l_Field.scripting_getter = (void*)&${l_HelperNs}::as_get_${i_Field.name};\n`;
       t += `      l_Field.scripting_setter = (void*)&${l_HelperNs}::as_set_${i_Field.name};\n`;
@@ -1011,9 +1135,124 @@ function generate_enum_header_declarations(p_Enum, p_ApiMacro) {
   return t;
 }
 
+function generate_struct_variant_header(p_StructVariant, p_ModuleName) {
+  const l_FullType = p_StructVariant.namespace
+    ? `${p_StructVariant.namespace}::${p_StructVariant.name}`
+    : p_StructVariant.name;
+
+  const l_Types = p_StructVariant.types;
+
+  if (!l_Types || l_Types.length === 0) {
+    throw new Error(`Struct variant ${l_FullType} has no types`);
+  }
+
+  // Resolve alternative types relative to the variant's namespace.
+  const l_FullTypes = l_Types.map(p_Type => {
+    if (p_Type.startsWith('::')) {
+      return p_Type.slice(2);
+    }
+
+    return p_StructVariant.namespace
+      ? `${p_StructVariant.namespace}::${p_Type}`
+      : p_Type;
+  });
+
+  let t = '';
+
+  t += `template <>\n`;
+  t += `struct Low::Util::Serial::Converter<${l_FullType}, void>\n`;
+  t += `{\n`;
+
+  // Encode
+  t += `  static Low::Util::Serial::Node encode(const ${l_FullType} &p_Value)\n`;
+  t += `  {\n`;
+  t += `    return std::visit([](const auto &p_ConcreteValue) -> Low::Util::Serial::Node {\n`;
+  t += `      using T = std::decay_t<decltype(p_ConcreteValue)>;\n`;
+  t += `      return Low::Util::Serial::Converter<T>::encode(p_ConcreteValue);\n`;
+  t += `    }, p_Value);\n`;
+  t += `  }\n`;
+
+  // Decode
+  t += `  static bool decode(const Low::Util::Serial::Node &p_Node,\n`;
+  t += `                     ${l_FullType} &p_Out)\n`;
+  t += `  {\n`;
+  t += `    const auto *l_Type = p_Node.find("struct_type");\n`;
+  t += `    const auto *l_Fields = p_Node.find("fields");\n`;
+  t += `    if (!l_Type || !l_Fields || !l_Fields->is_dict()) return false;\n`;
+  t += `\n`;
+  t += `    const Low::Util::TypeIdentifier l_Identifier =\n`;
+  t += `        l_Type->as<Low::Util::TypeIdentifier>();\n`;
+  t += `\n`;
+
+  for (const i_Type of l_FullTypes) {
+    t += `    if (static_cast<u64>(l_Identifier) ==\n`;
+    t += `        static_cast<u64>(Low::Util::RTTI::StructTraits<${i_Type}>::identifier()))\n`;
+    t += `    {\n`;
+    t += `      ${i_Type} l_Value{};\n`;
+    t += `      if (!Low::Util::Serial::Converter<${i_Type}>::decode(p_Node, l_Value))\n`;
+    t += `        return false;\n`;
+    t += `\n`;
+    t += `      p_Out = std::move(l_Value);\n`;
+    t += `      return true;\n`;
+    t += `    }\n`;
+    t += `\n`;
+  }
+
+  t += `    return false;\n`;
+  t += `  }\n`;
+  t += `};\n\n`;
+
+  t += `namespace Low::Util::RTTI {\n`
+  t += `  template<>\n`
+  t += `  struct StructVariantTraits<${l_FullType}> {\n`
+  t += `    static Low::Util::TypeIdentifier instance_type(const ${l_FullType} &p_Value)\n`
+  t += `    {\n`
+  t += `      return std::visit([](const auto &p_ConcreteValue) -> Low::Util::TypeIdentifier {\n`;
+  t += `        using T = std::decay_t<decltype(p_ConcreteValue)>;\n`;
+  t += `        return Low::Util::RTTI::StructTraits<T>::identifier();\n`;
+  t += `      }, p_Value);\n`;
+  t += `    }\n`
+  t += `    static void* data_ptr(${l_FullType} &p_Value)\n`
+  t += `    {\n`
+  t += `      return std::visit([](auto &p_ConcreteValue) -> void* {\n`;
+  t += `        return &p_ConcreteValue;\n`;
+  t += `      }, p_Value);\n`;
+  t += `    }\n`
+  t += `    static void fill_struct_identifiers(Low::Util::List<TypeIdentifier>& p_List)\n`
+  t += `    {\n`
+  for (const i_Type of l_FullTypes) {
+    t += `      p_List.push_back(StructTraits<${i_Type}>::identifier());\n`;
+  }
+  t += `    }\n`
+  t += `    static bool emplace_by_identifier(${l_FullType} &p_Value,\n`
+  t += `                                      Low::Util::TypeIdentifier p_Identifier)\n`
+  t += `    {\n`
+  for (const i_Type of l_FullTypes) {
+    t += `      if (static_cast<u64>(p_Identifier) ==\n`;
+    t += `          static_cast<u64>(StructTraits<${i_Type}>::identifier()))\n`;
+    t += `      {\n`;
+    t += `        p_Value = ${i_Type}{};\n`;
+    t += `        return true;\n`;
+    t += `      }\n`;
+  }
+  t += `      return false;\n`
+  t += `    }\n`
+  t += `    static ${l_FullType} create_by_identifier(Low::Util::TypeIdentifier p_Identifier)\n`
+  t += `    {\n`
+  t += `      ${l_FullType} l_Instance;`
+  t += `      _LOW_ASSERT(emplace_by_identifier(l_Instance, p_Identifier));`
+  t += `      return l_Instance;`
+  t += `    }\n`
+  t += `  };\n`
+  t += `}\n`
+
+  return t;
+}
+
+
 // p_Enums/p_Structs: all from one source header
 // p_Api: { macro, header } of the owning module, both optional
-function generate_header_file(p_Enums, p_Structs, p_Api = {}) {
+function generate_header_file(p_Enums, p_Structs, p_StructVariants, p_Api = {}) {
   let t = "";
   t += `// AUTO-GENERATED by LowLens - do not edit manually\n`;
   t += `\n`;
@@ -1032,6 +1271,11 @@ function generate_header_file(p_Enums, p_Structs, p_Api = {}) {
     t += generate_struct_header_declarations(i_Struct, p_Api.macro);
     t += `\n`;
   }
+  for (const i_StructVariant of p_StructVariants) {
+    t += generate_struct_variant_header(i_StructVariant, p_Api.macro);
+    t += `\n`;
+  }
+
   return t;
 }
 
@@ -1044,6 +1288,7 @@ function generate_module_file(
   p_Functions,
   p_Enums,
   p_Structs,
+  p_StructVariants,
   p_Headers,
 ) {
   const l_RegFnName = `register_${p_ModuleName.toLowerCase()}`;

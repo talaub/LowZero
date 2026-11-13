@@ -39,6 +39,7 @@ namespace Low {
         uint64_t render_scene_handle;
         uint32_t object_id;
         SkinningCommand skinning_command;
+        Math::Vector4 additional_fields;
         Low::Util::Name name;
 
         static size_t get_size()
@@ -179,6 +180,9 @@ namespace Low {
 
       SkinningCommand get_skinning_command() const;
       void set_skinning_command(SkinningCommand p_Value);
+
+      Math::Vector4 get_additional_fields() const;
+      void set_additional_fields(Math::Vector4 p_Value);
 
       Low::Util::Name get_name() const;
       void set_name(Low::Util::Name p_Value);

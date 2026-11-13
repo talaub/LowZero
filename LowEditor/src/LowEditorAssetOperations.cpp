@@ -24,12 +24,12 @@ namespace Low {
         Renderer::Material l_Material = m_Handle.get_id();
       }
 
-      Operation *
+      Util::UniquePtr<Operation>
       MaterialPropertyEditOperation::invert(ChangeList &p_ChangeList,
                                             Transaction &p_Transaction)
       {
-        return new MaterialPropertyEditOperation(m_Handle, m_PropertyName,
-                                                 m_NewValue, m_OldValue);
+        return Util::make_unique<MaterialPropertyEditOperation>(
+            m_Handle, m_PropertyName, m_NewValue, m_OldValue);
       }
 
     } // namespace AssetOperations

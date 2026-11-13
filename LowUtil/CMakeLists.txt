@@ -97,6 +97,7 @@ target_link_libraries(LowUtil PUBLIC
   gli
   inja
   LowMath
+  Tracy::TracyClient
 )
 
 mark_includes_as_system(LowUtil EASTL)

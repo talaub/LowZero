@@ -88,6 +88,9 @@ namespace Low {
       bool scriptingExpose;
       Util::List<FunctionMetadata> functions;
       bool hasTypeInfo;
+      bool hasUniqueId;
+
+      u64 get_unique_id(Util::Handle p_Handle);
 
       Util::TypeIdentifier identifier;
 

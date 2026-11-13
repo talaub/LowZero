@@ -55,7 +55,7 @@
 #define LOW_GUI_ICON_ANIMATOR LOW_GUI_ICON_SKELETON
 
 namespace Low {
-  namespace Editor {
+  namespace Gui {
     LOW_GUI_API const char *get_icon_by_name(Util::Name p_IconName);
   }
 } // namespace Low

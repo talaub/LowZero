@@ -136,6 +136,7 @@ namespace Low {
 
       void flip()
       {
+        LOW_PROFILE_FRAME();
         if (!g_Enabled.load()) {
           return;
         }
@@ -208,5 +209,5 @@ namespace Low {
         return g_Frames.back();
       }
     } // namespace Profiler
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

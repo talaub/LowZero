@@ -30,17 +30,24 @@ namespace Low {
             m_NewValue.set_handle(
                 p_ChangeList.get_mapping(m_NewValue));
           }
-          l_TypeInfo.properties[m_PropertyName].set(
-              m_Handle, &m_NewValue.m_Bool);
+          if (l_TypeInfo.properties[m_PropertyName].type ==
+              Util::RTTI::PropertyType::STRING) {
+            Util::String l_String = m_NewValue.as_string();
+            l_TypeInfo.properties[m_PropertyName].set(m_Handle,
+                                                      &l_String);
+          } else {
+            l_TypeInfo.properties[m_PropertyName].set(
+                m_Handle, &m_NewValue.m_Bool);
+          }
         }
       }
 
-      Operation *
+      Util::UniquePtr<Operation>
       PropertyEditOperation::invert(ChangeList &p_ChangeList,
                                     Transaction &p_Transaction)
       {
-        return new PropertyEditOperation(m_Handle, m_PropertyName,
-                                         m_NewValue, m_OldValue);
+        return Util::make_unique<PropertyEditOperation>(
+            m_Handle, m_PropertyName, m_NewValue, m_OldValue);
       }
 
       HandleCreateOperation::HandleCreateOperation(
@@ -59,7 +66,8 @@ namespace Low {
       }
 
       HandleCreateOperation::HandleCreateOperation(
-          Util::Handle p_Handle, Util::Serial::Node &p_SerializedHandle)
+          Util::Handle p_Handle,
+          Util::Serial::Node &p_SerializedHandle)
           : m_Handle(p_Handle), m_SerializedHandle(p_SerializedHandle)
       {
       }
@@ -107,7 +115,7 @@ namespace Low {
                                            m_SerializedHandle);
           p_ChangeList.set_mapping(m_Handle, l_NewHandle);
         } else {
-          l_TypeInfo.deserialize(m_SerializedHandle, 0);
+          l_NewHandle = l_TypeInfo.deserialize(m_SerializedHandle, 0);
           p_ChangeList.set_mapping(m_Handle, l_NewHandle);
         }
 
@@ -116,12 +124,12 @@ namespace Low {
         set_selected_handle(m_Handle);
       }
 
-      Operation *
+      Util::UniquePtr<Operation>
       HandleCreateOperation::invert(ChangeList &p_ChangeList,
                                     Transaction &p_Transaction)
       {
         m_Handle = p_ChangeList.get_mapping(m_Handle);
-        return new HandleDestroyOperation(m_Handle);
+        return Util::make_unique<HandleDestroyOperation>(m_Handle);
       }
 
       HandleDestroyOperation::HandleDestroyOperation(
@@ -150,12 +158,12 @@ namespace Low {
         l_TypeInfo.destroy(m_Handle);
       }
 
-      Operation *
+      Util::UniquePtr<Operation>
       HandleDestroyOperation::invert(ChangeList &p_ChangeList,
                                      Transaction &p_Transaction)
       {
-        return new HandleCreateOperation(m_Handle,
-                                         m_SerializedHandle);
+        return Util::make_unique<HandleCreateOperation>(
+            m_Handle, m_SerializedHandle);
       }
     } // namespace CommonOperations
   } // namespace Editor

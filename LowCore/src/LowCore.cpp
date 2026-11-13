@@ -44,6 +44,7 @@ void register_lowcore();
 #include "LowCoreNavigationSourceMode.h"
 #include "LowCoreNavigationSourceGeometryType.h"
 #include "LowCoreNavigationAreaType.h"
+#include "LowCoreReferenceDatabase.h"
 
 #include "LowCoreScriptClass.h"
 #include "LowCoreScriptAsset.h"
@@ -314,6 +315,8 @@ namespace Low {
     void initialize()
     {
       g_CurrentEngineState = Util::EngineState::EDITING;
+
+      ReferenceDatabase::initialize();
 
       initialize_globals();
 
