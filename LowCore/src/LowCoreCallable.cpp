@@ -17,7 +17,8 @@ namespace Low {
       m_Function(p_Args);
     }
 
-    ScriptCallable ScriptCallable::bind(Scripting::Function p_Function)
+    ScriptCallable
+    ScriptCallable::bind(Scripting::FunctionDef p_Function)
     {
       ScriptCallable l_Callable;
       l_Callable.m_Function = p_Function;
@@ -30,7 +31,7 @@ namespace Low {
     }
 
     ScriptCallable
-    ScriptCallable::bind(Scripting::Function p_Function,
+    ScriptCallable::bind(Scripting::FunctionDef p_Function,
                          Util::List<Util::Variant> p_BoundArgs)
     {
       ScriptCallable l_Callable;
@@ -39,8 +40,9 @@ namespace Low {
           [p_Function, p_BoundArgs](
               const Util::List<Util::Variant> &p_InvokeArgs) {
             _LOW_ASSERT(p_InvokeArgs.empty());
-            Scripting::call_function_dynamic(
-                p_Function.module, p_Function.declaration, p_BoundArgs);
+            Scripting::call_function_dynamic(p_Function.module,
+                                             p_Function.declaration,
+                                             p_BoundArgs);
           });
       return l_Callable;
     }

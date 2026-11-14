@@ -319,6 +319,23 @@ namespace Low {
           return fields[0];
         }
       };
+
+      struct StructVariantInfo
+      {
+        using Instance = std::unique_ptr<void, void (*)(void *)>;
+
+        Name name;
+        TypeIdentifier identifier;
+        List<TypeIdentifier> struct_identifiers;
+
+        // Instance pointers must address a live variant of this type.
+        TypeIdentifier (*instance_type)(const void *) = nullptr;
+        // Borrows the active alternative until it is replaced.
+        void *(*data_ptr)(void *) = nullptr;
+        bool (*emplace_by_identifier)(void *,
+                                      TypeIdentifier) = nullptr;
+        Instance (*create_by_identifier)(TypeIdentifier) = nullptr;
+      };
     } // namespace RTTI
 
     struct LOW_EXPORT Handle
@@ -400,12 +417,22 @@ namespace Low {
 
     u16 LOW_EXPORT register_struct_info(
         TypeIdentifier p_Identifier, RTTI::StructInfo &p_StructInfo);
+    LOW_EXPORT bool
+    is_struct_registered(const TypeIdentifier p_Identifier);
     LOW_EXPORT RTTI::StructInfo &get_struct_info(u16 p_StructId);
     LOW_EXPORT RTTI::StructInfo &
     get_struct_info(TypeIdentifier p_Identifier);
     LOW_EXPORT List<u16> &get_struct_ids();
     u16 LOW_EXPORT get_struct_id(TypeIdentifier p_Identifier);
     LOW_EXPORT TypeIdentifier struct_identifier(u16 p_StructId);
+
+    void LOW_EXPORT register_struct_variant_info(
+        const TypeIdentifier p_Identifier,
+        const RTTI::StructVariantInfo &p_StructVariantInfo);
+    LOW_EXPORT RTTI::StructVariantInfo &
+    get_struct_variant_info(const TypeIdentifier p_Identifier);
+    LOW_EXPORT bool
+    is_struct_variant_registered(const TypeIdentifier p_Identifier);
 
     void LOW_EXPORT register_enum_info(u16 p_EnumId,
                                        RTTI::EnumInfo &p_EnumInfo);

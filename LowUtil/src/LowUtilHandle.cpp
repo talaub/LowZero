@@ -35,6 +35,8 @@ namespace Low {
     Map<u64, u16> g_TypeIdentifierToRuntimeId;
     Map<u16, u64> g_RuntimeIdToIdentifier;
 
+    Map<TypeIdentifier, RTTI::StructVariantInfo> g_StructVariants;
+
     u16 g_TypeIdCounter = 0;
 
     const u64 Handle::DEAD = 0ull;
@@ -257,6 +259,37 @@ namespace Low {
       return g_EnumIds;
     }
 
+    void register_struct_variant_info(
+        const TypeIdentifier p_Identifier,
+        const RTTI::StructVariantInfo &p_StructVariantInfo)
+    {
+      LOW_ASSERT(
+          g_StructVariants.find(p_Identifier) ==
+              g_StructVariants.end(),
+          "This struct variant identifier was already registered");
+
+      g_StructVariants[p_Identifier] = p_StructVariantInfo;
+    }
+
+    RTTI::StructVariantInfo &
+    get_struct_variant_info(const TypeIdentifier p_Identifier)
+    {
+      auto l_Pos = g_StructVariants.find(p_Identifier);
+
+      LOW_ASSERT(
+          l_Pos != g_StructVariants.end(),
+          "No struct variant with the requested identifier exists.");
+
+      return l_Pos->second;
+    }
+
+    bool
+    is_struct_variant_registered(const TypeIdentifier p_Identifier)
+    {
+      return g_StructVariants.find(p_Identifier) !=
+             g_StructVariants.end();
+    }
+
     u16 register_struct_info(TypeIdentifier p_Identifier,
                              RTTI::StructInfo &p_StructInfo)
     {
@@ -276,6 +309,12 @@ namespace Low {
       g_StructRuntimeIdToIdentifier[l_StructId] = (u64)p_Identifier;
 
       return l_StructId;
+    }
+
+    bool is_struct_registered(const TypeIdentifier p_Identifier)
+    {
+      return g_StructIdentifierToRuntimeId.find(p_Identifier) !=
+             g_StructIdentifierToRuntimeId.end();
     }
 
     RTTI::StructInfo &get_struct_info(u16 p_StructId)
@@ -789,5 +828,5 @@ namespace Low {
                           p_ElementCount, &p_Page->slots);
       }
     } // namespace Instances
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

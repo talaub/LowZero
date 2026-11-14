@@ -27,6 +27,7 @@ namespace Low {
           Low::Util::List<uint64_t> scripts;
           char *as_module;
           Low::Util::List<uint64_t> classes;
+          Low::Util::List<uint64_t> functions;
           uint32_t reload_index;
           Low::Util::List<char *> ticking_functions;
           Low::Util::Name name;
@@ -150,6 +151,8 @@ namespace Low {
 
         Low::Util::List<uint64_t> &get_classes() const;
 
+        Low::Util::List<uint64_t> &get_functions() const;
+
         uint32_t get_reload_index() const;
         void set_reload_index(uint32_t p_Value);
 
@@ -159,6 +162,7 @@ namespace Low {
         void set_name(Low::Util::Name p_Value);
 
         uint64_t find_class_by_name(Low::Util::Name p_Name);
+        uint64_t find_function_by_name(Low::Util::Name p_Name);
         static bool get_page_for_index(const u32 p_Index,
                                        u32 &p_PageIndex,
                                        u32 &p_SlotIndex);

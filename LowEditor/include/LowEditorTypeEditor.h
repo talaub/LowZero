@@ -26,6 +26,8 @@ namespace Low {
     struct TypeEditorFactory;
     template <typename T> struct TypeEditorFactory_Impl;
 
+    using StructPropertyEditorFn = bool (*)(void *);
+
     enum class TypeActionFlags : u32
     {
       None = 0,
@@ -265,6 +267,19 @@ namespace Low {
       }
     };
 
+    LOW_EDITOR_API void register_struct_property_editor(
+        const Util::TypeIdentifier p_Identifier,
+        StructPropertyEditorFn p_Fn);
+    LOW_EDITOR_API void register_struct_variant_property_editor(
+        const Util::TypeIdentifier p_Identifier,
+        StructPropertyEditorFn p_Fn);
+
+    Util::Optional<StructPropertyEditorFn>
+    find_struct_property_editor(
+        const Util::TypeIdentifier p_Identifier);
+    Util::Optional<StructPropertyEditorFn>
+    find_struct_variant_property_editor(
+        const Util::TypeIdentifier p_Identifier);
   } // namespace Editor
 } // namespace Low
 

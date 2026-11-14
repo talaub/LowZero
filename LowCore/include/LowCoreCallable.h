@@ -109,7 +109,7 @@ namespace Low {
 
     struct LOW_CORE_API ScriptCallable
     {
-      Scripting::Function m_Function;
+      Scripting::FunctionDef m_Function;
       NativeCallable m_Native;
 
       bool is_bound() const
@@ -135,13 +135,13 @@ namespace Low {
                                  std::forward<TArgs>(p_Args)...);
       }
 
-      static ScriptCallable bind(Scripting::Function p_Function);
+      static ScriptCallable bind(Scripting::FunctionDef p_Function);
       static ScriptCallable
-      bind(Scripting::Function p_Function,
+      bind(Scripting::FunctionDef p_Function,
            Util::List<Util::Variant> p_BoundArgs);
 
       template <typename... TArgs>
-      static ScriptCallable bind(Scripting::Function p_Function,
+      static ScriptCallable bind(Scripting::FunctionDef p_Function,
                                  TArgs... p_Args)
       {
         ScriptCallable l_Callable;
@@ -158,7 +158,7 @@ namespace Low {
       static ScriptCallable bind(Scripting::Module p_Module,
                                  const Util::String &p_Declaration)
       {
-        return bind(Scripting::Function{p_Module, p_Declaration});
+        return bind(Scripting::FunctionDef{p_Module, p_Declaration});
       }
 
       static ScriptCallable
@@ -166,7 +166,7 @@ namespace Low {
            const Util::String &p_Declaration,
            Util::List<Util::Variant> p_BoundArgs)
       {
-        return bind(Scripting::Function{p_Module, p_Declaration},
+        return bind(Scripting::FunctionDef{p_Module, p_Declaration},
                     p_BoundArgs);
       }
 
@@ -175,7 +175,7 @@ namespace Low {
                                  const Util::String &p_Declaration,
                                  TArgs... p_Args)
       {
-        return bind(Scripting::Function{p_Module, p_Declaration},
+        return bind(Scripting::FunctionDef{p_Module, p_Declaration},
                     p_Args...);
       }
     };

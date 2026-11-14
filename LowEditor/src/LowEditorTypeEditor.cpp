@@ -7,6 +7,9 @@
 #include "LowEditorAssetWidget.h"
 #include "LowEditorNotifications.h"
 
+#include "LowUtilAssert.h"
+#include "LowUtilContainers.h"
+#include "LowUtilHandle.h"
 #include "imgui.h"
 
 #include "LowUtilHashing.h"
@@ -50,6 +53,11 @@ namespace Low {
 
     Util::Map<u16, Util::Map<Util::Name, Util::List<PropertyAction>>>
         g_PropertyActions;
+
+    static Util::Map<Util::TypeIdentifier, StructPropertyEditorFn>
+        g_StructPropertyEditors;
+    static Util::Map<Util::TypeIdentifier, StructPropertyEditorFn>
+        g_StructVariantPropertyEditors;
 
     TYPE_MANAGER_HANDLER(after_add)
     TYPE_MANAGER_HANDLER(before_delete)
@@ -612,6 +620,53 @@ namespace Low {
     void TypeEditor::save()
     {
       save(m_Handle, m_Metadata);
+    }
+
+    void register_struct_property_editor(
+        const Util::TypeIdentifier p_Identifier,
+        StructPropertyEditorFn p_Fn)
+    {
+      LOW_EXPECT_RETURN(
+          Util::is_struct_registered(p_Identifier),
+          "To register a property editor for a struct the struct "
+          "identifier needs to be registered first.");
+
+      g_StructPropertyEditors[p_Identifier] = p_Fn;
+    }
+
+    void register_struct_variant_property_editor(
+        const Util::TypeIdentifier p_Identifier,
+        StructPropertyEditorFn p_Fn)
+    {
+      LOW_EXPECT_RETURN(
+          Util::is_struct_variant_registered(p_Identifier),
+          "To register a property editor for a structvariant the "
+          "variant "
+          "identifier needs to be registered first.");
+
+      g_StructVariantPropertyEditors[p_Identifier] = p_Fn;
+    }
+
+    Util::Optional<StructPropertyEditorFn>
+    find_struct_property_editor(
+        const Util::TypeIdentifier p_Identifier)
+    {
+      auto l_Pos = g_StructPropertyEditors.find(p_Identifier);
+      if (l_Pos != g_StructPropertyEditors.end()) {
+        return l_Pos->second;
+      }
+      return Util::EmptyOptional;
+    }
+
+    Util::Optional<StructPropertyEditorFn>
+    find_struct_variant_property_editor(
+        const Util::TypeIdentifier p_Identifier)
+    {
+      auto l_Pos = g_StructVariantPropertyEditors.find(p_Identifier);
+      if (l_Pos != g_StructVariantPropertyEditors.end()) {
+        return l_Pos->second;
+      }
+      return Util::EmptyOptional;
     }
   } // namespace Editor
 } // namespace Low

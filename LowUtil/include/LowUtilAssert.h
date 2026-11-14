@@ -171,7 +171,7 @@ namespace Low {
       };
 
     } // namespace Assertion
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low
 
 #define LOW_ASSERT(cond, msg)                                        \

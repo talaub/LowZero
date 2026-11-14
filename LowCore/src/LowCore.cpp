@@ -50,6 +50,7 @@ void register_lowcore();
 #include "LowCoreScriptAsset.h"
 #include "LowCoreScriptClassInstance.h"
 #include "LowCoreScriptAssetGenerator.h"
+#include "LowCoreScriptFunction.h"
 
 #include "LowCoreUiElement.h"
 #include "LowCoreUiDisplay.h"
@@ -203,6 +204,7 @@ namespace Low {
       Scripting::Module::initialize();
       ScriptClass::initialize();
       Scripting::ClassInstance::initialize();
+      Scripting::Function::initialize();
       Scripting::Module::make(N(low.misc));
       Scripting::Module::make(N(ui.controller));
       Scripting::Module::make(N(gameplay.system));
@@ -396,6 +398,7 @@ namespace Low {
 
     static void cleanup_scripting_types()
     {
+      Scripting::Function::cleanup();
       ScriptAsset::cleanup();
       Scripting::ClassInstance::cleanup();
       ScriptClass::cleanup();

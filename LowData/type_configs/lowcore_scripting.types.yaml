@@ -20,6 +20,9 @@ types:
       classes:
         type: Low::Util::List<uint64_t>
         no_setter: true
+      functions:
+        type: Low::Util::List<uint64_t>
+        no_setter: true
       reload_index:
         type: uint32_t
       ticking_functions:
@@ -27,6 +30,11 @@ types:
         no_setter: true
     functions:
       find_class_by_name:
+        return_type: uint64_t
+        parameters:
+          - name: name
+            type: Low::Util::Name
+      find_function_by_name:
         return_type: uint64_t
         parameters:
           - name: name
@@ -136,3 +144,18 @@ types:
           - name: scriptClass
             type: Low::Core::Scripting::Class
             handle: true
+  Function:
+    no_auto_serialize: true
+    no_auto_deserialize: true
+    no_auto_duplicate: true
+    properties:
+      ptr:
+        type: char*
+      module:
+        type: Low::Core::Scripting::Module
+        handle: true
+      annotations:
+        type: Low::Util::List<Low::Util::Serial::Node>
+        no_setter: true
+      declaration:
+        type: Low::Util::String

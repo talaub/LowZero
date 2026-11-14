@@ -5,6 +5,7 @@
 #include "LowUtil.h"
 #include "LowUtilAssert.h"
 #include "LowUtilLogger.h"
+#include "LowUtilProfiler.h"
 #include "LowUtilConfig.h"
 #include "LowUtilHashing.h"
 #include "LowUtilSerialization.h"

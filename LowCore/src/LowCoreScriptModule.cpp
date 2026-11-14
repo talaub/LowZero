@@ -13,6 +13,7 @@
 
 // LOW_CODEGEN:BEGIN:CUSTOM:SOURCE_CODE
 
+#include "LowCoreScriptFunction.h"
 #include "LowCoreScriptClass.h"
 // LOW_CODEGEN::END::CUSTOM:SOURCE_CODE
 
@@ -53,6 +54,9 @@ namespace Low {
                                    Low::Util::List<uint64_t>))
             Low::Util::List<uint64_t>();
         new (ACCESSOR_TYPE_SOA_PTR(l_Handle, Module, classes,
+                                   Low::Util::List<uint64_t>))
+            Low::Util::List<uint64_t>();
+        new (ACCESSOR_TYPE_SOA_PTR(l_Handle, Module, functions,
                                    Low::Util::List<uint64_t>))
             Low::Util::List<uint64_t>();
         new (ACCESSOR_TYPE_SOA_PTR(
@@ -244,6 +248,36 @@ namespace Low {
           // End property: classes
         }
         {
+          // Property: functions
+          Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+          l_PropertyInfo.name = N(functions);
+          l_PropertyInfo.editorProperty = false;
+          l_PropertyInfo.dataOffset =
+              offsetof(Module::Data, functions);
+          l_PropertyInfo.size = sizeof(Module::Data::functions);
+          l_PropertyInfo.containerType =
+              Low::Util::RTTI::ContainerType::LIST;
+          l_PropertyInfo.type = Low::Util::RTTI::PropertyType::UINT64;
+          l_PropertyInfo.handleType = 0;
+          l_PropertyInfo.get_return =
+              [](Low::Util::Handle p_Handle) -> void const * {
+            Module l_Handle = p_Handle.get_id();
+            l_Handle.get_functions();
+            return (void *)&ACCESSOR_TYPE_SOA(
+                p_Handle, Module, functions,
+                Low::Util::List<uint64_t>);
+          };
+          l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                  const void *p_Data) -> void {};
+          l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                  void *p_Data) {
+            Module l_Handle = p_Handle.get_id();
+            *((void **)p_Data) = &l_Handle.get_functions();
+          };
+          l_TypeInfo.properties[l_PropertyInfo.name] = l_PropertyInfo;
+          // End property: functions
+        }
+        {
           // Property: reload_index
           Low::Util::RTTI::PropertyInfo l_PropertyInfo;
           l_PropertyInfo.name = N(reload_index);
@@ -354,6 +388,23 @@ namespace Low {
           }
           l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
           // End function: find_class_by_name
+        }
+        {
+          // Function: find_function_by_name
+          Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+          l_FunctionInfo.name = N(find_function_by_name);
+          l_FunctionInfo.type = Low::Util::RTTI::PropertyType::UINT64;
+          l_FunctionInfo.handleType = 0;
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_Name);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::NAME;
+            l_ParameterInfo.handleType = 0;
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+          // End function: find_function_by_name
         }
         ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER,
                                                           l_TypeInfo);
@@ -611,6 +662,16 @@ namespace Low {
         return TYPE_SOA(Module, classes, Low::Util::List<uint64_t>);
       }
 
+      Low::Util::List<uint64_t> &Module::get_functions() const
+      {
+        _LOW_ASSERT(is_alive());
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_functions
+        // LOW_CODEGEN::END::CUSTOM:GETTER_functions
+
+        return TYPE_SOA(Module, functions, Low::Util::List<uint64_t>);
+      }
+
       uint32_t Module::get_reload_index() const
       {
         _LOW_ASSERT(is_alive());
@@ -692,6 +753,20 @@ namespace Low {
 
         return Util::Handle::DEAD;
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_find_class_by_name
+      }
+
+      uint64_t Module::find_function_by_name(Low::Util::Name p_Name)
+      {
+        // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_find_function_by_name
+        for (u64 i_FuncId : get_functions()) {
+          ScriptFunction i_Func = i_FuncId;
+          if (i_Func.get_name() == p_Name) {
+            return i_FuncId;
+          }
+        }
+
+        return Util::Handle::DEAD;
+        // LOW_CODEGEN::END::CUSTOM:FUNCTION_find_function_by_name
       }
 
       uint32_t Module::create_instance(u32 &p_PageIndex,

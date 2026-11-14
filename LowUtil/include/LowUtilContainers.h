@@ -50,6 +50,7 @@ namespace Low {
         eastl::priority_queue<T, eastl::vector<T>, _Pr>;
 
     template <typename T> using Optional = eastl::optional<T>;
+    inline constexpr auto EmptyOptional = eastl::nullopt;
 
     template <typename T> using Span = eastl::span<T>;
 

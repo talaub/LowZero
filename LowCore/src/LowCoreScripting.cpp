@@ -1,4 +1,5 @@
 #include "LowCoreScripting.h"
+#include "LowCoreScriptFunction.h"
 
 void register_lowcore_scripting();
 
@@ -23,6 +24,7 @@ void register_lowcore_scripting();
 #include <scriptbuilder/scriptbuilder.h>
 
 #include <cctype>
+#include <cstring>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -959,6 +961,47 @@ namespace Low {
         }
       }
 
+      static void fill_functions(Module p_Module,
+                                 CScriptBuilder &p_Builder)
+      {
+
+        asIScriptModule *l_Module =
+            (asIScriptModule *)p_Module.get_as_module();
+
+        const asUINT l_Count = l_Module->GetFunctionCount();
+        for (asUINT i = 0; i < l_Count; ++i) {
+          asIScriptFunction *i_AsFunction =
+              l_Module->GetFunctionByIndex(i);
+          if (!i_AsFunction) {
+            continue;
+          }
+
+          ScriptFunction i_Function = p_Module.find_function_by_name(
+              LOW_NAME(i_AsFunction->GetName()));
+          if (!i_Function.is_alive()) {
+            i_Function = ScriptFunction::make(
+                LOW_NAME(i_AsFunction->GetName()));
+            i_Function.set_module(p_Module);
+            p_Module.get_functions().push_back(i_Function.get_id());
+          }
+
+          auto i_FunctionMetadata = p_Builder.GetMetadataForFunc(
+              i_AsFunction->GetDelegateFunction());
+
+          i_Function.set_declaration(
+              i_AsFunction->GetDeclaration(false, true, false));
+
+          i_Function.get_annotations().clear();
+          for (const std::string &i_MetadataString :
+               i_FunctionMetadata) {
+            i_Function.get_annotations().push_back(
+                parse_metadata(i_MetadataString.c_str()));
+          }
+
+          i_Function.set_ptr((char *)i_AsFunction);
+        }
+      }
+
       void build_module(Module p_Module)
       {
         LOW_LOG_DEBUG << "Building module " << p_Module.get_name()
@@ -1327,11 +1370,12 @@ namespace Low {
         }
       }
 
-      bool call_function_internal(Module p_Module,
-                                  const char *p_Declaration,
-                                  const void *const *p_Args,
-                                  const char *const *p_TypeKeys,
-                                  uint32_t p_ArgCount)
+      static bool call_function_impl(
+          Module p_Module, const char *p_Declaration,
+          void *p_ReturnValue, size_t p_ReturnSize,
+          ScriptReturnKind p_ReturnKind, const char *p_ReturnTypeKey,
+          const void *const *p_Args, const char *const *p_TypeKeys,
+          uint32_t p_ArgCount)
       {
         asIScriptFunction *l_Function = nullptr;
         asIScriptEngine *l_Engine = nullptr;
@@ -1348,10 +1392,85 @@ namespace Low {
           }
         }
 
-        const int l_Result = l_Context->Execute();
-        l_Engine->ReturnContext(l_Context);
+        if (l_Context->Execute() != asEXECUTION_FINISHED) {
+          l_Engine->ReturnContext(l_Context);
+          return false;
+        }
 
-        return l_Result == asEXECUTION_FINISHED;
+        if (p_ReturnValue) {
+          const int l_TypeId = l_Function->GetReturnTypeId();
+          void *l_ReturnAddress =
+              l_Context->GetAddressOfReturnValue();
+          if (!l_ReturnAddress || l_TypeId == asTYPEID_VOID ||
+              (l_TypeId & asTYPEID_OBJHANDLE)) {
+            l_Engine->ReturnContext(l_Context);
+            return false;
+          }
+
+          if (p_ReturnKind != ScriptReturnKind::Trivial) {
+            if (l_TypeId != l_Engine->GetTypeIdByDecl("string")) {
+              l_Engine->ReturnContext(l_Context);
+              return false;
+            }
+            const std::string &l_Value =
+                *static_cast<const std::string *>(l_ReturnAddress);
+            if (p_ReturnKind == ScriptReturnKind::UtilString) {
+              *static_cast<Util::String *>(p_ReturnValue) =
+                  Util::String(l_Value.c_str());
+            } else {
+              *static_cast<std::string *>(p_ReturnValue) = l_Value;
+            }
+          } else {
+            if (strcmp(p_ReturnTypeKey, "object") != 0 &&
+                l_TypeId !=
+                    l_Engine->GetTypeIdByDecl(p_ReturnTypeKey)) {
+              l_Engine->ReturnContext(l_Context);
+              return false;
+            }
+            asITypeInfo *l_TypeInfo =
+                l_Engine->GetTypeInfoById(l_TypeId);
+            const int l_ActualSize =
+                l_TypeInfo
+                    ? l_TypeInfo->GetSize()
+                    : l_Engine->GetSizeOfPrimitiveType(l_TypeId);
+            if (l_ActualSize <= 0 ||
+                static_cast<size_t>(l_ActualSize) != p_ReturnSize) {
+              l_Engine->ReturnContext(l_Context);
+              return false;
+            }
+            std::memcpy(p_ReturnValue, l_ReturnAddress, p_ReturnSize);
+          }
+        }
+
+        l_Engine->ReturnContext(l_Context);
+        return true;
+      }
+
+      bool call_function_internal(Module p_Module,
+                                  const char *p_Declaration,
+                                  const void *const *p_Args,
+                                  const char *const *p_TypeKeys,
+                                  uint32_t p_ArgCount)
+      {
+        return call_function_impl(p_Module, p_Declaration, nullptr, 0,
+                                  ScriptReturnKind::Trivial, nullptr,
+                                  p_Args, p_TypeKeys, p_ArgCount);
+      }
+
+      bool call_function_get_return_internal(
+          Module p_Module, const char *p_Declaration,
+          void *p_ReturnValue, size_t p_ReturnSize,
+          ScriptReturnKind p_ReturnKind, const char *p_ReturnTypeKey,
+          const void *const *p_Args, const char *const *p_TypeKeys,
+          uint32_t p_ArgCount)
+      {
+        if (!p_ReturnValue) {
+          return false;
+        }
+        return call_function_impl(p_Module, p_Declaration,
+                                  p_ReturnValue, p_ReturnSize,
+                                  p_ReturnKind, p_ReturnTypeKey,
+                                  p_Args, p_TypeKeys, p_ArgCount);
       }
 
       static bool set_variant_arg(asIScriptContext *p_Context,
@@ -1717,5 +1836,5 @@ namespace Low {
         g_ScriptingCallbacks.push_back(p_Callback);
       }
     } // namespace Scripting
-  } // namespace Core
+  }   // namespace Core
 } // namespace Low

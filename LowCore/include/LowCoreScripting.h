@@ -12,6 +12,8 @@
 #include "LowUtilVariant.h"
 
 #include <utility>
+#include <string>
+#include <type_traits>
 
 class asIScriptEngine;
 class CScriptBuilder;
@@ -154,7 +156,7 @@ namespace Low {
       void register_class_interface_definition(
           const ClassInterfaceDefinition &p_Definition);
 
-      struct Function
+      struct FunctionDef
       {
         Module module;
         Util::String declaration;
@@ -166,6 +168,20 @@ namespace Low {
 
       bool LOW_CORE_API call_function_internal(
           Module p_Module, const char *p_Declaration,
+          const void *const *p_Args, const char *const *p_TypeKeys,
+          uint32_t p_ArgCount);
+
+      enum class ScriptReturnKind
+      {
+        Trivial,
+        UtilString,
+        StdString
+      };
+
+      bool LOW_CORE_API call_function_get_return_internal(
+          Module p_Module, const char *p_Declaration,
+          void *p_ReturnValue, size_t p_ReturnSize,
+          ScriptReturnKind p_ReturnKind, const char *p_ReturnTypeKey,
           const void *const *p_Args, const char *const *p_TypeKeys,
           uint32_t p_ArgCount);
 
@@ -184,12 +200,58 @@ namespace Low {
       }
 
       template <typename... TArgs>
-      bool call_function(const Function &p_Function,
+      bool call_function(const FunctionDef &p_Function,
                          TArgs &&...p_Args)
       {
         return call_function(p_Function.module,
                              p_Function.declaration.c_str(),
                              std::forward<TArgs>(p_Args)...);
+      }
+
+      template <typename TReturn, typename... TArgs>
+      bool call_function_get_return(Module p_Module,
+                                    const char *p_Declaration,
+                                    TReturn *p_ReturnValue,
+                                    TArgs &&...p_Args)
+      {
+        using ReturnType = std::remove_cv_t<TReturn>;
+        static_assert(!std::is_const_v<TReturn>,
+                      "The return destination must be writable");
+        static_assert(std::is_trivially_copyable_v<ReturnType> ||
+                          std::is_same_v<ReturnType, Util::String> ||
+                          std::is_same_v<ReturnType, std::string>,
+                      "Unsupported script return type");
+
+        if (!p_ReturnValue) {
+          return false;
+        }
+
+        constexpr ScriptReturnKind l_ReturnKind =
+            std::is_same_v<ReturnType, Util::String>
+                ? ScriptReturnKind::UtilString
+                : (std::is_same_v<ReturnType, std::string>
+                       ? ScriptReturnKind::StdString
+                       : ScriptReturnKind::Trivial);
+        const void *l_Args[] = {(const void *)&p_Args..., nullptr};
+        const char *l_TypeKeys[] = {
+            Detail::ScriptArgTraits<std::remove_cv_t<
+                std::remove_reference_t<TArgs>>>::key()...,
+            nullptr};
+
+        return call_function_get_return_internal(
+            p_Module, p_Declaration, p_ReturnValue, sizeof(ReturnType),
+            l_ReturnKind, Detail::ScriptArgTraits<ReturnType>::key(),
+            l_Args, l_TypeKeys, sizeof...(TArgs));
+      }
+
+      template <typename TReturn, typename... TArgs>
+      bool call_function_get_return(const FunctionDef &p_Function,
+                                    TReturn *p_ReturnValue,
+                                    TArgs &&...p_Args)
+      {
+        return call_function_get_return(
+            p_Function.module, p_Function.declaration.c_str(),
+            p_ReturnValue, std::forward<TArgs>(p_Args)...);
       }
 
       struct StructInfo
@@ -237,5 +299,5 @@ namespace Low {
       void LOW_CORE_API
       register_scripting_callback(Util::Function<void()> p_Callback);
     } // namespace Scripting
-  } // namespace Core
+  }   // namespace Core
 } // namespace Low

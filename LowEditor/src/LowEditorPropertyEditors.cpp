@@ -357,6 +357,58 @@ namespace Low {
         }
       }
 
+      static bool render_struct_property_editor(
+          const Util::String &p_Label, void *p_Value,
+          const Util::TypeIdentifier p_Identifier)
+      {
+        Util::Optional<StructPropertyEditorFn> l_PropertyEditor =
+            find_struct_property_editor(p_Identifier);
+
+        if (l_PropertyEditor.has_value()) {
+          return l_PropertyEditor.value()(p_Value);
+        } else {
+          return render_struct_editor_standalone(p_Identifier,
+                                                 p_Value);
+        }
+      }
+
+      static bool render_struct_variant_property_editor_default(
+          const Util::TypeIdentifier p_Identifier, void *p_Ptr)
+      {
+        Util::RTTI::StructVariantInfo &l_Info =
+            Util::get_struct_variant_info(p_Identifier);
+        const u32 l_Count =
+            static_cast<u32>(l_Info.struct_identifiers.size());
+
+        const Util::TypeIdentifier l_CurrentType =
+            l_Info.instance_type(p_Ptr);
+
+        void *l_DataPtr = l_Info.data_ptr(p_Ptr);
+
+        // TODO: Allow switching types
+
+        const bool l_Result = render_struct_property_editor(
+            "", l_DataPtr, l_CurrentType);
+
+        return l_Result;
+      }
+
+      static bool render_struct_variant_property_editor(
+          const Util::String &p_Label, void *p_Value,
+          const Util::TypeIdentifier p_Identifier)
+      {
+        Util::Optional<StructPropertyEditorFn> l_PropertyEditor =
+            find_struct_variant_property_editor(p_Identifier);
+
+        if (l_PropertyEditor.has_value()) {
+          return l_PropertyEditor.value()(p_Value);
+        } else {
+          return render_struct_variant_property_editor_default(
+              p_Identifier, p_Value);
+        }
+        return false;
+      }
+
       static bool render_asset_selector_row(
           const Util::FileSystem::FileWatcher &p_FileWatcher,
           const AssetType p_AssetType, const bool p_Selected)
@@ -2066,6 +2118,13 @@ namespace Low {
         } else if (p_SingleType == Util::RTTI::PropertyType::HANDLE) {
           l_Result = render_handle_selector(
               l_Label, Util::Handle::type_id(p_Type), (u64 *)p_Value);
+        } else if (p_SingleType == Util::RTTI::PropertyType::STRUCT) {
+          l_Result =
+              render_struct_property_editor(l_Label, p_Value, p_Type);
+        } else if (p_SingleType ==
+                   Util::RTTI::PropertyType::STRUCT_VARIANT) {
+          l_Result = render_struct_variant_property_editor(
+              l_Label, p_Value, p_Type);
         }
         ImGui::EndGroup();
 
@@ -2643,9 +2702,10 @@ namespace Low {
         return l_Changed;
       }
 
-      void render_struct_editor_standalone(
+      bool render_struct_editor_standalone(
           Util::TypeIdentifier p_StructType, void *p_StructPtr)
       {
+        bool l_Result = false;
         const Util::RTTI::StructInfo &l_StructInfo =
             Util::get_struct_info(p_StructType);
         for (const Util::RTTI::StructFieldInfo &i_Field :
@@ -2659,16 +2719,20 @@ namespace Low {
 
           const Util::String i_Label =
               Low::Editor::prettify_name(i_Field.name);
-          render_line(
-              i_Label,
-              [&i_Field, &l_StructInfo, p_StructPtr]() -> bool {
-                return render_detail_editor(
-                    i_Field.type, i_Field.container,
-                    i_Field.referenced_type,
-                    reinterpret_cast<std::byte *>(p_StructPtr) +
-                        i_Field.offset);
-              });
+          if (render_line(
+                  i_Label,
+                  [&i_Field, &l_StructInfo, p_StructPtr]() -> bool {
+                    return render_detail_editor(
+                        i_Field.type, i_Field.container,
+                        i_Field.referenced_type,
+                        reinterpret_cast<std::byte *>(p_StructPtr) +
+                            i_Field.offset);
+                  })) {
+            l_Result = true;
+          }
         }
+
+        return l_Result;
       }
 
     } // namespace PropertyEditors

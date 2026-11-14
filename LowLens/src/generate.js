@@ -763,6 +763,10 @@ function struct_helper_namespace(p_Struct) {
   return `${full_struct_type(p_Struct)}Struct`;
 }
 
+function struct_variant_helper_namespace(p_StructVariant) {
+  return `${full_struct_type(p_StructVariant)}StructVariant`;
+}
+
 // Prefix for exported declarations, empty when the module has no API macro
 function api_prefix(p_ApiMacro) {
   return p_ApiMacro ? `${p_ApiMacro} ` : "";
@@ -1039,6 +1043,39 @@ function generate_struct_scripting_registration(p_Struct) {
     "l_ScriptingInfo.visual_script_info",
   );
   t += `    Low::Core::Scripting::register_struct(l_ScriptingInfo);\n`;
+  t += `  }\n`;
+  return t;
+}
+
+function generate_struct_variant_rtti_registration(p_StructVariant, p_ModuleName) {
+  const l_FullType = full_struct_type(p_StructVariant);
+
+  let t = "";
+
+  t += `  {\n`;
+  t += `    using Variant = ${l_FullType};\n`;
+  t += `    using Traits = Low::Util::RTTI::StructVariantTraits<Variant>;\n`;
+  t += `    const Low::Util::TypeIdentifier l_Identifier(N(${p_ModuleName}), N(${p_StructVariant.name}));\n`;
+  t += `    Low::Util::RTTI::StructVariantInfo l_Info;\n`;
+  t += `    l_Info.identifier = l_Identifier;\n`;
+  t += `    l_Info.name = l_Identifier.name;\n`;
+  t += `    Traits::fill_struct_identifiers(l_Info.struct_identifiers);\n`;
+  t += `    l_Info.instance_type = [](const void *p_Value) {\n`;
+  t += `      return Traits::instance_type(*static_cast<const Variant *>(p_Value));\n`;
+  t += `    };\n`;
+  t += `    l_Info.data_ptr = [](void *p_Value) {\n`;
+  t += `      return Traits::data_ptr(*static_cast<Variant *>(p_Value));\n`;
+  t += `    };\n`;
+  t += `    l_Info.emplace_by_identifier = [](void *p_Value, Low::Util::TypeIdentifier p_Alternative) {\n`;
+  t += `      return Traits::emplace_by_identifier(*static_cast<Variant *>(p_Value), p_Alternative);\n`;
+  t += `    };\n`;
+  t += `    l_Info.create_by_identifier = [](Low::Util::TypeIdentifier p_Alternative) {\n`;
+  t += `      auto *l_Value = new Variant(Traits::create_by_identifier(p_Alternative));\n`;
+  t += `      return Low::Util::RTTI::StructVariantInfo::Instance(l_Value, [](void *p_Value) {\n`;
+  t += `        delete static_cast<Variant *>(p_Value);\n`;
+  t += `      });\n`;
+  t += `    };\n`;
+  t += `    Low::Util::register_struct_variant_info(l_Identifier, l_Info);\n`;
   t += `  }\n`;
   return t;
 }
@@ -1347,6 +1384,11 @@ function generate_module_file(
 
   for (const i_Struct of p_Structs) {
     t += generate_struct_rtti_registration(i_Struct, p_ModuleName);
+    t += `\n`;
+  }
+
+  for (const i_StructVariant of p_StructVariants) {
+    t += generate_struct_variant_rtti_registration(i_StructVariant, p_ModuleName);
     t += `\n`;
   }
 

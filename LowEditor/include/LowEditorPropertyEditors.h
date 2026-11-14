@@ -110,7 +110,7 @@ namespace Low {
                        const Util::Function<bool()> &p_DrawEditor,
                        RenderLineResult *p_Result = nullptr);
 
-      void LOW_EDITOR_API render_struct_editor_standalone(
+      bool LOW_EDITOR_API render_struct_editor_standalone(
           Util::TypeIdentifier p_StructType, void *p_StructPtr);
 
       bool LOW_EDITOR_API render_struct_editor(
@@ -173,5 +173,5 @@ namespace Low {
         return l_Changed;
       }
     } // namespace PropertyEditors
-  } // namespace Editor
+  }   // namespace Editor
 } // namespace Low
