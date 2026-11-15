@@ -776,9 +776,9 @@ namespace Low {
 
           it->second.set(
               l_Handle,
-              &get_prefab()
-                   .get_components()[p_ComponentType][it->first]
-                   .m_Bool);
+              get_prefab()
+                  .get_components()[p_ComponentType][it->first]
+                  .get_data());
         }
 
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_update_component_from_prefab

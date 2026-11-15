@@ -28,9 +28,9 @@ namespace Low {
             i_Name.c_str(),
             [i_Name, &p_Storage, i_PropertyType]() -> bool {
               Util::Variant i_VarValue;
-              i_VarValue.m_Type = Util::property_type_to_variant_type(
-                  (Util::RTTI::PropertyType::Enum)i_PropertyType);
-              if (i_VarValue.m_Type == Util::VariantType::String) {
+              i_VarValue.set_type(Util::property_type_to_variant_type(
+                  (Util::RTTI::PropertyType::Enum)i_PropertyType));
+              if (i_VarValue.get_type() == Util::VariantType::String) {
                 Util::String i_Str = "";
                 i_VarValue = i_Str;
               }

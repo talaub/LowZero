@@ -581,16 +581,15 @@ namespace Low {
                 Scripting::ClassInstance i_ClassInstance =
                     i_System.get_value().script.instance;
 
-                if (i_Val.m_Type == Util::VariantType::String) {
+                if (i_Val.get_type() == Util::VariantType::String) {
                   const Util::String i_Str = i_Val.as_string();
 
                   i_ClassInstance.set_member(i_Name, &i_Str,
                                              sizeof(Util::String));
                 } else {
                   i_ClassInstance.set_member(
-                      i_Name, &i_Val.m_Bool,
-                      Util::variant_type_size(
-                          (Util::VariantType::Enum)i_Val.m_Type));
+                      i_Name, i_Val.get_data(),
+                      Util::variant_type_size(i_Val.get_type()));
                 }
               }
             }

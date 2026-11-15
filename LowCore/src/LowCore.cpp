@@ -311,7 +311,7 @@ namespace Low {
     static void initialize_globals()
     {
       Util::Globals::set(N(LOW_SCREEN_OFFSET),
-                         Util::Variant(Math::UVector2(0, 0)));
+                         Util::Variant(Math::Vector2(0.0f, 0.0f)));
     }
 
     void initialize()

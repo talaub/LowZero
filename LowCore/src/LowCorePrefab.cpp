@@ -975,7 +975,7 @@ namespace Low {
                                                   &i_Shape);
           } else if (i_PropPos != cit->second.end()) {
             i_TypeInfo.properties[pit->first].set(
-                i_Component, &i_PropPos->second.m_Bool);
+                i_Component, i_PropPos->second.get_data());
           }
         }
       }

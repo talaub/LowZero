@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <chrono>
 #include <type_traits>
+#include <variant>
 
 #include "LowMath.h"
 #include "LowUtilName.h"
@@ -259,8 +260,72 @@ namespace Low {
         u8 (*entry_value)(Name);
       };
 
+      template <typename T> struct EnumTraits;
+
       template <typename T> struct StructTraits;
       template <typename T> struct StructVariantTraits;
+
+      namespace Detail {
+        // operator== of std::variant and the EASTL containers accepts
+        // any element type and only fails once instantiated, so look
+        // through them at their elements
+        template <typename T>
+        struct EqualityComparable
+            : std::bool_constant<requires(const T &p_A, const T &p_B) {
+                p_A == p_B;
+              }>
+        {};
+
+        template <typename... Ts>
+        struct EqualityComparable<std::variant<Ts...>>
+            : std::bool_constant<(EqualityComparable<Ts>::value && ...)>
+        {};
+
+        template <typename T, typename TAllocator>
+        struct EqualityComparable<eastl::vector<T, TAllocator>>
+            : EqualityComparable<T>
+        {};
+
+        template <typename T, typename TCompare, typename TAllocator>
+        struct EqualityComparable<eastl::set<T, TCompare, TAllocator>>
+            : EqualityComparable<T>
+        {};
+
+        template <typename K, typename V, typename TCompare,
+                  typename TAllocator>
+        struct EqualityComparable<
+            eastl::map<K, V, TCompare, TAllocator>>
+            : std::bool_constant<EqualityComparable<K>::value &&
+                                 EqualityComparable<V>::value>
+        {};
+      } // namespace Detail
+
+      template <typename T>
+      inline constexpr bool IsEqualityComparable =
+          Detail::EqualityComparable<std::remove_cv_t<T>>::value;
+
+      template <typename T> struct StructOps
+      {
+        static void default_construct(void *p_Memory)
+        {
+          new (p_Memory) T();
+        }
+
+        static void copy_construct(void *p_Memory, const void *p_Other)
+        {
+          new (p_Memory) T(*static_cast<const T *>(p_Other));
+        }
+
+        static void destruct(void *p_Memory)
+        {
+          static_cast<T *>(p_Memory)->~T();
+        }
+
+        static void assign(void *p_Self, const void *p_Other)
+        {
+          *static_cast<T *>(p_Self) = *static_cast<const T *>(p_Other);
+        }
+      };
 
       struct StructFieldInfo
       {
@@ -289,6 +354,14 @@ namespace Low {
                           void *) = nullptr;
         void (*deserialize)(const Low::Util::Serial::Node &,
                             void *) = nullptr;
+
+        void (*default_construct)(void *p_Memory) = nullptr;
+        void (*copy_construct)(void *p_Memory,
+                               const void *p_Other) = nullptr;
+        void (*destruct)(void *p_Memory) = nullptr;
+        void (*assign)(void *p_Self, const void *p_Other) = nullptr;
+        // Null if a field type has no operator==
+        bool (*equals)(const void *p_A, const void *p_B) = nullptr;
 
         List<StructFieldInfo> fields;
 

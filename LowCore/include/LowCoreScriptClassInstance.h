@@ -9,6 +9,9 @@
 
 // LOW_CODEGEN:BEGIN:CUSTOM:HEADER_CODE
 
+#include "LowCoreDelegateSignature.h"
+#include "LowUtilVariant.h"
+
 #include <type_traits>
 // LOW_CODEGEN::END::CUSTOM:HEADER_CODE
 
@@ -192,6 +195,13 @@ namespace Low {
                                     size_t p_ReturnSize);
 
         bool call_method_by_name(Low::Util::Name p_MethodName);
+
+        bool call_method_by_name(
+            Low::Util::Name p_MethodName,
+            const Low::Util::List<Low::Util::Variant> &p_Args);
+
+        bool get_method_signature(Low::Util::Name p_MethodName,
+                                  DelegateSignature &p_Signature);
 
       private:
         bool call_method_internal(const char *p_Declaration,

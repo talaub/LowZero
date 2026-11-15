@@ -37,7 +37,7 @@ namespace Low {
         Handle,
         Struct,
         Enum,
-        Signal,
+        Delegate,
         Dynamic
       };
 
@@ -757,9 +757,10 @@ namespace Low {
       string_to_pin_type(const Util::String &p_Type);
 
       LOW_EDITOR_API PinType
-      variant_type_to_pin_type(u8 p_VariantType);
+      variant_type_to_pin_type(Util::VariantType p_VariantType);
 
-      LOW_EDITOR_API u8 pin_to_variant_type(const Pin &p_Pin);
+      LOW_EDITOR_API Util::VariantType
+      pin_to_variant_type(const Pin &p_Pin);
 
       // Returns the element type; container and concrete type IDs
       // stay separate.

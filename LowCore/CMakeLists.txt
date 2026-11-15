@@ -202,12 +202,12 @@ target_compile_options(LowCore PRIVATE
   $<$<CXX_COMPILER_ID:MSVC>:/bigobj>
 )
 
-target_include_directories(LowCore PRIVATE
+target_include_directories(LowCore PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/angelscript/sdk/angelscript/include
   ${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/angelscript/sdk/add_on
 )
 
-target_sources(LowCore PRIVATE
+target_sources(LowCore PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/angelscript/sdk/add_on/scriptstdstring/scriptstdstring.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/angelscript/sdk/add_on/scriptarray/scriptarray.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../LowDependencies/angelscript/sdk/add_on/scriptbuilder/scriptbuilder.cpp
@@ -227,8 +227,11 @@ target_link_libraries(LowCore PRIVATE
   Recast
   Detour
   DetourCrowd
-  angelscript
   #assimp
+)
+
+target_link_libraries(LowCore PUBLIC
+  angelscript
 )
 function(mark_includes_as_system consumer thirdparty)
   if (NOT TARGET "${consumer}" OR NOT TARGET "${thirdparty}")

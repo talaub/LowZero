@@ -127,8 +127,8 @@ namespace Low {
         LOW_EDITOR_API void register_nodes(Graph &p_Graph);
       } // namespace FunctionNodes
 
-      namespace SignalNodes {
-        struct LOW_EDITOR_API MakeSignalNode : public Node
+      namespace DelegateNodes {
+        struct LOW_EDITOR_API MakeDelegateNode : public Node
         {
           Util::String function_name;
           Util::Name get_name() const override;
@@ -148,7 +148,7 @@ namespace Low {
         };
 
         LOW_EDITOR_API void register_nodes(Graph &p_Graph);
-      } // namespace SignalNodes
+      } // namespace DelegateNodes
     }   // namespace VisualScript
   }     // namespace Editor
 } // namespace Low

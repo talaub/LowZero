@@ -160,7 +160,7 @@ namespace Low {
           case PinType::Vector4:
           case PinType::Quaternion:
             return IM_COL32(76, 200, 196, 255);
-          case PinType::Signal:
+          case PinType::Delegate:
             return IM_COL32(240, 180, 40, 255);
           case PinType::Dynamic:
             return IM_COL32(120, 120, 120, 255);
@@ -440,8 +440,8 @@ namespace Low {
             p_CompileContext.main_code.append(")");
             return;
           }
-          case PinType::Signal:
-            p_CompileContext.main_code.append("Signal()");
+          case PinType::Delegate:
+            p_CompileContext.main_code.append("Delegate()");
             return;
           default:
             p_CompileContext.main_code.append("0");
@@ -728,7 +728,7 @@ namespace Low {
         EnumNodes::register_nodes(p_Graph);
         StructNodes::register_nodes(p_Graph);
         ArrayNodes::register_nodes(p_Graph);
-        SignalNodes::register_nodes(p_Graph);
+        DelegateNodes::register_nodes(p_Graph);
       }
 
       ScriptContextRegistry &get_script_context_registry()
@@ -1358,8 +1358,8 @@ namespace Low {
           return "Vector4";
         case PinType::Quaternion:
           return "Quaternion";
-        case PinType::Signal:
-          return "Signal";
+        case PinType::Delegate:
+          return "Delegate";
         case PinType::Handle:
           if ((u64)p_HandleType != 0 &&
               Util::Handle::is_registered_type(p_HandleType)) {
@@ -1631,8 +1631,8 @@ namespace Low {
         Pin l_Pin = p_Pin;
         if (l_Pin.type != PinType::Execution &&
             l_Pin.type != PinType::Dynamic &&
-            l_Pin.type != PinType::Signal &&
-            l_Pin.default_value.m_Type !=
+            l_Pin.type != PinType::Delegate &&
+            l_Pin.default_value.get_type() !=
                 pin_to_variant_type(l_Pin)) {
           l_Pin.default_value = default_value_for_pin(l_Pin);
         }
@@ -3346,8 +3346,8 @@ namespace Low {
           return "Struct";
         case PinType::Enum:
           return "Enum";
-        case PinType::Signal:
-          return "Signal";
+        case PinType::Delegate:
+          return "Delegate";
         case PinType::Dynamic:
           return "Dynamic";
         }
@@ -3390,8 +3390,8 @@ namespace Low {
         if (p_Type == "Enum") {
           return PinType::Enum;
         }
-        if (p_Type == "Signal") {
-          return PinType::Signal;
+        if (p_Type == "Delegate") {
+          return PinType::Delegate;
         }
         if (p_Type == "Dynamic") {
           return PinType::Dynamic;
@@ -3400,7 +3400,7 @@ namespace Low {
         return PinType::Dynamic;
       }
 
-      PinType variant_type_to_pin_type(u8 p_VariantType)
+      PinType variant_type_to_pin_type(Util::VariantType p_VariantType)
       {
         switch (p_VariantType) {
         case Util::VariantType::Bool:
@@ -3534,7 +3534,7 @@ namespace Low {
         return l_Default;
       }
 
-      u8 pin_to_variant_type(const Pin &p_Pin)
+      Util::VariantType pin_to_variant_type(const Pin &p_Pin)
       {
         switch (p_Pin.type) {
         case PinType::Bool:

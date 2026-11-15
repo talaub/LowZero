@@ -391,12 +391,12 @@ namespace Low {
         return std::string(l_Value.data(), l_Value.size());
       }
 
-      template <typename T, Util::VariantType::Enum TType>
+      template <typename T, Util::VariantType TType>
       static void variant_get(asIScriptGeneric *p_Gen)
       {
         const auto &l_Self =
             *static_cast<const Util::Variant *>(p_Gen->GetObject());
-        if (l_Self.m_Type != TType) {
+        if (l_Self.get_type() != TType) {
           asGetActiveContext()->SetException("Variant type mismatch");
           return;
         }
@@ -408,7 +408,8 @@ namespace Low {
       {
         const auto *l_Self =
             static_cast<const Util::Variant *>(p_Gen->GetObject());
-        p_Gen->SetReturnDWord(l_Self->m_Type);
+        p_Gen->SetReturnDWord(
+            static_cast<asDWORD>(l_Self->get_type()));
       }
 
       static void variant_equals(asIScriptGeneric *p_Gen)
@@ -419,7 +420,7 @@ namespace Low {
         p_Gen->SetReturnByte(l_Self == l_Other);
       }
 
-      template <typename T, Util::VariantType::Enum TType>
+      template <typename T, Util::VariantType TType>
       static void register_variant_value(asIScriptEngine *p_Engine,
                                          const char *p_TypeName,
                                          const char *p_Parameter,
@@ -427,7 +428,8 @@ namespace Low {
       {
         int r = p_Engine->SetDefaultNamespace("VariantType");
         LOW_ASSERT(r >= 0, "Failed to set VariantType namespace");
-        r = p_Engine->RegisterEnumValue("Enum", p_TypeName, TType);
+        r = p_Engine->RegisterEnumValue("Enum", p_TypeName,
+                                       static_cast<int>(TType));
         LOW_ASSERT(r >= 0, "Failed to register Variant type tag");
         r = p_Engine->SetDefaultNamespace("");
         LOW_ASSERT(r >= 0, "Failed to reset namespace");
@@ -542,102 +544,379 @@ namespace Low {
       }
       // END REGISTER VARIANT
       // ------------------------------------------------------
-      // BEGIN REGISTER SIGNAL
-      static void
-      signal_default_construct(Low::Core::Signal *p_Memory)
+      // BEGIN REGISTER DELEGATE
+      static bool
+      delegate_template_callback(asITypeInfo *p_Type,
+                                 bool &p_DontGarbageCollect)
       {
-        new (p_Memory) Low::Core::Signal();
+        p_DontGarbageCollect = true;
+
+        asIScriptEngine *l_Engine = p_Type->GetEngine();
+        asITypeInfo *l_SubType = p_Type->GetSubType();
+
+        if (!(p_Type->GetSubTypeId() & asTYPEID_OBJHANDLE) ||
+            !l_SubType || !(l_SubType->GetFlags() & asOBJ_FUNCDEF)) {
+          l_Engine->WriteMessage(
+              "", 0, 0, asMSGTYPE_ERROR,
+              "Delegate<T> requires T to be a funcdef handle, like "
+              "Delegate<MyFuncdef@>");
+          return false;
+        }
+
+        const Low::Core::DelegateSignature l_Signature =
+            Low::Core::Scripting::delegate_signature_from_function(
+                l_SubType->GetFuncdefSignature());
+        if (!l_Signature.is_valid()) {
+          const Low::Util::String l_Message =
+              Low::Util::String("Delegate<") + l_SubType->GetName() +
+              "@> uses types that are not supported in delegates: " +
+              l_Signature.to_string();
+          l_Engine->WriteMessage("", 0, 0, asMSGTYPE_ERROR,
+                                 l_Message.c_str());
+          return false;
+        }
+
+        return true;
+      }
+
+      static void delegate_default_construct(asITypeInfo *p_Type,
+                                             void *p_Memory)
+      {
+        new (p_Memory) Low::Core::Delegate(
+            Low::Core::Scripting::delegate_signature_from_function(
+                p_Type->GetSubType()->GetFuncdefSignature()));
       }
 
       static void
-      signal_copy_construct(const Low::Core::Signal &p_Other,
-                            Low::Core::Signal *p_Memory)
+      delegate_copy_construct(asITypeInfo *,
+                              const Low::Core::Delegate *p_Other,
+                              void *p_Memory)
       {
-        new (p_Memory) Low::Core::Signal(p_Other);
+        new (p_Memory) Low::Core::Delegate(*p_Other);
       }
 
-      static void signal_destruct(Low::Core::Signal *p_Memory)
+      static void delegate_destruct(Low::Core::Delegate *p_Memory)
       {
-        p_Memory->~Signal();
+        p_Memory->~Delegate();
       }
 
-      static Low::Core::Signal &
-      signal_assign(const Low::Core::Signal &p_Other,
-                    Low::Core::Signal *p_Self)
+      static Low::Core::Delegate &
+      delegate_assign(const Low::Core::Delegate &p_Other,
+                      Low::Core::Delegate *p_Self)
       {
         *p_Self = p_Other;
         return *p_Self;
       }
 
-      static void signal_invoke(Low::Core::Signal *p_Self)
+      static bool delegate_is_bound(Low::Core::Delegate *p_Self)
       {
-        p_Self->invoke();
+        return p_Self->is_bound();
       }
 
-      static Low::Core::Signal
-      make_signal(void *p_TargetRef, int,
-                  const std::string &p_MethodName)
+      static void delegate_unbind(Low::Core::Delegate *p_Self)
       {
-        Low::Core::Scripting::ClassInstance l_Instance =
-            Low::Core::Scripting::find_instance_by_script_object(
-                p_TargetRef);
+        p_Self->unbind();
+      }
 
-        if (!l_Instance.is_alive()) {
-          return Low::Core::Signal();
+      static Low::Core::ScriptFunction
+      find_script_function(asIScriptFunction *p_Function)
+      {
+        Low::Core::ScriptFunction *l_Functions =
+            Low::Core::ScriptFunction::living_instances();
+        for (u32 i = 0; i < Low::Core::ScriptFunction::living_count();
+             ++i) {
+          if (l_Functions[i].get_ptr() == (char *)p_Function) {
+            return l_Functions[i];
+          }
         }
 
-        return Low::Core::Signal(
-            Low::Core::InstanceScriptCallable::bind(
-                l_Instance, Low::Util::Name(p_MethodName.c_str())));
+        return Low::Core::ScriptFunction();
       }
 
-      static void expose_signal(asIScriptEngine *p_Engine)
+      static bool delegate_bind(void *p_FunctionRef,
+                                Low::Core::Delegate *p_Self)
+      {
+        asIScriptFunction *l_Function =
+            *(asIScriptFunction **)p_FunctionRef;
+        LOW_EXPECT_RETURN_FALSE(
+            l_Function != nullptr,
+            "Cannot bind a null function to a delegate.");
+
+        if (l_Function->GetFuncType() == asFUNC_DELEGATE) {
+          Low::Core::Scripting::ClassInstance l_Instance =
+              Low::Core::Scripting::find_instance_by_script_object(
+                  l_Function->GetDelegateObject());
+          LOW_EXPECT_RETURN_FALSE(
+              l_Instance.is_alive(),
+              "Delegates can only bind methods of engine spawned "
+              "script instances, like controllers or gameplay "
+              "systems.");
+
+          return p_Self->bind_method(
+              l_Instance,
+              Low::Util::Name(
+                  l_Function->GetDelegateFunction()->GetName()));
+        }
+
+        Low::Core::ScriptFunction l_ScriptFunction =
+            find_script_function(l_Function);
+        LOW_EXPECT_RETURN_FALSE(
+            l_ScriptFunction.is_alive(),
+            "Delegates can only bind named global script functions "
+            "or methods of script instances.");
+
+        return p_Self->bind_function(l_ScriptFunction);
+      }
+
+      static bool push_script_value(
+          Low::Util::List<Low::Util::Variant> &p_Args,
+          const void *p_Value, const Low::Core::DelegateType &p_Type)
+      {
+        if (p_Type.container != Low::Util::RTTI::ContainerType::NONE) {
+          return false;
+        }
+
+        switch (p_Type.type) {
+        case Low::Util::RTTI::PropertyType::BOOL:
+          p_Args.push_back(Low::Util::Variant(*(const bool *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::INT:
+          p_Args.push_back(
+              Low::Util::Variant(*(const int32_t *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::ENUM:
+          p_Args.push_back(Low::Util::Variant::make_enum(
+              p_Type.identity, *(const int32_t *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::STRUCT:
+          p_Args.push_back(Low::Util::Variant::make_struct(
+              p_Type.identity, p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::UINT8:
+          p_Args.push_back(Low::Util::Variant(
+              static_cast<uint32_t>(*(const u8 *)p_Value)));
+          return true;
+        case Low::Util::RTTI::PropertyType::UINT16:
+          p_Args.push_back(Low::Util::Variant(
+              static_cast<uint32_t>(*(const u16 *)p_Value)));
+          return true;
+        case Low::Util::RTTI::PropertyType::UINT32:
+          p_Args.push_back(
+              Low::Util::Variant(*(const uint32_t *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::UINT64:
+          p_Args.push_back(
+              Low::Util::Variant(*(const uint64_t *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::FLOAT:
+          p_Args.push_back(Low::Util::Variant(*(const float *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::STRING:
+          p_Args.push_back(Low::Util::Variant(Low::Util::String(
+              ((const std::string *)p_Value)->c_str())));
+          return true;
+        case Low::Util::RTTI::PropertyType::NAME:
+          p_Args.push_back(
+              Low::Util::Variant(*(const Low::Util::Name *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::VECTOR2:
+          p_Args.push_back(
+              Low::Util::Variant(*(const Low::Math::Vector2 *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::VECTOR3:
+        case Low::Util::RTTI::PropertyType::COLORRGB:
+          p_Args.push_back(
+              Low::Util::Variant(*(const Low::Math::Vector3 *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::VECTOR4:
+        case Low::Util::RTTI::PropertyType::COLOR:
+          p_Args.push_back(
+              Low::Util::Variant(*(const Low::Math::Vector4 *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::QUATERNION:
+          p_Args.push_back(Low::Util::Variant(
+              *(const Low::Math::Quaternion *)p_Value));
+          return true;
+        case Low::Util::RTTI::PropertyType::HANDLE:
+          p_Args.push_back(
+              Low::Util::Variant(*(const Low::Util::Handle *)p_Value));
+          return true;
+        default:
+          return false;
+        }
+      }
+
+      static void delegate_invoke_script(Low::Core::Delegate *p_Self,
+                                         const void *const *p_Values,
+                                         const int *p_TypeIds,
+                                         const u32 p_Count)
+      {
+        if (!p_Self->is_bound()) {
+          return;
+        }
+
+        const Low::Core::DelegateSignature &l_Signature =
+            p_Self->m_Signature;
+
+        LOW_EXPECT_RETURN(
+            p_Count == l_Signature.parameters.size(),
+            "Delegate invoked with "
+                << p_Count << " arguments but its signature is "
+                << l_Signature.to_string().c_str() << ".");
+
+        Low::Util::List<Low::Util::Variant> l_Args;
+        for (u32 i = 0; i < p_Count; ++i) {
+          const Low::Core::DelegateType l_Type =
+              Low::Core::Scripting::delegate_type_from_type_id(
+                  p_TypeIds[i]);
+
+          LOW_EXPECT_RETURN(
+              l_Type.is_compatible_with(l_Signature.parameters[i]),
+              "Delegate argument "
+                  << i << " is " << l_Type.to_string().c_str()
+                  << " but its signature expects "
+                  << l_Signature.parameters[i].to_string().c_str()
+                  << ".");
+
+          LOW_EXPECT_RETURN(
+              push_script_value(l_Args, p_Values[i], l_Type),
+              "Delegate argument "
+                  << i << " of type " << l_Type.to_string().c_str()
+                  << " can not be passed through a delegate yet.");
+        }
+
+        const Low::Util::List<Low::Util::Variant> &l_FinalArgs = l_Args;
+        p_Self->invoke(l_FinalArgs);
+      }
+
+      static void delegate_invoke_0(Low::Core::Delegate *p_Self)
+      {
+        delegate_invoke_script(p_Self, nullptr, nullptr, 0);
+      }
+
+      static void delegate_invoke_1(void *p_A, int p_ATypeId,
+                                    Low::Core::Delegate *p_Self)
+      {
+        const void *l_Values[] = {p_A};
+        const int l_TypeIds[] = {p_ATypeId};
+        delegate_invoke_script(p_Self, l_Values, l_TypeIds, 1);
+      }
+
+      static void delegate_invoke_2(void *p_A, int p_ATypeId, void *p_B,
+                                    int p_BTypeId,
+                                    Low::Core::Delegate *p_Self)
+      {
+        const void *l_Values[] = {p_A, p_B};
+        const int l_TypeIds[] = {p_ATypeId, p_BTypeId};
+        delegate_invoke_script(p_Self, l_Values, l_TypeIds, 2);
+      }
+
+      static void delegate_invoke_3(void *p_A, int p_ATypeId, void *p_B,
+                                    int p_BTypeId, void *p_C,
+                                    int p_CTypeId,
+                                    Low::Core::Delegate *p_Self)
+      {
+        const void *l_Values[] = {p_A, p_B, p_C};
+        const int l_TypeIds[] = {p_ATypeId, p_BTypeId, p_CTypeId};
+        delegate_invoke_script(p_Self, l_Values, l_TypeIds, 3);
+      }
+
+      static void delegate_invoke_4(void *p_A, int p_ATypeId, void *p_B,
+                                    int p_BTypeId, void *p_C,
+                                    int p_CTypeId, void *p_D,
+                                    int p_DTypeId,
+                                    Low::Core::Delegate *p_Self)
+      {
+        const void *l_Values[] = {p_A, p_B, p_C, p_D};
+        const int l_TypeIds[] = {p_ATypeId, p_BTypeId, p_CTypeId,
+                                 p_DTypeId};
+        delegate_invoke_script(p_Self, l_Values, l_TypeIds, 4);
+      }
+
+      static void expose_delegate(asIScriptEngine *p_Engine)
       {
         int r = 0;
 
         r = p_Engine->RegisterObjectType(
-            "Signal", sizeof(Low::Core::Signal),
-            asOBJ_VALUE | asGetTypeTraits<Low::Core::Signal>() |
+            "Delegate<class T>", sizeof(Low::Core::Delegate),
+            asOBJ_VALUE | asOBJ_TEMPLATE |
+                asGetTypeTraits<Low::Core::Delegate>() |
                 asOBJ_APP_CLASS_CDAK);
-        LOW_ASSERT(r >= 0, "Failed to register Signal type");
+        LOW_ASSERT(r >= 0, "Failed to register Delegate type");
 
         r = p_Engine->RegisterObjectBehaviour(
-            "Signal", asBEHAVE_CONSTRUCT, "void f()",
-            asFUNCTION(signal_default_construct),
+            "Delegate<T>", asBEHAVE_TEMPLATE_CALLBACK,
+            "bool f(int&in, bool&out)",
+            asFUNCTION(delegate_template_callback), asCALL_CDECL);
+        LOW_ASSERT(r >= 0, "Failed to register Delegate callback");
+
+        r = p_Engine->RegisterObjectBehaviour(
+            "Delegate<T>", asBEHAVE_CONSTRUCT, "void f(int&in)",
+            asFUNCTION(delegate_default_construct),
             asCALL_CDECL_OBJLAST);
-        LOW_ASSERT(r >= 0, "Failed to register Signal default ctor");
+        LOW_ASSERT(r >= 0, "Failed to register Delegate default ctor");
 
         r = p_Engine->RegisterObjectBehaviour(
-            "Signal", asBEHAVE_CONSTRUCT, "void f(const Signal &in)",
-            asFUNCTION(signal_copy_construct), asCALL_CDECL_OBJLAST);
-        LOW_ASSERT(r >= 0, "Failed to register Signal copy ctor");
+            "Delegate<T>", asBEHAVE_CONSTRUCT,
+            "void f(int&in, const Delegate<T> &in)",
+            asFUNCTION(delegate_copy_construct), asCALL_CDECL_OBJLAST);
+        LOW_ASSERT(r >= 0, "Failed to register Delegate copy ctor");
 
         r = p_Engine->RegisterObjectBehaviour(
-            "Signal", asBEHAVE_DESTRUCT, "void f()",
-            asFUNCTION(signal_destruct), asCALL_CDECL_OBJLAST);
-        LOW_ASSERT(r >= 0, "Failed to register Signal dtor");
+            "Delegate<T>", asBEHAVE_DESTRUCT, "void f()",
+            asFUNCTION(delegate_destruct), asCALL_CDECL_OBJLAST);
+        LOW_ASSERT(r >= 0, "Failed to register Delegate dtor");
 
         r = p_Engine->RegisterObjectMethod(
-            "Signal", "Signal &opAssign(const Signal &in)",
-            asFUNCTION(signal_assign), asCALL_CDECL_OBJLAST);
-        LOW_ASSERT(r >= 0, "Failed to register Signal assignment");
+            "Delegate<T>", "Delegate<T> &opAssign(const Delegate<T> &in)",
+            asFUNCTION(delegate_assign), asCALL_CDECL_OBJLAST);
+        LOW_ASSERT(r >= 0, "Failed to register Delegate assignment");
 
-        r = p_Engine->RegisterObjectMethod("Signal", "void invoke()",
-                                           asFUNCTION(signal_invoke),
-                                           asCALL_CDECL_OBJLAST);
-        LOW_ASSERT(r >= 0, "Failed to register Signal::invoke");
+        r = p_Engine->RegisterObjectMethod(
+            "Delegate<T>", "bool is_bound() const",
+            asFUNCTION(delegate_is_bound), asCALL_CDECL_OBJLAST);
+        LOW_ASSERT(r >= 0, "Failed to register Delegate::is_bound");
 
-        r = p_Engine->RegisterObjectMethod("Signal", "void opCall()",
-                                           asFUNCTION(signal_invoke),
-                                           asCALL_CDECL_OBJLAST);
-        LOW_ASSERT(r >= 0, "Failed to register Signal::opCall");
+        r = p_Engine->RegisterObjectMethod(
+            "Delegate<T>", "void unbind()", asFUNCTION(delegate_unbind),
+            asCALL_CDECL_OBJLAST);
+        LOW_ASSERT(r >= 0, "Failed to register Delegate::unbind");
 
-        r = p_Engine->RegisterGlobalFunction(
-            "Signal make_signal(?&in, const string &in)",
-            asFUNCTION(make_signal), asCALL_CDECL);
-        LOW_ASSERT(r >= 0, "Failed to register make_signal");
+        r = p_Engine->RegisterObjectMethod(
+            "Delegate<T>", "bool bind(const T &in)",
+            asFUNCTION(delegate_bind), asCALL_CDECL_OBJLAST);
+        LOW_ASSERT(r >= 0, "Failed to register Delegate::bind");
+
+        const char *l_InvokeDecls[] = {
+            "void invoke()",
+            "void invoke(?&in)",
+            "void invoke(?&in, ?&in)",
+            "void invoke(?&in, ?&in, ?&in)",
+            "void invoke(?&in, ?&in, ?&in, ?&in)"};
+        const char *l_CallDecls[] = {
+            "void opCall()",
+            "void opCall(?&in)",
+            "void opCall(?&in, ?&in)",
+            "void opCall(?&in, ?&in, ?&in)",
+            "void opCall(?&in, ?&in, ?&in, ?&in)"};
+        const asSFuncPtr l_InvokeFunctions[] = {
+            asFUNCTION(delegate_invoke_0), asFUNCTION(delegate_invoke_1),
+            asFUNCTION(delegate_invoke_2), asFUNCTION(delegate_invoke_3),
+            asFUNCTION(delegate_invoke_4)};
+
+        for (int i = 0; i < 5; ++i) {
+          r = p_Engine->RegisterObjectMethod(
+              "Delegate<T>", l_InvokeDecls[i], l_InvokeFunctions[i],
+              asCALL_CDECL_OBJLAST);
+          LOW_ASSERT(r >= 0, "Failed to register Delegate::invoke");
+
+          r = p_Engine->RegisterObjectMethod(
+              "Delegate<T>", l_CallDecls[i], l_InvokeFunctions[i],
+              asCALL_CDECL_OBJLAST);
+          LOW_ASSERT(r >= 0, "Failed to register Delegate::opCall");
+        }
       }
-      // END REGISTER SIGNAL
+      // END REGISTER DELEGATE
       // ------------------------------------------------------
       // BEGIN REGISTER PHYSICS
       static bool physics_world_raycast(
@@ -1652,7 +1931,7 @@ namespace Low {
         expose_logger(p_Engine);
         expose_handle(p_Engine);
         expose_variant(p_Engine);
-        expose_signal(p_Engine);
+        expose_delegate(p_Engine);
         expose_physics(p_Engine);
         expose_runtime(p_Engine);
         expose_input(p_Engine);

@@ -6,6 +6,7 @@
 #include "LowCoreScriptClassInstance.h"
 #include "LowCoreScriptAsset.h"
 #include "LowCoreScriptClass.h"
+#include "LowCoreDelegateSignature.h"
 #include "LowMath.h"
 #include "LowUtilContainers.h"
 #include "LowUtilHandle.h"
@@ -18,6 +19,8 @@
 class asIScriptEngine;
 class CScriptBuilder;
 class asITypeInfo;
+class asIScriptFunction;
+class asIScriptContext;
 
 namespace Low {
   namespace Core {
@@ -267,8 +270,17 @@ namespace Low {
         VisualScriptTypeInfo visual_script_info;
       };
 
+      struct HandleTypeInfo
+      {
+        Util::Name bind_name;
+        Util::String bind_namespace = "";
+        Util::TypeIdentifier identifier;
+      };
+
       void LOW_CORE_API
       register_function(const FunctionInfo &p_FunctionInfo);
+      void LOW_CORE_API
+      register_handle_type(const HandleTypeInfo &p_HandleTypeInfo);
       void LOW_CORE_API register_enum(const EnumInfo &p_EnumInfo);
       void LOW_CORE_API
       register_struct(const StructInfo &p_StructInfo);
@@ -289,6 +301,29 @@ namespace Low {
       LOW_CORE_API
       const StructInfo &find_registered_struct_checked(
           Util::TypeIdentifier p_Identifier);
+
+      LOW_CORE_API
+      const Util::List<HandleTypeInfo> &get_registered_handle_types();
+      LOW_CORE_API
+      bool find_registered_handle_type(
+          const Util::String &p_Namespace, const Util::String &p_Name,
+          Util::TypeIdentifier &p_Identifier);
+
+      LOW_CORE_API
+      DelegateType delegate_type_from_type_id(const int p_TypeId);
+
+      LOW_CORE_API
+      DelegateSignature
+      delegate_signature_from_function(asIScriptFunction *p_Function);
+
+      LOW_CORE_API
+      bool get_function_signature(Module p_Module,
+                                  const Util::String &p_Declaration,
+                                  DelegateSignature &p_Signature);
+
+      LOW_CORE_API
+      bool set_variant_arg(asIScriptContext *p_Context, u32 p_Index,
+                           const Util::Variant &p_Variant);
 
       LOW_CORE_API
       const Util::List<EnumInfo> &get_registered_enums();

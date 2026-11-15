@@ -174,7 +174,7 @@ namespace Low {
             m_OldValue(p_OldValue), m_NewValue(p_NewValue)
       {
         LOW_EXPECT(p_Material.is_alive())<< "Created changelist operation for dead material" << LOW_LOG_END;
-        LOW_EXPECT(p_OldValue.m_Type == p_NewValue.m_Type) << "Material input types don't match for changelist operation" <<LOW_LOG_END;
+        LOW_EXPECT(p_OldValue.get_type() == p_NewValue.get_type()) << "Material input types don't match for changelist operation" <<LOW_LOG_END;
       }
 
       void execute(ChangeList &p_ChangeList,

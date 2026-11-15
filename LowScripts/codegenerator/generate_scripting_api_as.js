@@ -203,6 +203,15 @@ function generate_type_api(p_Type, db) {
     `r = p_Engine->RegisterObjectType("${p_Type.scripting_name}", sizeof(${l_TypeString}), asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);`,
   );
   t += line(`LOW_ASSERT(r >= 0, "Failed to expose ${l_TypeString} type.");`);
+  t += line(`Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;`);
+  t += line(
+    `l_HandleTypeInfo.bind_name = LOW_NAME("${p_Type.scripting_name}");`,
+  );
+  t += line(
+    `l_HandleTypeInfo.bind_namespace = "${p_Type.scripting_namespace}";`,
+  );
+  t += line(`l_HandleTypeInfo.identifier = ${l_TypeString}::IDENTIFIER;`);
+  t += line(`Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);`);
   if (p_Type.scripting_namespace.length > 0) {
     t += line(`r = p_Engine->SetDefaultNamespace("");`);
     t += line(
@@ -475,7 +484,12 @@ function main() {
 
   const db = build_database_for(l_Path);
 
-  const l_FilePath = `../LowCore/src/LowCoreScriptingRegister.gen.cpp`;
+  let l_FilePath = `../LowCore/src/LowCoreScriptingRegister.gen.cpp`;
+
+  if (l_Project) {
+    // TODO: hardcoded currently
+    l_FilePath = `../misteda/modules/Gameplay/src/MtdScriptingRegister.gen.cpp`;
+  }
 
   if (fs.existsSync(l_FilePath)) {
     l_OldCode = read_file(l_FilePath);
@@ -483,6 +497,7 @@ function main() {
 
   let l_IncludeCode = "";
   l_IncludeCode += line(`#include <angelscript.h>`);
+  l_IncludeCode += line(`#include "LowCoreScripting.h"`);
   l_IncludeCode += empty();
   let l_MainCode = "";
 
@@ -491,8 +506,17 @@ function main() {
   let l_ExposeCode =
     "namespace Low::Core { void expose_types(asIScriptEngine* p_Engine) {\n";
 
+  if (l_Project) {
+    // TODO: Hardcoded
+  l_RegisterCode =
+    "namespace Mtd { void register_types(asIScriptEngine* p_Engine) {\n";
+  l_ExposeCode =
+    "namespace Mtd { void expose_types(asIScriptEngine* p_Engine) {\n";
+  }
+
   for (const s of l_Types) {
     const i_Type = db.types[s.identifier];
+    console.log(i_Type);
     if (!i_Type.scripting_expose) {
       continue;
     }

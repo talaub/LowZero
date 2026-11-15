@@ -9,56 +9,85 @@
 #include "LowUtilSerialization.h"
 
 #include <cstddef>
+#include <memory>
 #include <type_traits>
+#include <variant>
 
 namespace Low {
   namespace Util {
-    namespace VariantType {
-      enum Enum
-      {
-        Bool,
-        Int32,
-        UInt32,
-        UInt64,
-        Float,
-        UVector2,
-        Vector2,
-        Vector3,
-        Vector4,
-        Quaternion,
-        Name,
-        Handle,
-        String
-      };
-    }
+    // The order matches the alternatives of Variant::Storage
+    enum class VariantType
+    {
+      Bool,
+      Int32,
+      UInt32,
+      UInt64,
+      Float,
+      UVector2,
+      Vector2,
+      Vector3,
+      Vector4,
+      Quaternion,
+      Name,
+      Handle,
+      String,
+      EnumValue,
+      StructValue,
+      ListValue
+    };
 
     // Returns sizeof the corresponding C++ type. String excludes heap data.
-    LOW_EXPORT std::size_t variant_type_size(VariantType::Enum p_Type);
+    LOW_EXPORT std::size_t variant_type_size(VariantType p_Type);
 
     // Asserts for unsupported types. UINT8/UINT16 widen to UInt32;
     // ENUM uses Int32.
-    LOW_EXPORT VariantType::Enum property_type_to_variant_type(
+    LOW_EXPORT VariantType property_type_to_variant_type(
         RTTI::PropertyType::Enum p_PropertyType);
+
+    struct LOW_EXPORT VariantEnum
+    {
+      int32_t value = 0;
+      TypeIdentifier identifier;
+
+      bool operator==(const VariantEnum &p_Other) const;
+    };
+
+    // Owns a deep copy of a struct, lifetime handled by the
+    // operations registered on its RTTI::StructInfo
+    struct LOW_EXPORT VariantStruct
+    {
+      TypeIdentifier identifier;
+      void *data = nullptr;
+
+      VariantStruct() = default;
+      VariantStruct(TypeIdentifier p_Identifier, const void *p_Source);
+      VariantStruct(const VariantStruct &p_Other);
+      VariantStruct(VariantStruct &&p_Other) noexcept;
+      VariantStruct &operator=(const VariantStruct &p_Other);
+      VariantStruct &operator=(VariantStruct &&p_Other) noexcept;
+      ~VariantStruct();
+
+      bool operator==(const VariantStruct &p_Other) const;
+    };
+
+    struct VariantList;
+
+    struct LOW_EXPORT VariantListBox
+    {
+      std::unique_ptr<VariantList> m_List;
+
+      VariantListBox();
+      VariantListBox(const VariantListBox &p_Other);
+      VariantListBox(VariantListBox &&p_Other) noexcept;
+      VariantListBox &operator=(const VariantListBox &p_Other);
+      VariantListBox &operator=(VariantListBox &&p_Other) noexcept;
+      ~VariantListBox();
+
+      bool operator==(const VariantListBox &p_Other) const;
+    };
 
     struct LOW_EXPORT Variant
     {
-      uint8_t m_Type;
-      union
-      {
-        bool m_Bool;
-        float m_Float;
-        int32_t m_Int32;
-        uint32_t m_Uint32;
-        uint64_t m_Uint64;
-        Math::UVector2 m_UVector2;
-        Math::Vector2 m_Vector2;
-        Math::Vector3 m_Vector3;
-        Math::Vector4 m_Vector4;
-        Math::Quaternion m_Quaternion;
-      };
-
-      List<u8> m_DynamicData;
-
       Variant();
       Variant(bool p_Value);
       Variant(float p_Value);
@@ -97,9 +126,56 @@ namespace Low {
       bool operator==(const Variant &p_Other) const;
       bool operator!=(const Variant &p_Other) const;
 
+      VariantType get_type() const;
+
+      // Resets to the default value of the given type
+      void set_type(VariantType p_Type);
+
+      // Which enum / struct / handle type this value is. Empty for
+      // everything else. For lists see get_list_element_identity.
+      TypeIdentifier get_identity() const;
+
+      // Address of the contained value. For structs the struct itself,
+      // for enums the int32 value, for lists the List<Variant>.
+      void *get_data();
+      const void *get_data() const;
+
       void set_handle(Handle p_Value);
 
       static Variant from_handle(Handle p_Value);
+
+      static Variant make_enum(TypeIdentifier p_Identifier,
+                               int32_t p_Value);
+      template <typename T> static Variant make_enum(const T p_Value)
+      {
+        return make_enum(RTTI::EnumTraits<T>::identifier(),
+                         static_cast<int32_t>(p_Value));
+      }
+      int32_t get_enum_value() const;
+      template <typename T> T as_enum() const
+      {
+        return static_cast<T>(get_enum_value());
+      }
+
+      static Variant make_struct(TypeIdentifier p_Identifier,
+                                 const void *p_Source);
+      template <typename T> static Variant make_struct(const T &p_Value)
+      {
+        return make_struct(RTTI::StructTraits<T>::identifier(),
+                           &p_Value);
+      }
+      template <typename T> const T &as_struct() const
+      {
+        return *static_cast<const T *>(get_data());
+      }
+
+      static Variant make_list(VariantType p_ElementType,
+                               TypeIdentifier p_ElementIdentity =
+                                   TypeIdentifier());
+      List<Variant> &get_list();
+      const List<Variant> &get_list() const;
+      VariantType get_list_element_type() const;
+      TypeIdentifier get_list_element_identity() const;
 
       operator bool() const;
       operator float() const;
@@ -122,8 +198,21 @@ namespace Low {
       Name as_name() const;
       String as_string() const;
 
-    protected:
-      void wipe_data();
+    private:
+      using Storage =
+          std::variant<bool, int32_t, uint32_t, uint64_t, float,
+                       Math::UVector2, Math::Vector2, Math::Vector3,
+                       Math::Vector4, Math::Quaternion, Name, Handle,
+                       String, VariantEnum, VariantStruct,
+                       VariantListBox>;
+
+      static_assert(std::variant_size_v<Storage> ==
+                        static_cast<std::size_t>(
+                            VariantType::ListValue) +
+                            1,
+                    "Variant storage must match VariantType");
+
+      Storage m_Storage;
     };
 
     static_assert(std::is_copy_assignable_v<Low::Util::Variant>,

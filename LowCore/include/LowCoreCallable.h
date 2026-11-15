@@ -6,6 +6,8 @@
 #include "LowUtilVariant.h"
 #include "LowUtilAssert.h"
 
+#include "LowCoreDelegateSignature.h"
+#include "LowCoreScriptFunction.h"
 #include "LowCoreScripting.h"
 
 #include <type_traits>
@@ -46,6 +48,10 @@ namespace Low {
           return p_Variant.as_string();
         } else if constexpr (std::is_base_of_v<Util::Handle, T>) {
           return T(static_cast<Util::Handle>(p_Variant));
+        } else if constexpr (std::is_enum_v<T>) {
+          return static_cast<T>(static_cast<int32_t>(p_Variant));
+        } else if constexpr (Detail::HasStructTraits<T>) {
+          return p_Variant.as_struct<T>();
         } else {
           return static_cast<T>(p_Variant);
         }
@@ -109,74 +115,36 @@ namespace Low {
 
     struct LOW_CORE_API ScriptCallable
     {
-      Scripting::FunctionDef m_Function;
-      NativeCallable m_Native;
+      ScriptFunction m_Function;
 
       bool is_bound() const
       {
-        return m_Native.is_bound();
+        return m_Function.is_alive();
       }
 
-      void invoke(const Util::List<Util::Variant> &p_Args) const
-      {
-        m_Native.invoke(p_Args);
-      }
+      void invoke(const Util::List<Util::Variant> &p_Args) const;
 
       void invoke() const
       {
-        m_Native.invoke();
+        const Util::List<Util::Variant> l_Args;
+        invoke(l_Args);
       }
 
       template <typename... TArgs>
         requires(sizeof...(TArgs) > 0)
       void invoke(TArgs &&...p_Args) const
       {
-        Scripting::call_function(m_Function,
+        const Util::String l_Declaration = m_Function.get_declaration();
+        Scripting::call_function(m_Function.get_module(),
+                                 l_Declaration.c_str(),
                                  std::forward<TArgs>(p_Args)...);
       }
 
-      static ScriptCallable bind(Scripting::FunctionDef p_Function);
-      static ScriptCallable
-      bind(Scripting::FunctionDef p_Function,
-           Util::List<Util::Variant> p_BoundArgs);
-
-      template <typename... TArgs>
-      static ScriptCallable bind(Scripting::FunctionDef p_Function,
-                                 TArgs... p_Args)
+      static ScriptCallable bind(ScriptFunction p_Function)
       {
         ScriptCallable l_Callable;
         l_Callable.m_Function = p_Function;
-        l_Callable.m_Native = NativeCallable(
-            [p_Function, p_Args...](
-                const Util::List<Util::Variant> &p_InvokeArgs) {
-              _LOW_ASSERT(p_InvokeArgs.empty());
-              Scripting::call_function(p_Function, p_Args...);
-            });
         return l_Callable;
-      }
-
-      static ScriptCallable bind(Scripting::Module p_Module,
-                                 const Util::String &p_Declaration)
-      {
-        return bind(Scripting::FunctionDef{p_Module, p_Declaration});
-      }
-
-      static ScriptCallable
-      bind(Scripting::Module p_Module,
-           const Util::String &p_Declaration,
-           Util::List<Util::Variant> p_BoundArgs)
-      {
-        return bind(Scripting::FunctionDef{p_Module, p_Declaration},
-                    p_BoundArgs);
-      }
-
-      template <typename... TArgs>
-      static ScriptCallable bind(Scripting::Module p_Module,
-                                 const Util::String &p_Declaration,
-                                 TArgs... p_Args)
-      {
-        return bind(Scripting::FunctionDef{p_Module, p_Declaration},
-                    p_Args...);
       }
     };
 
@@ -192,21 +160,19 @@ namespace Low {
 
       void invoke() const
       {
-        Scripting::ClassInstance l_Instance = m_Instance;
-        l_Instance.call_method_by_name(m_MethodName);
+        const Util::List<Util::Variant> l_Args;
+        invoke(l_Args);
       }
 
-      void invoke(const Util::List<Util::Variant> &p_Args) const
-      {
-        _LOW_ASSERT(p_Args.empty());
-        invoke();
-      }
+      void invoke(const Util::List<Util::Variant> &p_Args) const;
 
       template <typename... TArgs>
         requires(sizeof...(TArgs) > 0)
-      void invoke(TArgs &&...) const
+      void invoke(TArgs &&...p_Args) const
       {
-        _LOW_ASSERT(false);
+        const Util::List<Util::Variant> l_Args{
+            Util::Variant(std::forward<TArgs>(p_Args))...};
+        invoke(l_Args);
       }
 
       static InstanceScriptCallable
@@ -220,36 +186,64 @@ namespace Low {
       }
     };
 
-    struct LOW_CORE_API Signal
+    struct LOW_CORE_API Delegate
     {
+      DelegateSignature m_Signature;
       std::variant<NativeCallable, ScriptCallable,
                    InstanceScriptCallable>
           m_Internal;
 
-      Signal() = default;
-      Signal(NativeCallable p_Native) : m_Internal(p_Native)
-      {
-      }
-      Signal(ScriptCallable p_Script) : m_Internal(p_Script)
-      {
-      }
-      Signal(InstanceScriptCallable p_InstanceScript)
-          : m_Internal(p_InstanceScript)
+      Delegate() = default;
+      explicit Delegate(DelegateSignature p_Signature)
+          : m_Signature(p_Signature)
       {
       }
 
-      void invoke(const Util::List<Util::Variant> &p_Args) const
+      // Unbound delegate that only accepts targets of this shape
+      template <typename TSignature> static Delegate of()
       {
-        std::visit(
-            [&p_Args](const auto &p_Callable) {
-              p_Callable.invoke(p_Args);
-            },
-            m_Internal);
+        return Delegate(DelegateSignature::of<TSignature>());
       }
+
+      bool is_bound() const;
+
+      template <typename... TArgs>
+      bool bind_native(Util::Function<void(TArgs...)> p_Function)
+      {
+        const DelegateSignature l_Signature =
+            DelegateSignature::of<void(TArgs...)>();
+
+        LOW_EXPECT_RETURN_FALSE(
+            m_Signature.is_compatible_with(l_Signature),
+            "Cannot bind native function with signature "
+                << l_Signature.to_string().c_str()
+                << " to a delegate expecting "
+                << m_Signature.to_string().c_str() << ".");
+
+        m_Internal = NativeCallable::bind(p_Function);
+        return true;
+      }
+
+      bool bind_function(ScriptFunction p_Function);
+      bool bind_method(Scripting::ClassInstance p_Instance,
+                       Util::Name p_MethodName);
+
+      void unbind()
+      {
+        m_Internal = NativeCallable();
+      }
+
+      void invoke(const Util::List<Util::Variant> &p_Args) const;
 
       template <typename... TArgs>
       void invoke(TArgs &&...p_Args) const
       {
+        if (!is_bound()) {
+          return;
+        }
+
+        _LOW_ASSERT(sizeof...(TArgs) == m_Signature.parameters.size());
+
         std::visit(
             [&](const auto &p_Callable) {
               p_Callable.invoke(std::forward<TArgs>(p_Args)...);

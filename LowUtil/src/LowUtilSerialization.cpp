@@ -147,46 +147,138 @@ namespace Low {
         Yaml::write_file(p_Path, l_YamlNode);
       }
 
+      static const char *variant_type_name(const VariantType p_Type)
+      {
+        switch (p_Type) {
+        case VariantType::Bool:
+          return "Bool";
+        case VariantType::Int32:
+          return "Int32";
+        case VariantType::UInt32:
+          return "UInt32";
+        case VariantType::UInt64:
+          return "UInt64";
+        case VariantType::Float:
+          return "Float";
+        case VariantType::UVector2:
+          return "UVector2";
+        case VariantType::Vector2:
+          return "Vector2";
+        case VariantType::Vector3:
+          return "Vector3";
+        case VariantType::Vector4:
+          return "Vector4";
+        case VariantType::Quaternion:
+          return "Quaternion";
+        case VariantType::Name:
+          return "Name";
+        case VariantType::Handle:
+          return "Handle";
+        case VariantType::String:
+          return "String";
+        case VariantType::EnumValue:
+          return "Enum";
+        case VariantType::StructValue:
+          return "Struct";
+        case VariantType::ListValue:
+          return "List";
+        }
+
+        return "Int32";
+      }
+
+      static VariantType variant_type_from_name(const String &p_Name)
+      {
+        for (int i = static_cast<int>(VariantType::Bool);
+             i <= static_cast<int>(VariantType::ListValue); ++i) {
+          const VariantType i_Type = static_cast<VariantType>(i);
+          if (p_Name == variant_type_name(i_Type)) {
+            return i_Type;
+          }
+        }
+
+        LOW_ASSERT(false, "Unknown variant type name");
+        return VariantType::Int32;
+      }
+
       void serialize_variant(Node &p_Node, Variant p_Variant)
       {
-        if (p_Variant.m_Type == VariantType::Bool) {
+        if (p_Variant.get_type() == VariantType::Bool) {
           p_Node["type"] = "Bool";
-          p_Node["value"] = p_Variant.m_Bool;
-        } else if (p_Variant.m_Type == VariantType::Int32) {
+          p_Node["value"] = p_Variant.as_bool();
+        } else if (p_Variant.get_type() == VariantType::Int32) {
           p_Node["type"] = "Int32";
-          p_Node["value"] = p_Variant.m_Int32;
-        } else if (p_Variant.m_Type == VariantType::UInt32) {
+          p_Node["value"] = static_cast<int32_t>(p_Variant);
+        } else if (p_Variant.get_type() == VariantType::UInt32) {
           p_Node["type"] = "UInt32";
-          p_Node["value"] = p_Variant.m_Uint32;
-        } else if (p_Variant.m_Type == VariantType::UInt64) {
+          p_Node["value"] = p_Variant.as_u32();
+        } else if (p_Variant.get_type() == VariantType::UInt64) {
           p_Node["type"] = "UInt64";
-          p_Node["value"] = p_Variant.m_Uint64;
-        } else if (p_Variant.m_Type == VariantType::Float) {
+          p_Node["value"] = p_Variant.as_u64();
+        } else if (p_Variant.get_type() == VariantType::Float) {
           p_Node["type"] = "Float";
-          p_Node["value"] = p_Variant.m_Float;
-        } else if (p_Variant.m_Type == VariantType::UVector2) {
+          p_Node["value"] = p_Variant.as_float();
+        } else if (p_Variant.get_type() == VariantType::UVector2) {
           p_Node["type"] = "UVector2";
-          p_Node["value"] = p_Variant.m_UVector2;
-        } else if (p_Variant.m_Type == VariantType::Vector2) {
+          p_Node["value"] = static_cast<Math::UVector2>(p_Variant);
+        } else if (p_Variant.get_type() == VariantType::Vector2) {
           p_Node["type"] = "Vector2";
-          p_Node["value"] = p_Variant.m_Vector2;
-        } else if (p_Variant.m_Type == VariantType::Vector3) {
+          p_Node["value"] = static_cast<Math::Vector2>(p_Variant);
+        } else if (p_Variant.get_type() == VariantType::Vector3) {
           p_Node["type"] = "Vector3";
-          p_Node["value"] = p_Variant.m_Vector3;
-        } else if (p_Variant.m_Type == VariantType::Vector4) {
+          p_Node["value"] = p_Variant.as_vector3();
+        } else if (p_Variant.get_type() == VariantType::Vector4) {
           p_Node["type"] = "Vector4";
-          p_Node["value"] = p_Variant.m_Vector4;
-        } else if (p_Variant.m_Type == VariantType::Quaternion) {
+          p_Node["value"] = static_cast<Math::Vector4>(p_Variant);
+        } else if (p_Variant.get_type() == VariantType::Quaternion) {
           p_Node["type"] = "Quaternion";
-          p_Node["value"] = p_Variant.m_Quaternion;
-        } else if (p_Variant.m_Type == VariantType::Name) {
+          p_Node["value"] = static_cast<Math::Quaternion>(p_Variant);
+        } else if (p_Variant.get_type() == VariantType::Name) {
           p_Node["type"] = "Name";
           p_Node["value"] = p_Variant.as_name();
-        } else if (p_Variant.m_Type == VariantType::String) {
+        } else if (p_Variant.get_type() == VariantType::String) {
           p_Node["type"] = "String";
           p_Node["value"] = p_Variant.as_string();
-        } else if (p_Variant.m_Type == VariantType::Handle) {
-          Handle l_Handle = p_Variant.m_Uint64;
+        } else if (p_Variant.get_type() == VariantType::EnumValue) {
+          p_Node["type"] = "Enum";
+          const TypeIdentifier l_Identifier = p_Variant.get_identity();
+          if (static_cast<u64>(l_Identifier) != 0) {
+            p_Node["identifier"] =
+                l_Identifier.operator String().c_str();
+            p_Node["value"] =
+                get_enum_info(l_Identifier)
+                    .entry_name(
+                        static_cast<u8>(p_Variant.get_enum_value()))
+                    .c_str();
+          } else {
+            p_Node["value"] = p_Variant.get_enum_value();
+          }
+        } else if (p_Variant.get_type() == VariantType::StructValue) {
+          const TypeIdentifier l_Identifier = p_Variant.get_identity();
+          p_Node["type"] = "Struct";
+          p_Node["identifier"] = l_Identifier.operator String().c_str();
+          get_struct_info(l_Identifier)
+              .serialize(p_Node["value"], p_Variant.get_data());
+        } else if (p_Variant.get_type() == VariantType::ListValue) {
+          p_Node["type"] = "List";
+          p_Node["element_type"] =
+              variant_type_name(p_Variant.get_list_element_type());
+          const TypeIdentifier l_ElementIdentity =
+              p_Variant.get_list_element_identity();
+          if (static_cast<u64>(l_ElementIdentity) != 0) {
+            p_Node["element_identifier"] =
+                l_ElementIdentity.operator String().c_str();
+          }
+
+          Node &l_Items = p_Node["value"];
+          l_Items.ensure_seq();
+          for (const Variant &i_Item : p_Variant.get_list()) {
+            Node i_ItemNode;
+            serialize_variant(i_ItemNode, i_Item);
+            l_Items.push_back(i_ItemNode);
+          }
+        } else if (p_Variant.get_type() == VariantType::Handle) {
+          Handle l_Handle = p_Variant.as_u64();
           if (l_Handle.is_registered_type()) {
             RTTI::TypeInfo &l_TypeInfo =
                 Handle::get_type_info(l_Handle.get_type());
@@ -314,6 +406,57 @@ namespace Low {
         if (p_Node["type"].as<String>() == "Handle") {
           return Variant::from_handle(find_handle_by_unique_id(
               p_Node["value"].as<uint64_t>()));
+        }
+        if (p_Node["type"].as<String>() == "Enum") {
+          if (p_Node["identifier"]) {
+            const TypeIdentifier l_Identifier =
+                TypeIdentifier::from_string(
+                    p_Node["identifier"].as<String>());
+            return Variant::make_enum(
+                l_Identifier,
+                get_enum_info(l_Identifier)
+                    .entry_value(p_Node["value"].as<Name>()));
+          }
+          return Variant::make_enum(TypeIdentifier(),
+                                    p_Node["value"].as<int>());
+        }
+        if (p_Node["type"].as<String>() == "Struct") {
+          const TypeIdentifier l_Identifier =
+              TypeIdentifier::from_string(
+                  p_Node["identifier"].as<String>());
+          LOW_ASSERT(is_struct_registered(l_Identifier),
+                     "Cannot deserialize variant of unknown struct");
+
+          RTTI::StructInfo &l_Info = get_struct_info(l_Identifier);
+          void *l_Memory = ::operator new(l_Info.size);
+          l_Info.default_construct(l_Memory);
+          l_Info.deserialize(p_Node["value"], l_Memory);
+
+          Variant l_Variant =
+              Variant::make_struct(l_Identifier, l_Memory);
+
+          l_Info.destruct(l_Memory);
+          ::operator delete(l_Memory);
+          return l_Variant;
+        }
+        if (p_Node["type"].as<String>() == "List") {
+          TypeIdentifier l_ElementIdentity;
+          if (p_Node["element_identifier"]) {
+            l_ElementIdentity = TypeIdentifier::from_string(
+                p_Node["element_identifier"].as<String>());
+          }
+
+          Variant l_Variant = Variant::make_list(
+              variant_type_from_name(
+                  p_Node["element_type"].as<String>()),
+              l_ElementIdentity);
+
+          Node &l_Items = p_Node["value"];
+          for (std::size_t i = 0; i < l_Items.size(); ++i) {
+            l_Variant.get_list().push_back(
+                deserialize_variant(l_Items[i]));
+          }
+          return l_Variant;
         }
 
         LOW_ASSERT(false,

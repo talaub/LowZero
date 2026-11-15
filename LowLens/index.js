@@ -190,6 +190,7 @@ if (require.main === module) {
           write_file_if_changed(
             l_GenHeaderPath,
             generate_header_file(
+              l_ModuleName,
               i_Result.enums,
               i_Result.structs,
               i_Result.struct_variants,

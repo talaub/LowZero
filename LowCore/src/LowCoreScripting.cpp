@@ -51,6 +51,7 @@ namespace Low {
       Util::List<FunctionInfo> g_RegisteredFunctions;
       Util::List<StructInfo> g_RegisteredStructs;
       Util::List<EnumInfo> g_RegisteredEnums;
+      Util::List<HandleTypeInfo> g_RegisteredHandleTypes;
 
       Util::List<Util::Function<void()>> g_ScriptingCallbacks;
 
@@ -815,6 +816,118 @@ namespace Low {
         return Util::RTTI::PropertyType::UNKNOWN;
       }
 
+      DelegateType delegate_type_from_type_id(const int p_TypeId)
+      {
+        DelegateType l_Type;
+
+        if (p_TypeId == asTYPEID_VOID) {
+          l_Type.type = Util::RTTI::PropertyType::VOID;
+          return l_Type;
+        }
+
+        const int l_TypeId =
+            p_TypeId & ~(asTYPEID_OBJHANDLE | asTYPEID_HANDLETOCONST);
+
+        const Util::RTTI::PropertyType::Enum l_Builtin =
+            property_type_from_declaration(
+                g_Engine->GetTypeDeclaration(l_TypeId));
+        if (l_Builtin != Util::RTTI::PropertyType::UNKNOWN) {
+          l_Type.type = l_Builtin;
+          return l_Type;
+        }
+
+        asITypeInfo *l_Info = g_Engine->GetTypeInfoById(l_TypeId);
+        if (!l_Info) {
+          return l_Type;
+        }
+
+        if ((l_Info->GetFlags() & asOBJ_TEMPLATE) &&
+            Util::String(l_Info->GetName()) == "array") {
+          const DelegateType l_Element =
+              delegate_type_from_type_id(l_Info->GetSubTypeId());
+          if (l_Element.is_valid() &&
+              l_Element.container == Util::RTTI::ContainerType::NONE) {
+            l_Type = l_Element;
+            l_Type.container = Util::RTTI::ContainerType::LIST;
+          }
+          return l_Type;
+        }
+
+        const Util::String l_Namespace = l_Info->GetNamespace();
+        const Util::String l_Name = l_Info->GetName();
+
+        if (l_Info->GetFlags() & asOBJ_ENUM) {
+          for (const EnumInfo &i_Enum : g_RegisteredEnums) {
+            if (i_Enum.bind_namespace == l_Namespace &&
+                l_Name == i_Enum.bind_name.c_str()) {
+              l_Type.type = Util::RTTI::PropertyType::ENUM;
+              l_Type.identity = i_Enum.identifier;
+              return l_Type;
+            }
+          }
+          return l_Type;
+        }
+
+        for (const StructInfo &i_Struct : g_RegisteredStructs) {
+          if (i_Struct.bind_namespace == l_Namespace &&
+              l_Name == i_Struct.bind_name.c_str()) {
+            l_Type.type = Util::RTTI::PropertyType::STRUCT;
+            l_Type.identity = i_Struct.identifier;
+            return l_Type;
+          }
+        }
+
+        Util::TypeIdentifier l_Identifier;
+        if (find_registered_handle_type(l_Namespace, l_Name,
+                                        l_Identifier)) {
+          l_Type.type = Util::RTTI::PropertyType::HANDLE;
+          l_Type.identity = l_Identifier;
+        }
+
+        return l_Type;
+      }
+
+      DelegateSignature
+      delegate_signature_from_function(asIScriptFunction *p_Function)
+      {
+        if (p_Function->GetFuncType() == asFUNC_DELEGATE) {
+          p_Function = p_Function->GetDelegateFunction();
+        }
+
+        DelegateSignature l_Signature;
+        l_Signature.return_type =
+            delegate_type_from_type_id(p_Function->GetReturnTypeId());
+
+        for (asUINT i = 0; i < p_Function->GetParamCount(); ++i) {
+          int i_TypeId = 0;
+          p_Function->GetParam(i, &i_TypeId);
+          l_Signature.parameters.push_back(
+              delegate_type_from_type_id(i_TypeId));
+        }
+
+        return l_Signature;
+      }
+
+      bool get_function_signature(Module p_Module,
+                                  const Util::String &p_Declaration,
+                                  DelegateSignature &p_Signature)
+      {
+        asIScriptModule *l_Module =
+            (asIScriptModule *)p_Module.get_as_module();
+        if (!l_Module) {
+          return false;
+        }
+
+        asIScriptFunction *l_Function =
+            l_Module->GetFunctionByDecl(p_Declaration.c_str());
+        if (!l_Function) {
+          return false;
+        }
+
+        p_Signature = delegate_signature_from_function(l_Function);
+        return true;
+      }
+
       static void fill_classes(Module p_Module,
                                CScriptBuilder &p_Builder)
       {
@@ -1473,15 +1586,22 @@ namespace Low {
                                   p_Args, p_TypeKeys, p_ArgCount);
       }
 
-      static bool set_variant_arg(asIScriptContext *p_Context,
-                                  asUINT p_Index,
-                                  const Util::Variant &p_Variant)
+      bool set_variant_arg(asIScriptContext *p_Context, u32 p_Index,
+                           const Util::Variant &p_Variant)
       {
-        switch (p_Variant.m_Type) {
+        switch (p_Variant.get_type()) {
         case Util::VariantType::Bool:
           return p_Context->SetArgByte(
                      p_Index, static_cast<asBYTE>(
                                   p_Variant.as_bool() ? 1 : 0)) >= 0;
+        case Util::VariantType::EnumValue:
+          return p_Context->SetArgDWord(
+                     p_Index, static_cast<asDWORD>(
+                                  p_Variant.get_enum_value())) >= 0;
+        case Util::VariantType::StructValue:
+          return p_Context->SetArgObject(
+                     p_Index,
+                     const_cast<void *>(p_Variant.get_data())) >= 0;
         case Util::VariantType::Int32: {
           int32_t l_Value = (int32_t)p_Variant;
           return p_Context->SetArgDWord(
@@ -1757,6 +1877,30 @@ namespace Low {
 
         r = g_Engine->SetDefaultNamespace("");
         LOW_ASSERT(r >= 0, "Failed to reset namespace");
+      }
+
+      void register_handle_type(const HandleTypeInfo &p_HandleTypeInfo)
+      {
+        g_RegisteredHandleTypes.push_back(p_HandleTypeInfo);
+      }
+
+      const Util::List<HandleTypeInfo> &get_registered_handle_types()
+      {
+        return g_RegisteredHandleTypes;
+      }
+
+      bool find_registered_handle_type(
+          const Util::String &p_Namespace, const Util::String &p_Name,
+          Util::TypeIdentifier &p_Identifier)
+      {
+        for (const HandleTypeInfo &i_Info : g_RegisteredHandleTypes) {
+          if (i_Info.bind_namespace == p_Namespace &&
+              p_Name == i_Info.bind_name.c_str()) {
+            p_Identifier = i_Info.identifier;
+            return true;
+          }
+        }
+        return false;
       }
 
       const Util::List<FunctionInfo> &

@@ -106,25 +106,32 @@ namespace Low {
                        bool p_Concise)
       {
         Util::String l_Label = p_Label;
-        switch (p_Variant.m_Type) {
+        switch (p_Variant.get_type()) {
         case (Util::VariantType::Float): {
           return PropertyEditors::render_float_editor(
-              l_Label, p_Variant.m_Float, false);
+              l_Label, *static_cast<float *>(p_Variant.get_data()),
+              false);
         }
         case (Util::VariantType::Int32): {
           return PropertyEditors::render_int_editor(
-              l_Label, p_Variant.m_Int32, false);
+              l_Label, *static_cast<int32_t *>(p_Variant.get_data()),
+              false);
         }
         case (Util::VariantType::UInt32): {
           return PropertyEditors::render_uint32_editor(
-              l_Label, p_Variant.m_Uint32, false);
+              l_Label, *static_cast<uint32_t *>(p_Variant.get_data()),
+              false);
         }
         case (Util::VariantType::Bool):
-          return BoolEdit(p_Label, &p_Variant.m_Bool);
+          return BoolEdit(p_Label,
+                          static_cast<bool *>(p_Variant.get_data()));
         case (Util::VariantType::Vector3):
-          return Vector3Edit(p_Label, &p_Variant.m_Vector3);
+          return Vector3Edit(
+              p_Label,
+              static_cast<Math::Vector3 *>(p_Variant.get_data()));
         case (Util::VariantType::Name):
-          return NameEdit(p_Label, (Util::Name *)&p_Variant.m_Uint32);
+          return NameEdit(
+              p_Label, static_cast<Util::Name *>(p_Variant.get_data()));
         case (Util::VariantType::String): {
           Util::String l_Str = p_Variant.as_string();
 
@@ -134,6 +141,8 @@ namespace Low {
           }
           return false;
         }
+        default:
+          break;
         }
         return false;
       }

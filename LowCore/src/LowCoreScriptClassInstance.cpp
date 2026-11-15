@@ -1193,6 +1193,78 @@ namespace Low {
 
         return l_Result == asEXECUTION_FINISHED;
       }
+
+      bool ClassInstance::call_method_by_name(
+          Low::Util::Name p_MethodName,
+          const Low::Util::List<Low::Util::Variant> &p_Args)
+      {
+        ScriptClass l_Class = get_script_class();
+
+        asITypeInfo *l_Type = (asITypeInfo *)l_Class.as_class();
+        if (!l_Type) {
+          return false;
+        }
+
+        asIScriptObject *l_ScriptObject =
+            (asIScriptObject *)get_ptr();
+        if (!l_ScriptObject) {
+          return false;
+        }
+
+        asIScriptFunction *l_Function =
+            l_Type->GetMethodByName(p_MethodName.c_str());
+        if (!l_Function) {
+          return false;
+        }
+
+        if (l_Function->GetParamCount() != p_Args.size()) {
+          return false;
+        }
+
+        asIScriptEngine *l_Engine = l_Type->GetEngine();
+        asIScriptContext *l_Context = l_Engine->RequestContext();
+        if (!l_Context) {
+          return false;
+        }
+
+        if (l_Context->Prepare(l_Function) < 0 ||
+            l_Context->SetObject(l_ScriptObject) < 0) {
+          l_Engine->ReturnContext(l_Context);
+          return false;
+        }
+
+        for (u32 i = 0; i < p_Args.size(); ++i) {
+          if (!set_variant_arg(l_Context, i, p_Args[i])) {
+            l_Engine->ReturnContext(l_Context);
+            return false;
+          }
+        }
+
+        const int l_Result = l_Context->Execute();
+        l_Engine->ReturnContext(l_Context);
+
+        return l_Result == asEXECUTION_FINISHED;
+      }
+
+      bool ClassInstance::get_method_signature(
+          Low::Util::Name p_MethodName, DelegateSignature &p_Signature)
+      {
+        ScriptClass l_Class = get_script_class();
+
+        asITypeInfo *l_Type = (asITypeInfo *)l_Class.as_class();
+        if (!l_Type) {
+          return false;
+        }
+
+        asIScriptFunction *l_Function =
+            l_Type->GetMethodByName(p_MethodName.c_str());
+        if (!l_Function) {
+          return false;
+        }
+
+        p_Signature = delegate_signature_from_function(l_Function);
+        return true;
+      }
       // LOW_CODEGEN::END::CUSTOM:NAMESPACE_AFTER_TYPE_CODE
 
     } // namespace Scripting

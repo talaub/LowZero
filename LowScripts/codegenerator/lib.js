@@ -1639,7 +1639,13 @@ function build_database_for_low(p_Path, db) {
   }
 }
 
-function build_database_for_plugin(p_Path, db) {}
+function build_database_for_plugin(p_Path, db) {
+  const l_Types = collect_types_for_project(p_Path);
+
+  for (let i_Type of l_Types) {
+    insert_type_into_db(i_Type, db);
+  }
+}
 
 function build_database_for(p_Path) {
   const IS_PLUGIN = is_plugin(p_Path);

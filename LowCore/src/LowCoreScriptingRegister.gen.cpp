@@ -1,4 +1,5 @@
 #include <angelscript.h>
+#include "LowCoreScripting.h"
 
 #include "LowCoreAnimationClip.h"
 #include "LowCoreAnimationPose.h"
@@ -98,6 +99,12 @@ static void register_LowCore_Clip(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::Animation::Clip type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("AnimationClip");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Animation::Clip::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Clip(asIScriptEngine *p_Engine)
 {
@@ -310,6 +317,12 @@ static void register_LowCore_Pose(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::Animation::Pose type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Pose");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Animation::Pose::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Pose(asIScriptEngine *p_Engine)
 {
@@ -489,6 +502,11 @@ static void register_LowCore_Region(asIScriptEngine *p_Engine)
       "Region", sizeof(Low::Core::Region),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0, "Failed to expose Low::Core::Region type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Region");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier = Low::Core::Region::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Region(asIScriptEngine *p_Engine)
 {
@@ -666,6 +684,11 @@ static void register_LowCore_Entity(asIScriptEngine *p_Engine)
       "Entity", sizeof(Low::Core::Entity),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0, "Failed to expose Low::Core::Entity type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Entity");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier = Low::Core::Entity::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Entity(asIScriptEngine *p_Engine)
 {
@@ -854,6 +877,11 @@ static void register_LowCore_GameMode(asIScriptEngine *p_Engine)
       "GameMode", sizeof(Low::Core::GameMode),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0, "Failed to expose Low::Core::GameMode type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("GameMode");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier = Low::Core::GameMode::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_GameMode(asIScriptEngine *p_Engine)
 {
@@ -996,6 +1024,12 @@ static void register_LowCore_Transform(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose Low::Core::Component::Transform type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Transform");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Component::Transform::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Transform(asIScriptEngine *p_Engine)
 {
@@ -1209,6 +1243,12 @@ static void register_LowCore_MeshRenderer(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose Low::Core::Component::MeshRenderer type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("MeshRenderer");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Component::MeshRenderer::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_MeshRenderer(asIScriptEngine *p_Engine)
 {
@@ -1357,6 +1397,12 @@ static void register_LowCore_Animator(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::Component::Animator type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Animator");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Component::Animator::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Animator(asIScriptEngine *p_Engine)
 {
@@ -1565,6 +1611,12 @@ register_LowCore_CharacterController(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0,
              "Failed to expose "
              "Low::Core::Component::CharacterController type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("CharacterController");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Component::CharacterController::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void
 expose_LowCore_CharacterController(asIScriptEngine *p_Engine)
@@ -1825,6 +1877,12 @@ static void register_LowCore_Camera(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::Component::Camera type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Camera");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Component::Camera::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Camera(asIScriptEngine *p_Engine)
 {
@@ -1987,6 +2045,11 @@ static void register_LowCore_World(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::Physics::World type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("PhysicsWorld");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier = Low::Core::Physics::World::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_World(asIScriptEngine *p_Engine)
 {
@@ -2138,6 +2201,12 @@ static void register_LowCore_Module(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::Scripting::Module type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Module");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Scripting::Module::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Module(asIScriptEngine *p_Engine)
 {
@@ -2291,6 +2360,12 @@ static void register_LowCore_Asset(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::Scripting::Asset type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Asset");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::Scripting::Asset::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Asset(asIScriptEngine *p_Engine)
 {
@@ -2443,6 +2518,12 @@ static void register_LowCore_WidgetAsset(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::UI::WidgetAsset type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("WidgetAsset");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::UI::WidgetAsset::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_WidgetAsset(asIScriptEngine *p_Engine)
 {
@@ -2597,6 +2678,12 @@ static void register_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::UI::WidgetInstance type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("WidgetInstance");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::UI::WidgetInstance::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
 {
@@ -2750,6 +2837,11 @@ static void register_LowCore_Screen(asIScriptEngine *p_Engine)
       "Screen", sizeof(Low::Core::UI::Screen),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0, "Failed to expose Low::Core::UI::Screen type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Screen");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier = Low::Core::UI::Screen::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Screen(asIScriptEngine *p_Engine)
 {
@@ -2968,6 +3060,11 @@ static void register_LowCore_Element(asIScriptEngine *p_Engine)
       "Element", sizeof(Low::Core::UI::Element),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0, "Failed to expose Low::Core::UI::Element type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Element");
+  l_HandleTypeInfo.bind_namespace = "UI";
+  l_HandleTypeInfo.identifier = Low::Core::UI::Element::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
   r = p_Engine->SetDefaultNamespace("");
   LOW_ASSERT(
       r >= 0,
@@ -3174,6 +3271,12 @@ static void register_LowCore_Display(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose Low::Core::UI::Component::Display type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Display");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::UI::Component::Display::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Display(asIScriptEngine *p_Engine)
 {
@@ -3417,6 +3520,12 @@ static void register_LowCore_Layout(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose Low::Core::UI::Component::Layout type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Layout");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::UI::Component::Layout::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Layout(asIScriptEngine *p_Engine)
 {
@@ -3712,6 +3821,12 @@ static void register_LowCore_Text(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Core::UI::Component::Text type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Text");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::UI::Component::Text::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowCore_Text(asIScriptEngine *p_Engine)
 {
@@ -3913,6 +4028,11 @@ static void register_LowRenderer2_Skeleton(asIScriptEngine *p_Engine)
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0,
              "Failed to expose Low::Renderer::Skeleton type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Skeleton");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier = Low::Renderer::Skeleton::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
 }
 static void expose_LowRenderer2_Skeleton(asIScriptEngine *p_Engine)
 {

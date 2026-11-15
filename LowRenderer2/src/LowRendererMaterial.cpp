@@ -36,6 +36,28 @@ namespace Low {
         Material::ms_PendingTextureBindings;
 
     Util::Mutex Material::ms_PendingTextureBindingsMutex;
+
+    // An input that was never set reads back as a default Int32, give
+    // it the type its material input expects instead
+    static Util::Variant &typed_material_property(
+        Util::Map<Util::Name, Util::Variant> &p_Properties,
+        const Util::Name p_Name, const Util::VariantType p_Type)
+    {
+      Util::Variant &l_Variant = p_Properties[p_Name];
+      if (l_Variant.get_type() == p_Type) {
+        return l_Variant;
+      }
+
+      const bool l_Unset =
+          l_Variant.get_type() == Util::VariantType::Int32 &&
+          static_cast<int32_t>(l_Variant) == 0;
+      LOW_EXPECT(l_Unset)
+          << "Material property '" << p_Name.c_str()
+          << "' does not have the type its material input expects.";
+
+      l_Variant.set_type(p_Type);
+      return l_Variant;
+    }
     // LOW_CODEGEN::END::CUSTOM:NAMESPACE_CODE
 
     u16 Material::ms_TypeId = 0;
@@ -1621,10 +1643,11 @@ namespace Low {
 
       _LOW_ASSERT(get_gpu().is_alive());
 
-#define SET_GPU_PROPERTY_ITER(type)                                  \
+#define SET_GPU_PROPERTY_ITER(type, variant_type)                    \
   {                                                                  \
     u32 i_Offset = l_MaterialType.get_input_offset(*it);             \
-    type i_Value = (type)get_properties()[*it];                      \
+    type i_Value = (type)typed_material_property(get_properties(),   \
+                                                 *it, variant_type); \
     memcpy(&((u8 *)get_gpu().get_data())[i_Offset], &i_Value,        \
            sizeof(type));                                            \
   }
@@ -1643,19 +1666,22 @@ namespace Low {
           break;
         }
         case MaterialTypeInputType::FLOAT: {
-          SET_GPU_PROPERTY_ITER(float);
+          SET_GPU_PROPERTY_ITER(float, Util::VariantType::Float);
           break;
         }
         case MaterialTypeInputType::VECTOR2: {
-          SET_GPU_PROPERTY_ITER(Math::Vector2);
+          SET_GPU_PROPERTY_ITER(Math::Vector2,
+                                Util::VariantType::Vector2);
           break;
         }
         case MaterialTypeInputType::VECTOR3: {
-          SET_GPU_PROPERTY_ITER(Math::Vector3);
+          SET_GPU_PROPERTY_ITER(Math::Vector3,
+                                Util::VariantType::Vector3);
           break;
         }
         case MaterialTypeInputType::VECTOR4: {
-          SET_GPU_PROPERTY_ITER(Math::Vector4);
+          SET_GPU_PROPERTY_ITER(Math::Vector4,
+                                Util::VariantType::Vector4);
           break;
         }
         default: {
@@ -1805,7 +1831,8 @@ namespace Low {
 
       _LOW_ASSERT(get_material_type().get_input_type(p_Name) ==
                   MaterialTypeInputType::VECTOR4);
-      return (Math::Vector4)get_properties()[p_Name];
+      return (Math::Vector4)typed_material_property(
+          get_properties(), p_Name, Util::VariantType::Vector4);
       // LOW_CODEGEN::END::CUSTOM:FUNCTION_get_property_vector4
     }
 
@@ -1816,7 +1843,8 @@ namespace Low {
 
       _LOW_ASSERT(get_material_type().get_input_type(p_Name) ==
                   MaterialTypeInputType::VECTOR3);
-      return (Math::Vector3)get_properties()[p_Name];
+      return (Math::Vector3)typed_material_property(
+          get_properties(), p_Name, Util::VariantType::Vector3);
       // LOW_CODEGEN::END::CUSTOM:FUNCTION_get_property_vector3
     }
 
@@ -1827,7 +1855,8 @@ namespace Low {
 
       _LOW_ASSERT(get_material_type().get_input_type(p_Name) ==
                   MaterialTypeInputType::VECTOR2);
-      return (Math::Vector2)get_properties()[p_Name];
+      return (Math::Vector2)typed_material_property(
+          get_properties(), p_Name, Util::VariantType::Vector2);
       // LOW_CODEGEN::END::CUSTOM:FUNCTION_get_property_vector2
     }
 

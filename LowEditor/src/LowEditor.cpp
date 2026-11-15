@@ -1473,8 +1473,11 @@ namespace Low {
       Util::String l_TypeConfigPath =
           Util::get_project().dataPath + "/_internal/type_configs";
 
-      Util::Serial::Node l_EnumIdsNode = Util::Serial::load_yaml_file(
+      Util::Serial::Node l_EnumIdsNode;
+      if (Util::FileIO::file_exists_sync((l_TypeConfigPath + "/enumids.yaml").c_str())) {
+      l_EnumIdsNode = Util::Serial::load_yaml_file(
           (l_TypeConfigPath + "/enumids.yaml").c_str());
+      }
 
       Util::List<Util::String> l_FilePaths;
       Util::FileIO::list_directory(l_TypeConfigPath.c_str(),

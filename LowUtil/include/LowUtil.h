@@ -143,32 +143,33 @@ namespace Low {
           }
 
           Util::Serial::Node &l_ValueNode = (*l_CurrentNode)[l_Part];
-          if (value.m_Type == Util::VariantType::Bool) {
-            l_ValueNode = value.m_Bool;
-          } else if (value.m_Type == Util::VariantType::Int32) {
-            l_ValueNode = value.m_Int32;
-          } else if (value.m_Type == Util::VariantType::UInt32) {
-            l_ValueNode = value.m_Uint32;
-          } else if (value.m_Type == Util::VariantType::UInt64) {
-            l_ValueNode = value.m_Uint64;
-          } else if (value.m_Type == Util::VariantType::Float) {
-            l_ValueNode = value.m_Float;
-          } else if (value.m_Type == Util::VariantType::Name) {
+          if (value.get_type() == Util::VariantType::Bool) {
+            l_ValueNode = value.as_bool();
+          } else if (value.get_type() == Util::VariantType::Int32) {
+            l_ValueNode = static_cast<int32_t>(value);
+          } else if (value.get_type() == Util::VariantType::UInt32) {
+            l_ValueNode = value.as_u32();
+          } else if (value.get_type() == Util::VariantType::UInt64) {
+            l_ValueNode = value.as_u64();
+          } else if (value.get_type() == Util::VariantType::Float) {
+            l_ValueNode = value.as_float();
+          } else if (value.get_type() == Util::VariantType::Name) {
             l_ValueNode = value.as_name().c_str();
-          } else if (value.m_Type == Util::VariantType::String) {
+          } else if (value.get_type() == Util::VariantType::String) {
             l_ValueNode = value.as_string();
-          } else if (value.m_Type == Util::VariantType::UVector2) {
-            l_ValueNode = value.m_UVector2;
-          } else if (value.m_Type == Util::VariantType::Vector2) {
-            l_ValueNode = value.m_Vector2;
-          } else if (value.m_Type == Util::VariantType::Vector3) {
-            l_ValueNode = value.m_Vector3;
-          } else if (value.m_Type == Util::VariantType::Vector4) {
-            l_ValueNode = value.m_Vector4;
-          } else if (value.m_Type == Util::VariantType::Quaternion) {
-            l_ValueNode = value.m_Quaternion;
-          } else if (value.m_Type == Util::VariantType::Handle) {
-            l_ValueNode = value.m_Uint64;
+          } else if (value.get_type() == Util::VariantType::UVector2) {
+            l_ValueNode = static_cast<Math::UVector2>(value);
+          } else if (value.get_type() == Util::VariantType::Vector2) {
+            l_ValueNode = static_cast<Math::Vector2>(value);
+          } else if (value.get_type() == Util::VariantType::Vector3) {
+            l_ValueNode = value.as_vector3();
+          } else if (value.get_type() == Util::VariantType::Vector4) {
+            l_ValueNode = static_cast<Math::Vector4>(value);
+          } else if (value.get_type() ==
+                     Util::VariantType::Quaternion) {
+            l_ValueNode = static_cast<Math::Quaternion>(value);
+          } else if (value.get_type() == Util::VariantType::Handle) {
+            l_ValueNode = value.as_u64();
           } else {
             LOW_ASSERT(
                 false,
@@ -188,17 +189,11 @@ namespace Low {
         }
 
         const Util::Variant &l_Value = l_Pos->second;
-        if (l_Value.m_Type == Util::VariantType::Float) {
-          return l_Value.m_Float;
-        }
-        if (l_Value.m_Type == Util::VariantType::Int32) {
-          return static_cast<float>(l_Value.m_Int32);
-        }
-        if (l_Value.m_Type == Util::VariantType::UInt32) {
-          return static_cast<float>(l_Value.m_Uint32);
-        }
-        if (l_Value.m_Type == Util::VariantType::UInt64) {
-          return static_cast<float>(l_Value.m_Uint64);
+        if (l_Value.get_type() == Util::VariantType::Float ||
+            l_Value.get_type() == Util::VariantType::Int32 ||
+            l_Value.get_type() == Util::VariantType::UInt32 ||
+            l_Value.get_type() == Util::VariantType::UInt64) {
+          return l_Value.as_float();
         }
 
         LOW_ASSERT(false, "Project setting is not numeric.");
@@ -214,15 +209,13 @@ namespace Low {
         }
 
         const Util::Variant &l_Value = l_Pos->second;
-        if (l_Value.m_Type == Util::VariantType::UInt32) {
-          return l_Value.m_Uint32;
+        if (l_Value.get_type() == Util::VariantType::UInt32 ||
+            l_Value.get_type() == Util::VariantType::UInt64) {
+          return l_Value.as_u32();
         }
-        if (l_Value.m_Type == Util::VariantType::UInt64) {
-          return static_cast<u32>(l_Value.m_Uint64);
-        }
-        if (l_Value.m_Type == Util::VariantType::Int32 &&
-            l_Value.m_Int32 >= 0) {
-          return static_cast<u32>(l_Value.m_Int32);
+        if (l_Value.get_type() == Util::VariantType::Int32 &&
+            static_cast<int32_t>(l_Value) >= 0) {
+          return l_Value.as_u32();
         }
 
         LOW_ASSERT(false,

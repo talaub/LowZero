@@ -26,7 +26,7 @@ namespace Low {
             Util::Handle::get_type_info(m_Handle.get_type());
 
         if (l_TypeInfo.is_alive(m_Handle)) {
-          if (m_NewValue.m_Type == Util::VariantType::Handle) {
+          if (m_NewValue.get_type() == Util::VariantType::Handle) {
             m_NewValue.set_handle(
                 p_ChangeList.get_mapping(m_NewValue));
           }
@@ -37,7 +37,7 @@ namespace Low {
                                                       &l_String);
           } else {
             l_TypeInfo.properties[m_PropertyName].set(
-                m_Handle, &m_NewValue.m_Bool);
+                m_Handle, m_NewValue.get_data());
           }
         }
       }
