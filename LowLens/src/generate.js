@@ -1440,8 +1440,7 @@ function generate_module_file(
   t += `}\n`;
   t += `\n`;
 
-  // Scripting registration (call after scripting engine is initialized)
-  t += `void ${l_RegFnName}_scripting()\n`;
+  t += `void ${l_RegFnName}_scripting_types()\n`;
   t += `{\n`;
 
   for (const i_Enum of p_Enums) {
@@ -1456,12 +1455,25 @@ function generate_module_file(
     t += `\n`;
   }
 
+  t += `}\n`;
+  t += `\n`;
+
+  t += `void ${l_RegFnName}_scripting_functions()\n`;
+  t += `{\n`;
+
   for (const i_Fn of l_Functions) {
     if (!i_Fn.scripting) continue;
     t += generate_function_registration(i_Fn);
     t += `\n`;
   }
 
+  t += `}\n`;
+  t += `\n`;
+
+  t += `void ${l_RegFnName}_scripting()\n`;
+  t += `{\n`;
+  t += `  ${l_RegFnName}_scripting_types();\n`;
+  t += `  ${l_RegFnName}_scripting_functions();\n`;
   t += `}\n`;
 
   return t;

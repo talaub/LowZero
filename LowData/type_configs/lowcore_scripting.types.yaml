@@ -125,6 +125,15 @@ types:
             constant: true
           - name: size
             type: size_t
+      set_member_variant:
+        return_type: void
+        parameters:
+          - name: memberName
+            type: Low::Util::Name
+          - name: value
+            type: Low::Util::Variant
+            const: true
+            constant: true
       get_member:
         return_type: void
         parameters:

@@ -52,6 +52,7 @@ namespace Low {
         GameplaySystemValue value;
         GameplaySystemType type;
         Low::Util::Map<Util::Name, u32> exposed_variables;
+        Low::Util::Map<Util::Name, Util::Name> bound_gamemode_args;
         Low::Util::Name name;
 
         static size_t get_size()
@@ -173,6 +174,11 @@ namespace Low {
       GameplaySystemType get_type() const;
 
       Low::Util::Map<Util::Name, u32> &get_exposed_variables() const;
+
+      Low::Util::Map<Util::Name, Util::Name> &
+      get_bound_gamemode_args() const;
+      void set_bound_gamemode_args(
+          Low::Util::Map<Util::Name, Util::Name> &p_Value);
 
       Low::Util::Name get_name() const;
       void set_name(Low::Util::Name p_Value);

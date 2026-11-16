@@ -182,6 +182,38 @@ const g_HardcodedTypes = [
   { kinds: ['Low::Math::Quaternion', 'Math::Quaternion'],               kind: TypeKind.QUATERNION },
 ];
 
+function full_type_name(p_Entry) {
+  return p_Entry.namespace
+    ? `${p_Entry.namespace}::${p_Entry.name}`
+    : p_Entry.name;
+}
+
+function find_known_type(p_Clean) {
+  for (const i_Entry of Object.values(g_KnownTypes)) {
+    if (p_Clean === full_type_name(i_Entry) || p_Clean === i_Entry.name) {
+      return i_Entry;
+    }
+  }
+
+  if (!p_Clean.includes('::')) {
+    return null;
+  }
+
+  const l_Candidates = Object.values(g_KnownTypes).filter(
+    (i_Entry) => full_type_name(i_Entry).endsWith(`::${p_Clean}`));
+
+  if (l_Candidates.length === 1) {
+    return l_Candidates[0];
+  }
+
+  if (l_Candidates.length > 1) {
+    const l_Names = l_Candidates.map(full_type_name).join(', ');
+    console.warn(`LowLens: ambiguous type name '${p_Clean}', candidates: ${l_Names}`);
+  }
+
+  return null;
+}
+
 // Resolve a C++ type string to a { kind, entry } — entry is the DB record for
 // complex types (handle/enum/struct), null for primitives/math.
 function resolve_type(p_TypeStr) {
@@ -193,14 +225,9 @@ function resolve_type(p_TypeStr) {
     }
   }
 
-  // Try matching against known types by name suffix
-  for (const [i_Key, i_Entry] of Object.entries(g_KnownTypes)) {
-    const l_FullNs = i_Entry.namespace
-      ? `${i_Entry.namespace}::${i_Entry.name}`
-      : i_Entry.name;
-    if (l_Clean === l_FullNs || l_Clean === i_Entry.name) {
-      return { kind: i_Entry.kind, entry: i_Entry };
-    }
+  const l_Known = find_known_type(l_Clean);
+  if (l_Known) {
+    return { kind: l_Known.kind, entry: l_Known };
   }
 
   return { kind: TypeKind.UNKNOWN, entry: null };
@@ -232,15 +259,11 @@ function get_as_type_string(p_TypeStr) {
   if (l_Hardcoded[l_Clean]) return l_Hardcoded[l_Clean];
 
   // Look up in known types for bind name
-  for (const i_Entry of Object.values(g_KnownTypes)) {
-    const l_FullNs = i_Entry.namespace
-      ? `${i_Entry.namespace}::${i_Entry.name}`
-      : i_Entry.name;
-    if (l_Clean === l_FullNs || l_Clean === i_Entry.name) {
-      const l_BindNs = i_Entry.bind_namespace || '';
-      const l_BindName = i_Entry.bind_name || i_Entry.name;
-      return l_BindNs ? `${l_BindNs}::${l_BindName}` : l_BindName;
-    }
+  const l_Known = find_known_type(l_Clean);
+  if (l_Known) {
+    const l_BindNs = l_Known.bind_namespace || '';
+    const l_BindName = l_Known.bind_name || l_Known.name;
+    return l_BindNs ? `${l_BindNs}::${l_BindName}` : l_BindName;
   }
 
   return '';

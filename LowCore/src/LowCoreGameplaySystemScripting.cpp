@@ -66,6 +66,13 @@ namespace Low {
           if (i_Field.has_annotation("GameModeExposed")) {
             l_System.get_exposed_variables()[i_Name] =
                 i_Field.property_type;
+          } else if (const Util::Serial::Node *i_Ann =
+                         i_Field.get_annotation("GameModeArg")) {
+
+            const Util::Name i_ArgName = (*i_Ann)[0].as<Util::Name>();
+
+            l_System.get_bound_gamemode_args()[i_Field.name] =
+                i_ArgName;
           }
         }
       }
@@ -80,5 +87,5 @@ namespace Low {
         Scripting::register_class_interface_definition(l_Definition);
       }
     } // namespace GameplaySystemScripting
-  } // namespace Core
+  }   // namespace Core
 } // namespace Low

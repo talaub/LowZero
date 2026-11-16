@@ -986,7 +986,8 @@ namespace Low {
             auto i_Metadata = p_Builder.GetMetadataForTypeProperty(
                 i_Type->GetTypeId(), j);
             for (const auto &i_MetadataEntry : i_Metadata) {
-              i_Field.annotations.push_back(i_MetadataEntry.c_str());
+              i_Field.annotations.push_back(
+                  parse_metadata(i_MetadataEntry.c_str()));
             }
 
             i_Class.get_members()[LOW_NAME(i_PropNameString)] =

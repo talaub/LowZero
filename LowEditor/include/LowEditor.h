@@ -11,6 +11,7 @@
 
 #include "LowUtilEnums.h"
 #include "LowUtilFileSystem.h"
+#include "LowUtilHandle.h"
 
 #define LOW_SELECTION(x)                                             \
   const Low::Util::List<Low::Util::Handle> &x =                      \

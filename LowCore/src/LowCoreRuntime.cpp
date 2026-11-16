@@ -1,11 +1,14 @@
 #include "LowCoreRuntime.h"
 
 #include "LowCore.h"
+#include "LowCoreGameplaySystem.h"
 #include "LowCoreGameplaySystemInstance.h"
 #include "LowUtilAssert.h"
 #include "LowUtilEnums.h"
 #include "LowCoreGameModeInstance.h"
 #include "LowUtilLogger.h"
+#include "LowCoreScriptClassInstance.h"
+#include "LowUtilVariant.h"
 
 namespace Low {
   namespace Core {
@@ -22,6 +25,14 @@ namespace Low {
     }
 
     void push_gamemode(GameMode p_GameMode)
+    {
+      Util::Map<Util::Name, Util::Variant> l_Args;
+      push_gamemode(p_GameMode, l_Args);
+    }
+
+    void push_gamemode(
+        GameMode p_GameMode,
+        const Util::Map<Util::Name, Util::Variant> &p_Arguments)
     {
       GameModeEntry l_Entry;
       l_Entry.instance = GameModeInstance::make(p_GameMode);
@@ -46,6 +57,28 @@ namespace Low {
       g_GameModeStack.push_back(l_Entry);
       for (GameplaySystemInstance i_Instance :
            l_Entry.instance.get_systems()) {
+
+        GameplaySystem i_System = i_Instance.get_gameplay_system();
+
+        for (const auto [i_Field, i_ArgName] :
+             i_System.get_bound_gamemode_args()) {
+          auto i_Pos = p_Arguments.find(i_ArgName);
+
+          if (i_Pos == p_Arguments.end()) {
+            LOW_LOG_WARN << "Expected gamemode argument " << i_ArgName
+                         << " but it wasn't passed." << LOW_LOG_END;
+            continue;
+          }
+
+          if (i_System.is_script()) {
+            Scripting::ClassInstance i_ClassInstance =
+                i_Instance.get_value().script.instance;
+
+            const Util::Variant &i_Value = i_Pos->second;
+            i_ClassInstance.set_member_variant(i_Field, i_Value);
+          }
+        }
+
         i_Instance.mount();
       }
     }

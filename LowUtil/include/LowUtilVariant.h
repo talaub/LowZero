@@ -36,7 +36,8 @@ namespace Low {
       ListValue
     };
 
-    // Returns sizeof the corresponding C++ type. String excludes heap data.
+    // Returns sizeof the corresponding C++ type. String excludes heap
+    // data.
     LOW_EXPORT std::size_t variant_type_size(VariantType p_Type);
 
     // Asserts for unsupported types. UINT8/UINT16 widen to UInt32;
@@ -60,7 +61,8 @@ namespace Low {
       void *data = nullptr;
 
       VariantStruct() = default;
-      VariantStruct(TypeIdentifier p_Identifier, const void *p_Source);
+      VariantStruct(TypeIdentifier p_Identifier,
+                    const void *p_Source);
       VariantStruct(const VariantStruct &p_Other);
       VariantStruct(VariantStruct &&p_Other) noexcept;
       VariantStruct &operator=(const VariantStruct &p_Other);
@@ -135,10 +137,15 @@ namespace Low {
       // everything else. For lists see get_list_element_identity.
       TypeIdentifier get_identity() const;
 
-      // Address of the contained value. For structs the struct itself,
-      // for enums the int32 value, for lists the List<Variant>.
+      // Address of the contained value. For structs the struct
+      // itself, for enums the int32 value, for lists the
+      // List<Variant>.
       void *get_data();
       const void *get_data() const;
+
+      std::size_t get_size() const;
+
+      List<uint8_t> to_bytes() const;
 
       void set_handle(Handle p_Value);
 
@@ -159,7 +166,8 @@ namespace Low {
 
       static Variant make_struct(TypeIdentifier p_Identifier,
                                  const void *p_Source);
-      template <typename T> static Variant make_struct(const T &p_Value)
+      template <typename T>
+      static Variant make_struct(const T &p_Value)
       {
         return make_struct(RTTI::StructTraits<T>::identifier(),
                            &p_Value);
@@ -169,9 +177,9 @@ namespace Low {
         return *static_cast<const T *>(get_data());
       }
 
-      static Variant make_list(VariantType p_ElementType,
-                               TypeIdentifier p_ElementIdentity =
-                                   TypeIdentifier());
+      static Variant
+      make_list(VariantType p_ElementType,
+                TypeIdentifier p_ElementIdentity = TypeIdentifier());
       List<Variant> &get_list();
       const List<Variant> &get_list() const;
       VariantType get_list_element_type() const;
@@ -206,11 +214,10 @@ namespace Low {
                        String, VariantEnum, VariantStruct,
                        VariantListBox>;
 
-      static_assert(std::variant_size_v<Storage> ==
-                        static_cast<std::size_t>(
-                            VariantType::ListValue) +
-                            1,
-                    "Variant storage must match VariantType");
+      static_assert(
+          std::variant_size_v<Storage> ==
+              static_cast<std::size_t>(VariantType::ListValue) + 1,
+          "Variant storage must match VariantType");
 
       Storage m_Storage;
     };
@@ -231,5 +238,5 @@ namespace Low {
       node_to_variant(const Node &p_Node);
 
     } // namespace Serial
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

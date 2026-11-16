@@ -16,6 +16,7 @@
 #include "LowCoreScriptClass.h"
 #include "LowCoreScripting.h"
 #include <angelscript.h>
+#include <scriptarray/scriptarray.h>
 #include <string>
 // LOW_CODEGEN::END::CUSTOM:SOURCE_CODE
 
@@ -374,6 +375,31 @@ namespace Low {
           }
           l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
           // End function: set_member
+        }
+        {
+          // Function: set_member_variant
+          Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+          l_FunctionInfo.name = N(set_member_variant);
+          l_FunctionInfo.type = Low::Util::RTTI::PropertyType::VOID;
+          l_FunctionInfo.handleType = 0;
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_MemberName);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::NAME;
+            l_ParameterInfo.handleType = 0;
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_Value);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::UNKNOWN;
+            l_ParameterInfo.handleType = 0;
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+          // End function: set_member_variant
         }
         {
           // Function: get_member
@@ -846,15 +872,79 @@ namespace Low {
         static const int l_StringTypeId =
             get_engine()->GetTypeIdByDecl("string");
 
+        asITypeInfo *l_MemberType =
+            get_engine()->GetTypeInfoById(l_TypeId);
+
         if (l_TypeId == l_StringTypeId) {
           const Low::Util::String &l_Value =
               *((const Low::Util::String *)p_Value);
           *((std::string *)l_DataAdr) = std::string(l_Value.c_str());
+        } else if (l_MemberType &&
+                   (l_MemberType->GetFlags() & asOBJ_TEMPLATE) &&
+                   Low::Util::String(l_MemberType->GetName()) ==
+                       "array") {
+          // p_Value points to tightly packed elements, p_Size is the
+          // total byte size. Replaces the array contents.
+          CScriptArray *l_Array =
+              static_cast<CScriptArray *>(l_DataAdr);
+          LOW_ASSERT(l_Array, "Array member is not initialized.");
+
+          const int l_ElementTypeId = l_Array->GetElementTypeId();
+          LOW_ASSERT(
+              !(l_ElementTypeId & asTYPEID_OBJHANDLE),
+              "set_member does not support arrays of handles.");
+
+          size_t l_ElementSize = 0;
+          if (l_ElementTypeId & asTYPEID_MASK_OBJECT) {
+            asITypeInfo *l_ElementType =
+                get_engine()->GetTypeInfoById(l_ElementTypeId);
+            LOW_ASSERT(l_ElementType &&
+                           (l_ElementType->GetFlags() & asOBJ_VALUE),
+                       "set_member only supports arrays of "
+                       "primitives or value types.");
+            l_ElementSize = l_ElementType->GetSize();
+          } else {
+            l_ElementSize =
+                get_engine()->GetSizeOfPrimitiveType(l_ElementTypeId);
+          }
+          LOW_ASSERT(l_ElementSize > 0,
+                     "Unknown array element size.");
+          LOW_ASSERT(p_Size % l_ElementSize == 0,
+                     "Array data size is not a multiple of the "
+                     "element size.");
+
+          const size_t l_Count = p_Size / l_ElementSize;
+          l_Array->Resize((asUINT)l_Count);
+
+          for (size_t i = 0; i < l_Count; ++i) {
+            l_Array->SetValue(
+                (asUINT)i,
+                (void *)((const char *)p_Value + i * l_ElementSize));
+          }
         } else {
           memcpy(l_DataAdr, p_Value, p_Size);
         }
 
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_set_member
+      }
+
+      void ClassInstance::set_member_variant(
+          Low::Util::Name p_MemberName,
+          const Low::Util::Variant &p_Value)
+      {
+        // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_set_member_variant
+        if (p_Value.get_type() == Util::VariantType::String) {
+          const Util::String l_String = p_Value.as_string();
+          set_member(p_MemberName, &l_String, sizeof(Util::String));
+        } else if (p_Value.get_type() ==
+                   Util::VariantType::ListValue) {
+          const Util::List<uint8_t> l_Bytes = p_Value.to_bytes();
+          set_member(p_MemberName, l_Bytes.data(), l_Bytes.size());
+        } else {
+          set_member(p_MemberName, p_Value.get_data(),
+                     p_Value.get_size());
+        }
+        // LOW_CODEGEN::END::CUSTOM:FUNCTION_set_member_variant
       }
 
       void ClassInstance::get_member(Low::Util::Name p_MemberName,
@@ -1247,7 +1337,8 @@ namespace Low {
       }
 
       bool ClassInstance::get_method_signature(
-          Low::Util::Name p_MethodName, DelegateSignature &p_Signature)
+          Low::Util::Name p_MethodName,
+          DelegateSignature &p_Signature)
       {
         ScriptClass l_Class = get_script_class();
 

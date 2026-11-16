@@ -57,6 +57,20 @@ namespace Low {
       }
     }
 
+    static std::size_t
+    variant_element_size(const VariantType p_Type,
+                         const TypeIdentifier p_Identity)
+    {
+      LOW_ASSERT(p_Type != VariantType::ListValue,
+                 "Nested lists have no packed size.");
+
+      if (p_Type == VariantType::StructValue) {
+        return get_struct_info(p_Identity).size;
+      }
+
+      return variant_type_size(p_Type);
+    }
+
     VariantType property_type_to_variant_type(
         RTTI::PropertyType::Enum p_PropertyType)
     {
@@ -476,6 +490,55 @@ namespace Low {
     const void *Variant::get_data() const
     {
       return const_cast<Variant *>(this)->get_data();
+    }
+
+    std::size_t Variant::get_size() const
+    {
+      const VariantType l_Type = get_type();
+
+      if (l_Type == VariantType::StructValue) {
+        return variant_element_size(l_Type, get_identity());
+      }
+
+      if (l_Type == VariantType::ListValue) {
+        const VariantList &l_List =
+            *std::get<VariantListBox>(m_Storage).m_List;
+        return l_List.items.size() *
+               variant_element_size(l_List.element_type,
+                                    l_List.element_identity);
+      }
+
+      return variant_type_size(l_Type);
+    }
+
+    List<uint8_t> Variant::to_bytes() const
+    {
+      LOW_ASSERT(get_type() != VariantType::String,
+                 "Strings can't be converted to raw bytes.");
+
+      List<uint8_t> l_Bytes;
+      l_Bytes.resize(get_size());
+      if (l_Bytes.empty()) {
+        return l_Bytes;
+      }
+
+      if (get_type() == VariantType::ListValue) {
+        const VariantList &l_List =
+            *std::get<VariantListBox>(m_Storage).m_List;
+        const std::size_t l_ElementSize = variant_element_size(
+            l_List.element_type, l_List.element_identity);
+
+        for (std::size_t i = 0; i < l_List.items.size(); ++i) {
+          LOW_ASSERT(l_List.items[i].get_type() == l_List.element_type,
+                     "List element type doesn't match the list.");
+          memcpy(l_Bytes.data() + i * l_ElementSize,
+                 l_List.items[i].get_data(), l_ElementSize);
+        }
+      } else {
+        memcpy(l_Bytes.data(), get_data(), l_Bytes.size());
+      }
+
+      return l_Bytes;
     }
 
     void Variant::set_handle(Handle p_Value)

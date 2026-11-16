@@ -165,6 +165,8 @@ namespace Low {
         char *get_stored_ptr_no_lazy_initialization();
         void set_member(Low::Util::Name p_MemberName,
                         const void *p_Value, size_t p_Size);
+        void set_member_variant(Low::Util::Name p_MemberName,
+                                const Low::Util::Variant &p_Value);
         void get_member(Low::Util::Name p_MemberName, void *p_Value,
                         size_t p_Size);
         static Low::Core::Scripting::ClassInstance

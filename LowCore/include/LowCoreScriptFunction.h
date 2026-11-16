@@ -2,14 +2,13 @@
 
 #include "LowCoreApi.h"
 
-#include "LowCoreScripting.h"
 #include "LowUtilHandle.h"
 #include "LowUtilName.h"
 #include "LowUtilContainers.h"
 #include "LowUtilSerialization.h"
-#include <utility>
 
 // LOW_CODEGEN:BEGIN:CUSTOM:HEADER_CODE
+#include "LowCoreScriptModule.h"
 // LOW_CODEGEN::END::CUSTOM:HEADER_CODE
 
 namespace Low {

@@ -22,16 +22,24 @@ namespace Low {
         int index;
         Util::Name name;
         u32 property_type;
-        Util::List<Util::String> annotations;
+        Util::List<Util::Serial::Node> annotations;
+
+        const Util::Serial::Node *
+        get_annotation(const Util::String &p_Annotation) const
+        {
+          for (const Util::Serial::Node &i_Annotation : annotations) {
+            const Util::Serial::Node *i_Value =
+                i_Annotation.find(p_Annotation.c_str());
+            if (i_Value) {
+              return i_Value;
+            }
+          }
+          return nullptr;
+        }
 
         bool has_annotation(const Util::String &p_Annotation) const
         {
-          for (const Util::String &i_Annotation : annotations) {
-            if (p_Annotation == i_Annotation) {
-              return true;
-            }
-          }
-          return false;
+          return get_annotation(p_Annotation) != nullptr;
         }
       };
       struct InputParameter
@@ -246,4 +254,4 @@ namespace Low {
     typedef Scripting::Class ScriptClass;
   }
 } // namespace Low
-// LOW_CODEGEN::END::CUSTOM:NAMESPACE_AFTER_HEADER_CODE
+  // LOW_CODEGEN::END::CUSTOM:NAMESPACE_AFTER_HEADER_CODE
