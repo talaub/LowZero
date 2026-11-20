@@ -29,6 +29,7 @@ namespace Low {
           Low::Core::Scripting::Module module;
           Low::Util::String source_path;
           Low::Core::Scripting::AssetGenerator generator;
+          uint64_t owner_unique_id;
           Low::Util::UniqueId unique_id;
           Low::Util::Name name;
 
@@ -157,12 +158,16 @@ namespace Low {
         void
         set_generator(Low::Core::Scripting::AssetGenerator p_Value);
 
+        uint64_t get_owner_unique_id() const;
+        void set_owner_unique_id(uint64_t p_Value);
+
         Low::Util::UniqueId get_unique_id() const;
 
         Low::Util::Name get_name() const;
         void set_name(Low::Util::Name p_Value);
 
         Low::Util::String get_full_path() const;
+        Low::Util::Handle get_owner() const;
         static bool get_page_for_index(const u32 p_Index,
                                        u32 &p_PageIndex,
                                        u32 &p_SlotIndex);

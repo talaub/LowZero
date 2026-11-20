@@ -56,33 +56,33 @@ namespace Low {
         Handle p_Referencer, const Name p_PropertyName,
         const Name p_ReferencedName);
 
-    struct TypeIdentifier
+    struct Identifier
     {
       Name module;
 
       Name name;
 
-      TypeIdentifier()
+      Identifier()
       {
       }
 
-      TypeIdentifier(const u64 p_Id)
+      Identifier(const u64 p_Id)
           : module(static_cast<u32>(p_Id >> 32)),
             name(static_cast<u32>(p_Id))
       {
       }
 
-      TypeIdentifier(const Name p_Module, const Name p_Name)
+      Identifier(const Name p_Module, const Name p_Name)
           : module(p_Module), name(p_Name)
       {
       }
 
-      static TypeIdentifier from_string(const String p_String)
+      static Identifier from_string(const String p_String)
       {
         List<String> l_Parts;
         StringHelper::split(p_String, ':', l_Parts);
-        return TypeIdentifier(LOW_NAME(l_Parts[0].c_str()),
-                              LOW_NAME(l_Parts[1].c_str()));
+        return Identifier(LOW_NAME(l_Parts[0].c_str()),
+                          LOW_NAME(l_Parts[1].c_str()));
       }
 
       operator u64() const
@@ -102,7 +102,14 @@ namespace Low {
             .append(name)
             .get();
       }
+
+      bool is_valid() const
+      {
+        return name.is_valid();
+      }
     };
+
+    using TypeIdentifier = Identifier;
 
     struct Variant;
     typedef uint64_t UniqueId;
@@ -270,15 +277,17 @@ namespace Low {
         // any element type and only fails once instantiated, so look
         // through them at their elements
         template <typename T>
-        struct EqualityComparable
-            : std::bool_constant<requires(const T &p_A, const T &p_B) {
-                p_A == p_B;
-              }>
-        {};
+            struct EqualityComparable
+            : std::bool_constant <
+              requires(const T &p_A, const T &p_B)
+        {
+          p_A == p_B;
+        } > {};
 
         template <typename... Ts>
         struct EqualityComparable<std::variant<Ts...>>
-            : std::bool_constant<(EqualityComparable<Ts>::value && ...)>
+            : std::bool_constant<(EqualityComparable<Ts>::value &&
+                                  ...)>
         {};
 
         template <typename T, typename TAllocator>
@@ -311,7 +320,8 @@ namespace Low {
           new (p_Memory) T();
         }
 
-        static void copy_construct(void *p_Memory, const void *p_Other)
+        static void copy_construct(void *p_Memory,
+                                   const void *p_Other)
         {
           new (p_Memory) T(*static_cast<const T *>(p_Other));
         }
@@ -323,7 +333,8 @@ namespace Low {
 
         static void assign(void *p_Self, const void *p_Other)
         {
-          *static_cast<T *>(p_Self) = *static_cast<const T *>(p_Other);
+          *static_cast<T *>(p_Self) =
+              *static_cast<const T *>(p_Other);
         }
       };
 
@@ -470,6 +481,8 @@ namespace Low {
       fill_variants(Util::Handle p_Handle,
                     Util::RTTI::PropertyInfo &p_PropertyInfo,
                     Util::Map<Util::Name, Util::Variant> &p_Variants);
+
+      bool generic_alive_check() const;
 
       const char *debug_string() const;
       const char *debug_type_string() const;

@@ -2,6 +2,7 @@
 
 #include "LowEditorVisualScripting.h"
 #include "LowUtilContainers.h"
+#include "LowUtilHashing.h"
 #include <memory>
 
 namespace Low {
@@ -32,7 +33,6 @@ namespace Low {
 
       struct Document
       {
-        Util::String path;
         Util::String output_path;
         Util::Name context;
         Util::Name compile_profile;
@@ -43,12 +43,15 @@ namespace Low {
         NodeGraphEditorController controller;
         NodeGraphCanvas canvas;
         NodeGraphEditorState state;
+        u64 unique_id;
 
         Util::List<FunctionGraph> functions;
         NodeGraphCanvas event_graph_canvas;
         NodeGraphEditorState event_graph_state;
 
-        Document() : schema(graph), renderer(graph)
+        Document()
+            : schema(graph), renderer(graph),
+              unique_id(Util::generate_unique_id())
         {
         }
 
@@ -71,6 +74,11 @@ namespace Low {
             const ScriptContextRegistry &p_ContextRegistry);
         bool load_from_path(
             const Util::String &p_Path,
+            const ScriptContextRegistry &p_ContextRegistry,
+            const CompileProfileRegistry &p_ProfileRegistry);
+        bool load_by_unique_id(const u64 p_UniqueId);
+        bool load_by_unique_id(
+            const u64 p_UniqueId,
             const ScriptContextRegistry &p_ContextRegistry,
             const CompileProfileRegistry &p_ProfileRegistry);
         bool save();

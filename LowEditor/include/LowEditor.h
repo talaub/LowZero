@@ -5,6 +5,7 @@
 #include "LowEditorChangeList.h"
 
 #include "LowEditorMainWindow.h"
+#include "LowMath.h"
 #include "LowRendererEditorImage.h"
 
 #include "LowCoreEntity.h"
@@ -26,6 +27,8 @@ namespace Low {
     struct EnumMetadata;
     struct Widget;
 
+    // LEGACY: old hardcoded enum, remove with the asset widget
+    // migration to AssetTypeMetadata
     enum class AssetType
     {
       File,
@@ -47,11 +50,6 @@ namespace Low {
     {
       LOW_FIELD()
       Util::String path_to_editor = "";
-    };
-
-    struct DirectoryWatchers
-    {
-      Util::FileSystem::WatchHandle flodeDirectory;
     };
 
     LOW_EDITOR_API Util::List<Util::Handle> const &
@@ -103,8 +101,6 @@ namespace Low {
                                         Widget *p_Widget,
                                         bool p_DefaultOpen = false);
 
-    LOW_EDITOR_API DirectoryWatchers &get_directory_watchers();
-
     Util::Map<u16, TypeMetadata> &get_type_metadata();
     LOW_EDITOR_API TypeMetadata &get_type_metadata(uint16_t p_TypeId);
     LOW_EDITOR_API EnumMetadata &
@@ -125,6 +121,7 @@ namespace Low {
 
     void LOW_EDITOR_API open_widget_for_handle(Util::Handle p_Handle);
 
+    // LEGACY: enum based lookups
     Math::Color get_color_for_asset_type(const AssetType p_AssetType);
     Util::String get_asset_type_name(const AssetType p_AssetType);
     Renderer::EditorImage

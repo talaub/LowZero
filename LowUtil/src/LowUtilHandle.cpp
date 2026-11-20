@@ -694,6 +694,16 @@ namespace Low {
       return g_ComponentTypes;
     }
 
+    bool Handle::generic_alive_check() const
+    {
+      if (!is_registered_type()) {
+        return false;
+      }
+      const RTTI::TypeInfo &l_TypeInfo = get_type_info(get_type());
+
+      return l_TypeInfo.is_alive(get_id());
+    }
+
     void Handle::fill_variants(
         Util::Handle p_Handle,
         Util::RTTI::PropertyInfo &p_PropertyInfo,

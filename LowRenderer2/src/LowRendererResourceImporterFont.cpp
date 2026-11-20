@@ -1,4 +1,7 @@
 #include "LowRendererResourceImporter.h"
+#include "LowRendererFont.h"
+#include "LowRendererFontResource.h"
+#include "LowRendererResourceManager.h"
 
 #include <EASTL/sort.h>
 
@@ -29,6 +32,7 @@
 #include "LowUtilAssert.h"
 #include "LowUtil.h"
 #include "LowUtilHashing.h"
+#include "LowUtilFileIO.h"
 #include "LowUtilSerialization.h"
 
 // Optional (for PNG). Add stb_image_write to your importer tool.
@@ -60,11 +64,6 @@ struct PixelRGBA
 namespace Low {
   namespace Renderer {
     namespace ResourceImporter {
-      static bool is_reimport()
-      {
-        return false;
-      }
-
       static bool populate_sidecar_info(
           FT_Face p_Face, const Math::UVector2 p_AtlasDimensions,
           std::vector<msdf_atlas::GlyphGeometry> p_Glyphs,
@@ -265,8 +264,30 @@ namespace Low {
               Util::fnv1a_64((void *)l_Pixels.data(),
                              l_Pixels.size() * sizeof(PixelRGBA));
 
-          // TODO: Fix reimport
-          const u64 l_FontId = is_reimport() ? 0 : l_AssetHash;
+          const Util::String l_ResourcePath =
+              p_OutputPath + ".fontresource.yaml";
+          u64 l_FontId = l_AssetHash;
+          FontResource l_ExistingResource = Util::Handle::DEAD;
+          for (u32 i = 0; i < FontResource::living_count(); ++i) {
+            FontResource i_Resource =
+                FontResource::living_instances()[i];
+            if (i_Resource.get_source_file() == p_ImportPath) {
+              l_ExistingResource = i_Resource;
+              l_FontId = i_Resource.get_font_id();
+              break;
+            }
+          }
+          if (!l_ExistingResource.is_alive() &&
+              Util::FileIO::file_exists_sync(
+                  l_ResourcePath.c_str())) {
+            Util::Serial::Node l_ExistingNode =
+                Util::Serial::load_yaml_file(
+                    l_ResourcePath.c_str());
+            if (l_ExistingNode["font_id"]) {
+              l_FontId =
+                  l_ExistingNode["font_id"].as<Util::U64Id>().val;
+            }
+          }
 
           success = true;
 
@@ -318,14 +339,25 @@ namespace Low {
             l_ResourceNode["name"] = l_FileName.c_str();
           }
 
-          const Util::String l_ResourcePath =
-              Util::get_project().dataPath + "/" + p_OutputPath +
-              ".fontresource.yaml";
-
           Util::Serial::write_yaml_file(l_SidecarPath.c_str(),
                                         l_Sidecar);
           Util::Serial::write_yaml_file(l_ResourcePath.c_str(),
                                         l_ResourceNode);
+
+          if (l_ExistingResource.is_alive()) {
+            l_ExistingResource.set_asset_hash(l_AssetHash);
+            Font l_Font =
+                ResourceManager::find_asset<Font>(l_FontId);
+            if (l_Font.is_alive()) {
+              l_Font.set_sidecar_loaded(false);
+              ResourceManager::load_font(l_Font);
+              Texture l_Texture = l_Font.get_texture();
+              if (l_Texture.is_alive() &&
+                  l_Texture.get_state() == TextureState::LOADED) {
+                ResourceManager::override_loaded_texture(l_Texture);
+              }
+            }
+          }
 
           // Cleanup
           msdfgen::destroyFont(font);

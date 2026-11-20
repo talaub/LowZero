@@ -436,8 +436,7 @@ namespace Low {
         return *this << p_Name.c_str();
       }
 
-      LogStream &
-      LogStream::operator<<(const TypeIdentifier &p_Message)
+      LogStream &LogStream::operator<<(const Identifier &p_Message)
       {
         return *this << static_cast<String>(p_Message);
       }

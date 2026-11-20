@@ -7,6 +7,7 @@
 #include "LowUtil.h"
 #include "LowUtilHandle.h"
 #include "LowUtilLogger.h"
+#include "LowUtilProfiler.h"
 #include "LowUtilSerialization.h"
 #include "LowUtilString.h"
 #include <filesystem>
@@ -20,9 +21,10 @@
 
 namespace Low {
   namespace Util {
-    List<AssetManager::TypeRegistrator> g_AssetTypes;
-    List<AssetManager::AuthoringTypeRegistrator>
-        g_AssetAuthoringTypes;
+    List<AssetManager::AssetType> g_AssetTypes;
+    List<AssetManager::AssetImporter> g_AssetImporters;
+
+    List<AssetManager::BundleInvalidHandler> g_BundleInvalidHandlers;
 
     struct AssetRecord
     {
@@ -135,10 +137,9 @@ namespace Low {
 
     static bool
     find_asset_type(const u16 p_TypeId,
-                    AssetManager::TypeRegistrator &p_OutAssetType)
+                    AssetManager::AssetType &p_OutAssetType)
     {
-      for (AssetManager::TypeRegistrator &i_AssetType :
-           g_AssetTypes) {
+      for (AssetManager::AssetType &i_AssetType : g_AssetTypes) {
         if (i_AssetType.typeId == p_TypeId) {
           p_OutAssetType = i_AssetType;
           return true;
@@ -148,12 +149,12 @@ namespace Low {
       return false;
     }
 
-    static bool find_asset_authoring_type(
-        const u16 p_TypeId,
-        AssetManager::AuthoringTypeRegistrator &p_OutAssetType)
+    static bool
+    find_asset_importer(const u16 p_TypeId,
+                        AssetManager::AssetImporter &p_OutAssetType)
     {
-      for (AssetManager::AuthoringTypeRegistrator &i_AssetType :
-           g_AssetAuthoringTypes) {
+      for (AssetManager::AssetImporter &i_AssetType :
+           g_AssetImporters) {
         if (i_AssetType.typeId == p_TypeId) {
           p_OutAssetType = i_AssetType;
           return true;
@@ -163,22 +164,22 @@ namespace Low {
       return false;
     }
 
-    static void upsert_asset_authoring_type(
-        const AssetManager::AuthoringTypeRegistrator &p_Registrator)
+    static void upsert_asset_importer(
+        const AssetManager::AssetImporter &p_Registrator)
     {
-      for (AssetManager::AuthoringTypeRegistrator &i_AssetType :
-           g_AssetAuthoringTypes) {
+      for (AssetManager::AssetImporter &i_AssetType :
+           g_AssetImporters) {
         if (i_AssetType.typeId == p_Registrator.typeId) {
           i_AssetType = p_Registrator;
           return;
         }
       }
 
-      g_AssetAuthoringTypes.push_back(p_Registrator);
+      g_AssetImporters.push_back(p_Registrator);
     }
 
     static void
-    initialize_asset(const AssetManager::TypeRegistrator &p_AssetType,
+    initialize_asset(const AssetManager::AssetType &p_AssetType,
                      const Util::String p_Path)
     {
       if (p_AssetType.initializer) {
@@ -195,7 +196,7 @@ namespace Low {
     }
 
     static void
-    initialize_assets(const AssetManager::TypeRegistrator p_AssetType)
+    initialize_assets(const AssetManager::AssetType p_AssetType)
     {
       List<String> l_Paths;
       for (auto it : p_AssetType.initializeDirectories) {
@@ -214,23 +215,21 @@ namespace Low {
       }
     }
 
-    static void run_authoring_startup_import(
-        const AssetManager::AuthoringTypeRegistrator &p_AuthoringType)
+    static void run_importer_startup_import(
+        const AssetManager::AssetImporter &p_Importer)
     {
-      if (!p_AuthoringType.importOnStartup ||
-          !p_AuthoringType.importer) {
+      if (!p_Importer.importOnStartup || !p_Importer.importer) {
         return;
       }
 
-      AssetManager::TypeRegistrator l_RuntimeAssetType;
-      if (!find_asset_type(p_AuthoringType.typeId,
-                           l_RuntimeAssetType)) {
+      AssetManager::AssetType l_RuntimeAssetType;
+      if (!find_asset_type(p_Importer.typeId, l_RuntimeAssetType)) {
         return;
       }
 
       List<String> l_Paths;
-      for (auto it : p_AuthoringType.importDirectories) {
-        for (auto sit : p_AuthoringType.rawSuffixes) {
+      for (auto it : p_Importer.importDirectories) {
+        for (auto sit : p_Importer.rawSuffixes) {
           Util::FileSystem::collect_files_with_suffix(
               it.path.c_str(), sit.c_str(), l_Paths, it.recursive);
         }
@@ -242,7 +241,7 @@ namespace Low {
         }
 
         const Util::String l_ImportedPath =
-            p_AuthoringType.importer(PathHelper::normalize(i_Path));
+            p_Importer.importer(PathHelper::normalize(i_Path));
         if (!l_ImportedPath.empty()) {
           initialize_asset(l_RuntimeAssetType, l_ImportedPath);
         }
@@ -266,11 +265,16 @@ namespace Low {
       return AssetManager::FileEventType::Modified;
     }
 
-    static bool process_authoring_file_event(
+    static bool process_importer_file_event(
         const FileSystem::Watcher::Event &p_Event,
         const String &p_FullEventPath)
     {
-      for (auto i_Type : g_AssetAuthoringTypes) {
+      // Removals are handled by the bundle policies, not by importers
+      if (p_Event.type == FileSystem::Watcher::EventType::Removed) {
+        return false;
+      }
+
+      for (auto i_Type : g_AssetImporters) {
         bool i_IsRawAsset = false;
         for (auto i_RawSuffix : i_Type.rawSuffixes) {
           if (StringHelper::ends_with(p_FullEventPath, i_RawSuffix)) {
@@ -298,38 +302,7 @@ namespace Low {
             continue;
           }
 
-          if (p_Event.type ==
-              FileSystem::Watcher::EventType::Removed) {
-            AssetManager::AssetBundle l_Bundle;
-            if (i_Type.describeFromPath &&
-                i_Type.describeFromPath(p_FullEventPath, l_Bundle)) {
-              AssetManager::AssetFile l_File;
-              l_File.path = p_FullEventPath;
-              l_File.role = AssetManager::AssetFileRole::Source;
-
-              if (i_Type.fileEvent) {
-                i_Type.fileEvent(
-                    l_Bundle, l_File,
-                    convert_file_event_type(p_Event.type));
-              }
-
-              AssetManager::AssetHealth l_Health =
-                  AssetManager::diagnose_bundle(l_Bundle);
-
-              if (l_Health.state == AssetManager::AssetHealthState::
-                                        MissingDerivedFile ||
-                  l_Health.state == AssetManager::AssetHealthState::
-                                        RequiresReimport ||
-                  l_Health.state ==
-                      AssetManager::AssetHealthState::Stale) {
-                AssetManager::repair_bundle(l_Bundle, l_Health);
-              } else if (!l_Health.is_ok()) {
-                AssetManager::delete_bundle(l_Bundle, l_Health);
-              }
-            }
-
-            return true;
-          } else if (i_Type.importer) {
+          if (i_Type.importer) {
             const Util::String l_ImportedPath =
                 i_Type.importer(p_FullEventPath);
 
@@ -337,7 +310,7 @@ namespace Low {
               continue;
             }
 
-            AssetManager::TypeRegistrator l_RuntimeAssetType;
+            AssetManager::AssetType l_RuntimeAssetType;
             if (find_asset_type(i_Type.typeId, l_RuntimeAssetType)) {
               initialize_asset(l_RuntimeAssetType, l_ImportedPath);
             }
@@ -353,7 +326,7 @@ namespace Low {
     }
 
     void AssetManager::register_asset_type(
-        const AssetManager::TypeRegistrator &p_Registrator)
+        const AssetManager::AssetType &p_Registrator)
     {
       g_AssetTypes.push_back(p_Registrator);
 
@@ -362,11 +335,11 @@ namespace Low {
       }
     }
 
-    void AssetManager::register_asset_authoring_type(
-        const AssetManager::AuthoringTypeRegistrator &p_Registrator)
+    void AssetManager::register_asset_importer(
+        const AssetManager::AssetImporter &p_Registrator)
     {
-      upsert_asset_authoring_type(p_Registrator);
-      run_authoring_startup_import(p_Registrator);
+      upsert_asset_importer(p_Registrator);
+      run_importer_startup_import(p_Registrator);
     }
 
     void AssetManager::initialize()
@@ -401,7 +374,7 @@ namespace Low {
         return;
       }
 
-      if (process_authoring_file_event(p_Event, l_FullEventPath)) {
+      if (process_importer_file_event(p_Event, l_FullEventPath)) {
         return;
       }
 
@@ -439,10 +412,25 @@ namespace Low {
       }
     }
 
+    static List<AssetManager::FileEventSubscriber>
+        g_FileEventSubscribers;
+
+    void AssetManager::subscribe_file_events(
+        const FileEventSubscriber p_Fn)
+    {
+      g_FileEventSubscribers.push_back(p_Fn);
+    }
+
     static void poll_watcher(const float p_Delta)
     {
 
       auto l_Events = g_DataWatcher.poll();
+
+      if (!l_Events.empty()) {
+        for (const auto &i_Subscriber : g_FileEventSubscribers) {
+          i_Subscriber(l_Events);
+        }
+      }
 
       for (auto &i_Event : l_Events) {
         if (i_Event.type ==
@@ -540,128 +528,10 @@ namespace Low {
       return Handle::DEAD;
     }
 
-    bool AssetManager::_find_authoring_type(
-        const u16 p_TypeId,
-        AuthoringTypeRegistrator &p_OutRegistrator)
+    bool AssetManager::_find_importer(const u16 p_TypeId,
+                                      AssetImporter &p_OutRegistrator)
     {
-      return find_asset_authoring_type(p_TypeId, p_OutRegistrator);
-    }
-
-    bool AssetManager::_describe_bundle_from_handle(
-        Util::Handle p_Handle, AssetBundle &p_OutBundle)
-    {
-      AuthoringTypeRegistrator l_AssetType;
-      if (!find_asset_authoring_type(p_Handle.get_type(),
-                                     l_AssetType)) {
-        return false;
-      }
-
-      if (!l_AssetType.describeFromHandle) {
-        return false;
-      }
-
-      return l_AssetType.describeFromHandle(p_Handle, p_OutBundle);
-    }
-
-    bool AssetManager::_describe_bundle_from_path(
-        const Util::String p_Path, AssetBundle &p_OutBundle)
-    {
-      const Util::String l_Path = normalize_asset_path(p_Path);
-
-      if (AssetRecord *l_Record = find_asset_record_by_path(l_Path)) {
-        if (_describe_bundle_from_handle(l_Record->handle,
-                                         p_OutBundle)) {
-          return true;
-        }
-      }
-
-      for (AuthoringTypeRegistrator &i_AssetType :
-           g_AssetAuthoringTypes) {
-        if (i_AssetType.describeFromPath &&
-            i_AssetType.describeFromPath(l_Path, p_OutBundle)) {
-          return true;
-        }
-      }
-
-      return false;
-    }
-
-    AssetManager::AssetHealth
-    AssetManager::diagnose_bundle(const AssetBundle &p_Bundle)
-    {
-      AuthoringTypeRegistrator l_AssetType;
-      if (find_asset_authoring_type(p_Bundle.typeId, l_AssetType) &&
-          l_AssetType.diagnose) {
-        return l_AssetType.diagnose(p_Bundle);
-      }
-
-      AssetHealth l_Health;
-      l_Health.state = AssetHealthState::Ok;
-
-      for (const AssetFile &i_File : p_Bundle.files) {
-        if (FileIO::file_exists_sync(i_File.path.c_str())) {
-          continue;
-        }
-
-        l_Health.missingFiles.push_back(i_File.path);
-
-        switch (i_File.role) {
-        case AssetFileRole::Primary:
-          l_Health.state = AssetHealthState::MissingPrimaryFile;
-          break;
-        case AssetFileRole::Source:
-          l_Health.state = AssetHealthState::MissingSourceFile;
-          break;
-        case AssetFileRole::Manifest:
-          l_Health.state = AssetHealthState::MissingManifest;
-          break;
-        case AssetFileRole::Derived:
-          if (l_Health.state == AssetHealthState::Ok) {
-            l_Health.state = AssetHealthState::MissingDerivedFile;
-          }
-          break;
-        case AssetFileRole::Alias:
-          if (l_Health.state == AssetHealthState::Ok) {
-            l_Health.state = AssetHealthState::Broken;
-          }
-          break;
-        }
-      }
-
-      if (!l_Health.missingFiles.empty() &&
-          l_Health.message.empty()) {
-        l_Health.message = "Asset bundle has missing files.";
-      }
-
-      return l_Health;
-    }
-
-    void AssetManager::repair_bundle(const AssetBundle &p_Bundle,
-                                     const AssetHealth &p_Health)
-    {
-      AuthoringTypeRegistrator l_AssetType;
-      if (!find_asset_authoring_type(p_Bundle.typeId, l_AssetType) ||
-          !l_AssetType.repair) {
-        AM_LOG_WARN << "No repair callback registered for asset type "
-                    << p_Bundle.typeId << LOW_LOG_END;
-        return;
-      }
-
-      l_AssetType.repair(p_Bundle, p_Health);
-    }
-
-    void AssetManager::delete_bundle(const AssetBundle &p_Bundle,
-                                     const AssetHealth &p_Health)
-    {
-      AuthoringTypeRegistrator l_AssetType;
-      if (!find_asset_authoring_type(p_Bundle.typeId, l_AssetType) ||
-          !l_AssetType.deleteAsset) {
-        AM_LOG_WARN << "No delete callback registered for asset type "
-                    << p_Bundle.typeId << LOW_LOG_END;
-        return;
-      }
-
-      l_AssetType.deleteAsset(p_Bundle, p_Health);
+      return find_asset_importer(p_TypeId, p_OutRegistrator);
     }
 
     Handle AssetManager::_create(const u16 p_TypeId,
@@ -673,7 +543,7 @@ namespace Low {
         l_Path += "/";
       }
 
-      TypeRegistrator l_AssetType;
+      AssetType l_AssetType;
       if (!find_asset_type(p_TypeId, l_AssetType)) {
         AM_LOG_ERROR
             << "Tried to create asset of unregistered asset type."
@@ -712,7 +582,7 @@ namespace Low {
 
     void AssetManager::_save(Util::Handle p_Handle)
     {
-      AssetManager::TypeRegistrator l_AssetType;
+      AssetManager::AssetType l_AssetType;
       if (!find_asset_type(p_Handle.get_type(), l_AssetType)) {
         AM_LOG_ERROR << "Tried to save handle but could not find "
                         "registered asset type for it."
@@ -755,7 +625,7 @@ namespace Low {
 
     void AssetManager::_load_sync(Util::Handle p_Handle)
     {
-      AssetManager::TypeRegistrator l_AssetType;
+      AssetManager::AssetType l_AssetType;
       if (!find_asset_type(p_Handle.get_type(), l_AssetType)) {
         AM_LOG_ERROR << "Tried to load handle but could not find "
                         "registered asset type for it."
@@ -807,7 +677,7 @@ namespace Low {
     void AssetManager::_load(Util::Handle p_Handle,
                              const LoadPriority p_Priority)
     {
-      AssetManager::TypeRegistrator l_AssetType;
+      AssetManager::AssetType l_AssetType;
       if (!find_asset_type(p_Handle.get_type(), l_AssetType)) {
         AM_LOG_ERROR << "Tried to load handle but could not find "
                         "registered asset type for it."
@@ -865,7 +735,7 @@ namespace Low {
       upsert_asset_record(
           AssetRecord(p_Handle, normalize_asset_path(p_Path)));
 
-      TypeRegistrator l_AssetType;
+      AssetType l_AssetType;
       if (find_asset_type(p_Handle.get_type(), l_AssetType)) {
         if (l_AssetType.postRegister) {
           l_AssetType.postRegister(p_Handle);
@@ -886,7 +756,7 @@ namespace Low {
 
       upsert_asset_record(l_Record);
 
-      TypeRegistrator l_AssetType;
+      AssetType l_AssetType;
       if (find_asset_type(p_Handle.get_type(), l_AssetType)) {
         if (l_AssetType.postRegister) {
           l_AssetType.postRegister(p_Handle);
@@ -911,7 +781,8 @@ namespace Low {
     }
 
     Map<AssetManager::BundleId, AssetManager::Bundle> g_Bundles;
-    Map<u16, AssetManager::Regenerator> g_Regenerators;
+    Map<u16, Map<Name, AssetManager::Regenerator>> g_Regenerators;
+    Map<u16, AssetManager::DependencyCallback> g_OwnedLostHandlers;
 
     static bool get_handle_unique_id(Handle p_Handle, u64 &p_OutId)
     {
@@ -930,7 +801,8 @@ namespace Low {
       return true;
     }
 
-    static AssetManager::Bundle *find_bundle_by_handle(Handle p_Handle)
+    static AssetManager::Bundle *
+    find_bundle_by_handle(Handle p_Handle)
     {
       u64 l_Id = 0ull;
       if (!get_handle_unique_id(p_Handle, l_Id)) {
@@ -945,6 +817,119 @@ namespace Low {
       return &l_Pos->second;
     }
 
+    // Edges are recorded by bundle id so they can be declared before
+    // both bundles exist, load order of assets is arbitrary
+    struct PendingEdge
+    {
+      AssetManager::BundleId from = 0ull;
+      AssetManager::BundleId to = 0ull;
+      AssetManager::DependencyKind kind =
+          AssetManager::DependencyKind::Hard;
+      AssetManager::DependencyCallback callback;
+    };
+
+    List<PendingEdge> g_PendingEdges;
+
+    static void attach_dependency(
+        AssetManager::Bundle &p_From, AssetManager::Bundle &p_To,
+        const AssetManager::DependencyKind p_Kind,
+        const AssetManager::DependencyCallback &p_Callback)
+    {
+      for (AssetManager::BundleDependency &i_Dependency :
+           p_From.dependsOn) {
+        if (i_Dependency.dependsOn == p_To.id &&
+            i_Dependency.kind == p_Kind) {
+          i_Dependency.callback = p_Callback;
+          return;
+        }
+      }
+
+      AssetManager::BundleDependency l_Dependency;
+      l_Dependency.dependsOn = p_To.id;
+      l_Dependency.kind = p_Kind;
+      l_Dependency.callback = p_Callback;
+      p_From.dependsOn.push_back(l_Dependency);
+
+      bool l_AlreadyDependent = false;
+      for (AssetManager::BundleId i_Id : p_To.dependents) {
+        if (i_Id == p_From.id) {
+          l_AlreadyDependent = true;
+          break;
+        }
+      }
+
+      if (!l_AlreadyDependent) {
+        p_To.dependents.push_back(p_From.id);
+      }
+    }
+
+    static void add_dependency_by_id(
+        const AssetManager::BundleId p_From,
+        const AssetManager::BundleId p_To,
+        const AssetManager::DependencyKind p_Kind,
+        const AssetManager::DependencyCallback &p_Callback)
+    {
+      auto l_From = g_Bundles.find(p_From);
+      auto l_To = g_Bundles.find(p_To);
+
+      if (l_From != g_Bundles.end() && l_To != g_Bundles.end()) {
+        attach_dependency(l_From->second, l_To->second, p_Kind,
+                          p_Callback);
+        return;
+      }
+
+      for (PendingEdge &i_Edge : g_PendingEdges) {
+        if (i_Edge.from == p_From && i_Edge.to == p_To &&
+            i_Edge.kind == p_Kind) {
+          i_Edge.callback = p_Callback;
+          return;
+        }
+      }
+
+      PendingEdge l_Edge;
+      l_Edge.from = p_From;
+      l_Edge.to = p_To;
+      l_Edge.kind = p_Kind;
+      l_Edge.callback = p_Callback;
+      g_PendingEdges.push_back(l_Edge);
+    }
+
+    static void
+    resolve_pending_edges(const AssetManager::BundleId p_Id)
+    {
+      for (auto it = g_PendingEdges.begin();
+           it != g_PendingEdges.end();) {
+        if (it->from != p_Id && it->to != p_Id) {
+          ++it;
+          continue;
+        }
+
+        auto i_From = g_Bundles.find(it->from);
+        auto i_To = g_Bundles.find(it->to);
+        if (i_From == g_Bundles.end() || i_To == g_Bundles.end()) {
+          ++it;
+          continue;
+        }
+
+        attach_dependency(i_From->second, i_To->second, it->kind,
+                          it->callback);
+        it = g_PendingEdges.erase(it);
+      }
+    }
+
+    static void
+    remove_pending_edges(const AssetManager::BundleId p_Id)
+    {
+      for (auto it = g_PendingEdges.begin();
+           it != g_PendingEdges.end();) {
+        if (it->from == p_Id || it->to == p_Id) {
+          it = g_PendingEdges.erase(it);
+        } else {
+          ++it;
+        }
+      }
+    }
+
     AssetManager::BundleId
     AssetManager::register_bundle(const Bundle &p_Bundle)
     {
@@ -957,12 +942,38 @@ namespace Low {
       }
 
       Bundle l_Bundle = p_Bundle;
+
+      // Normalize file paths
+      for (AssetManager::BundleFileDesc &i_File : l_Bundle.files) {
+        i_File.path = PathHelper::normalize(i_File.path);
+      }
+
       l_Bundle.id = l_Id;
 
       auto l_Existing = g_Bundles.find(l_Id);
       if (l_Existing != g_Bundles.end()) {
         l_Bundle.dependsOn = l_Existing->second.dependsOn;
         l_Bundle.dependents = l_Existing->second.dependents;
+
+        // Keep files that were added later (e.g. by the editor)
+        // unless the new registration defines the same role itself
+        for (const BundleFileDesc &i_Old : l_Existing->second.files) {
+          bool l_RoleDefined = false;
+          for (const BundleFileDesc &i_New : l_Bundle.files) {
+            if (i_New.role == i_Old.role) {
+              l_RoleDefined = true;
+              break;
+            }
+          }
+
+          if (!l_RoleDefined) {
+            l_Bundle.files.push_back(i_Old);
+
+            if (i_Old.onMissing == OnMissingPolicy::DeleteBundle) {
+              l_Bundle.awaitsPrimary = false;
+            }
+          }
+        }
       }
 
       g_Bundles[l_Id] = l_Bundle;
@@ -971,32 +982,28 @@ namespace Low {
         AssetManager::_register_alias(p_Bundle.handle, i_File.path);
       }
 
+      resolve_pending_edges(l_Id);
+
       return l_Id;
     }
 
-    static void add_dependency(Util::Handle p_Bundle,
-                               Util::Handle p_DependsOn,
-                               AssetManager::DependencyKind p_Kind,
-                               const AssetManager::DependencyCallback
-                                   &p_Callback)
+    static void
+    add_dependency(Util::Handle p_Bundle, Util::Handle p_DependsOn,
+                   AssetManager::DependencyKind p_Kind,
+                   const AssetManager::DependencyCallback &p_Callback)
     {
-      AssetManager::Bundle *l_Bundle = find_bundle_by_handle(p_Bundle);
-      AssetManager::Bundle *l_DependsOn =
-          find_bundle_by_handle(p_DependsOn);
-      if (!l_Bundle || !l_DependsOn) {
-        AM_LOG_ERROR << "Tried to register a bundle dependency but "
-                        "one of the bundles is not registered."
+      u64 l_BundleId = 0ull;
+      u64 l_DependsOnId = 0ull;
+      if (!get_handle_unique_id(p_Bundle, l_BundleId) ||
+          !get_handle_unique_id(p_DependsOn, l_DependsOnId)) {
+        AM_LOG_ERROR << "Tried to register a bundle dependency for a "
+                        "handle without a unique_id property."
                      << LOW_LOG_END;
         return;
       }
 
-      AssetManager::BundleDependency l_Dependency;
-      l_Dependency.dependsOn = l_DependsOn->id;
-      l_Dependency.kind = p_Kind;
-      l_Dependency.callback = p_Callback;
-      l_Bundle->dependsOn.push_back(l_Dependency);
-
-      l_DependsOn->dependents.push_back(l_Bundle->id);
+      add_dependency_by_id(l_BundleId, l_DependsOnId, p_Kind,
+                           p_Callback);
     }
 
     void AssetManager::_hard_dependency(Util::Handle p_Bundle,
@@ -1012,6 +1019,62 @@ namespace Low {
     {
       add_dependency(p_Bundle, p_DependsOn, DependencyKind::Soft,
                      p_Callback);
+    }
+
+    void AssetManager::register_owned_lost_handler(
+        const u16 p_OwnerTypeId, const DependencyCallback p_Fn)
+    {
+      g_OwnedLostHandlers[p_OwnerTypeId] = p_Fn;
+    }
+
+    void
+    AssetManager::_owns_by_id(const u64 p_OwnerUniqueId,
+                              Util::Handle p_Owned,
+                              const DependencyCallback p_Override)
+    {
+      u64 l_OwnedId = 0ull;
+      if (!get_handle_unique_id(p_Owned, l_OwnedId)) {
+        AM_LOG_ERROR << "Tried to register an owned asset without a "
+                        "unique_id property."
+                     << LOW_LOG_END;
+        return;
+      }
+
+      DependencyCallback l_Callback = p_Override;
+      if (!l_Callback) {
+        l_Callback = [](Handle p_OwnerHandle, Handle p_LostHandle) {
+          auto l_Pos =
+              g_OwnedLostHandlers.find(p_OwnerHandle.get_type());
+          if (l_Pos == g_OwnedLostHandlers.end() || !l_Pos->second) {
+            AM_LOG_WARN << "An owned asset was lost but its owner "
+                           "type has no handler registered."
+                        << LOW_LOG_END;
+            return;
+          }
+
+          l_Pos->second(p_OwnerHandle, p_LostHandle);
+        };
+      }
+
+      add_dependency_by_id(l_OwnedId, p_OwnerUniqueId,
+                           DependencyKind::Hard, nullptr);
+      add_dependency_by_id(p_OwnerUniqueId, l_OwnedId,
+                           DependencyKind::Soft, l_Callback);
+    }
+
+    void AssetManager::_owns(Util::Handle p_Owner,
+                             Util::Handle p_Owned,
+                             const DependencyCallback p_Override)
+    {
+      u64 l_OwnerId = 0ull;
+      if (!get_handle_unique_id(p_Owner, l_OwnerId)) {
+        AM_LOG_ERROR << "Tried to register an owner without a "
+                        "unique_id property."
+                     << LOW_LOG_END;
+        return;
+      }
+
+      _owns_by_id(l_OwnerId, p_Owned, p_Override);
     }
 
     static void delete_bundle_internal(AssetManager::BundleId p_Id);
@@ -1066,6 +1129,7 @@ namespace Low {
       }
 
       g_Bundles.erase(p_Id);
+      remove_pending_edges(p_Id);
 
       for (const AssetManager::BundleDependency &i_Dependency :
            l_Bundle.dependsOn) {
@@ -1099,28 +1163,40 @@ namespace Low {
       delete_bundle_internal(l_Bundle->id);
     }
 
-    void AssetManager::register_regenerator(u16 p_TypeId,
+    void AssetManager::register_regenerator(const u16 p_TypeId,
+                                            const Name p_Name,
                                             const Regenerator p_Fn)
     {
-      g_Regenerators[p_TypeId] = p_Fn;
+      g_Regenerators[p_TypeId][p_Name] = p_Fn;
     }
 
-    static void try_regenerate_file(AssetManager::BundleId p_BundleId,
-                                    const AssetManager::BundleFileDesc
-                                        &p_File)
+    static void
+    try_regenerate_file(AssetManager::BundleId p_BundleId,
+                        const AssetManager::BundleFileDesc &p_File)
     {
       auto l_BundlePos = g_Bundles.find(p_BundleId);
       if (l_BundlePos == g_Bundles.end()) {
         return;
       }
 
-      auto l_RegenPos =
+      auto l_TypePos =
           g_Regenerators.find(l_BundlePos->second.typeId);
-      if (l_RegenPos == g_Regenerators.end() || !l_RegenPos->second) {
+      if (l_TypePos == g_Regenerators.end()) {
         AM_LOG_WARN << "Bundle file '" << p_File.path
                     << "' is missing but no regenerator is "
                        "registered for its type."
                     << LOW_LOG_END;
+        return;
+      }
+
+      auto l_RegenPos = l_TypePos->second.find(p_File.role);
+
+      if (l_RegenPos == l_TypePos->second.end() ||
+          !l_RegenPos->second) {
+        AM_LOG_WARN << "Bundle file '" << p_File.path
+                    << "' is missing but no regenerator is "
+                       "registered for its role '"
+                    << p_File.role << "'." << LOW_LOG_END;
         return;
       }
 
@@ -1150,6 +1226,12 @@ namespace Low {
           continue;
         }
 
+        // Events are debounced, so by now the file may be back (saved
+        // via replace) or the bundle may point to its new location
+        if (Util::FileIO::file_exists_sync(i_File.path.c_str())) {
+          break;
+        }
+
         if (i_File.onMissing ==
             AssetManager::OnMissingPolicy::DeleteBundle) {
           delete_bundle_internal(l_BundleId);
@@ -1159,6 +1241,181 @@ namespace Low {
         }
         break;
       }
+
+      return true;
+    }
+
+    void AssetManager::register_bundle_invalid_handler(
+        AssetManager::BundleInvalidHandler p_Handler)
+    {
+      g_BundleInvalidHandlers.push_back(p_Handler);
+    }
+
+    void AssetManager::validate_bundles()
+    {
+      LOW_PROFILE_CPU_N("Validating asset bundles");
+
+      using namespace AssetManager;
+
+      List<BundleId> l_BundleIds;
+      for (const auto &i_Pair : g_Bundles) {
+        l_BundleIds.push_back(i_Pair.first);
+      }
+
+      // PERF: This is potentially slow, it would be good to list the
+      // main directories and do checks in memory or move this onto a
+      // worker thread
+      for (const BundleId i_BundleId : l_BundleIds) {
+        auto l_Pos = g_Bundles.find(i_BundleId);
+        if (l_Pos == g_Bundles.end()) {
+          continue;
+        }
+
+        const Bundle l_Bundle = l_Pos->second;
+
+        bool l_Invalid = !l_Bundle.is_complete();
+
+        if (!l_Invalid) {
+          for (const BundleFileDesc &i_FileDesc : l_Bundle.files) {
+            if (i_FileDesc.onMissing == OnMissingPolicy::Ignore ||
+                FileIO::file_exists_sync(i_FileDesc.path.c_str())) {
+              continue;
+            }
+
+            if (i_FileDesc.onMissing == OnMissingPolicy::Regenerate) {
+              try_regenerate_file(i_BundleId, i_FileDesc);
+            } else {
+              // Primary file is gone.
+              AM_LOG_WARN << "Primary file '" << i_FileDesc.path
+                          << "' of a bundle is missing."
+                          << LOW_LOG_END;
+              l_Invalid = true;
+            }
+          }
+        }
+
+        if (l_Invalid) {
+          for (BundleInvalidHandler i_Handler :
+               g_BundleInvalidHandlers) {
+            i_Handler(l_Bundle);
+          }
+        }
+      }
+    }
+
+    void AssetManager::add_bundle_file(
+        const AssetManager::BundleId p_BundleId,
+        const AssetManager::BundleFileDesc &p_FileDesc)
+    {
+      auto l_Pos = g_Bundles.find(p_BundleId);
+
+      if (l_Pos == g_Bundles.end()) {
+        AM_LOG_ERROR << "Can't add file to nonexistend bundle"
+                     << LOW_LOG_END;
+        return;
+      }
+
+      const String l_NewPath = normalize_asset_path(p_FileDesc.path);
+
+      bool l_Replaced = false;
+      for (BundleFileDesc &i_File : l_Pos->second.files) {
+        // Same role means the same file moved to a new path
+        if (i_File.role == p_FileDesc.role ||
+            normalize_asset_path(i_File.path) == l_NewPath) {
+          const String l_OldPath = normalize_asset_path(i_File.path);
+          if (l_OldPath != l_NewPath) {
+            // The file moved, its old path must not resolve anymore
+            const AssetRecord *l_Primary =
+                find_primary_asset_record(l_Pos->second.handle);
+            const bool l_IsPrimaryPath =
+                l_Primary && l_Primary->path == l_OldPath;
+
+            if (!l_IsPrimaryPath) {
+              for (auto it = g_AssetRecords.begin();
+                   it != g_AssetRecords.end(); ++it) {
+                if (it->path == l_OldPath) {
+                  g_AssetRecords.erase(it);
+                  break;
+                }
+              }
+            }
+          }
+
+          i_File = p_FileDesc;
+          l_Replaced = true;
+          break;
+        }
+      }
+
+      if (!l_Replaced) {
+        l_Pos->second.files.push_back(p_FileDesc);
+      }
+
+      AssetManager::_register_alias(l_Pos->second.handle,
+                                    p_FileDesc.path);
+
+      if (p_FileDesc.onMissing == OnMissingPolicy::DeleteBundle) {
+        l_Pos->second.awaitsPrimary = false;
+      }
+    }
+
+    bool AssetManager::has_bundle(const Handle p_Handle)
+    {
+      return find_bundle_by_handle(p_Handle) != nullptr;
+    }
+
+    void AssetManager::add_bundle_file_by_handle(
+        const Handle p_Handle,
+        const AssetManager::BundleFileDesc &p_FileDesc)
+    {
+      using namespace AssetManager;
+
+      const Bundle *l_Bundle = find_bundle_by_handle(p_Handle);
+
+      if (!l_Bundle) {
+        AM_LOG_ERROR
+            << "Can't add file to nonexistend bundle (by handle)"
+            << LOW_LOG_END;
+        return;
+      }
+
+      add_bundle_file(l_Bundle->id, p_FileDesc);
+    }
+
+    bool AssetManager::find_bundle_file_by_path(
+        const String &p_Path,
+        AssetManager::PathSearchResult &p_Result)
+    {
+      using namespace AssetManager;
+      Handle l_Handle = _find_by_path(p_Path);
+      const Bundle *l_Bundle = find_bundle_by_handle(l_Handle);
+
+      if (!l_Bundle) {
+        return false;
+      }
+
+      p_Result.bundle_id = l_Bundle->id;
+
+      for (const BundleFileDesc &i_File : l_Bundle->files) {
+        if (i_File.path == p_Path) {
+          p_Result.role = i_File.role;
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    bool AssetManager::find_bundle_by_id(
+        const AssetManager::BundleId p_BundleId,
+        AssetManager::Bundle &p_Bundle)
+    {
+      auto l_Pos = g_Bundles.find(p_BundleId);
+      if (l_Pos == g_Bundles.end()) {
+        return false;
+      }
+
+      p_Bundle = l_Pos->second;
 
       return true;
     }

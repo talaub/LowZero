@@ -33,8 +33,9 @@ namespace Low {
         String extension;
         u64 subtypeHash;
         String nameCleanPrettified;
-        u32 typeEnum;
+        Identifier assetTypeIdentifier;
         u64 assetId;
+        u32 typeEnum;
       };
 
       struct DirectoryWatcher
@@ -127,7 +128,6 @@ namespace Low {
         Watcher(const Watcher &) = delete;
         Watcher &operator=(const Watcher &) = delete;
 
-        // Watch `root` recursively. Returns false on failure.
         bool start(const std::filesystem::path &root);
         bool start(const String p_Path)
         {
@@ -135,15 +135,10 @@ namespace Low {
           return start(l_Path);
         }
 
-        // Stop watching.
         void stop();
 
-        // Drain events accumulated since last poll.
-        // Call this from your editor tick; then reduce/debounce in
-        // your asset layer.
         List<Event> poll();
 
-        // Convenience
         bool running() const noexcept;
 
       private:
@@ -151,5 +146,5 @@ namespace Low {
         std::unique_ptr<Impl> impl_;
       };
     } // namespace FileSystem
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

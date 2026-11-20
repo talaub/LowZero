@@ -1,11 +1,13 @@
 #pragma once
 
+#include "LowCoreScriptAsset.h"
 #include "LowEditorApi.h"
 #include "LowEditorNodeGraph.h"
 #include "LowEditorVisualScriptListDefault.h"
 
 #include "LowUtilAssert.h"
 #include "LowUtilContainers.h"
+#include "LowUtilFileSystem.h"
 #include "LowUtilHandle.h"
 #include "LowUtilHashing.h"
 #include "LowUtilName.h"
@@ -23,6 +25,32 @@ namespace Low {
       struct Graph;
       struct CompileProfileRegistry;
       struct CompileContext;
+
+      namespace Registry {
+        void LOW_EDITOR_API initialize();
+
+        bool LOW_EDITOR_API register_file(const Util::String &p_Path);
+
+        void LOW_EDITOR_API process_file_events(
+            const Util::List<Util::FileSystem::Watcher::Event>
+                &p_Events);
+
+        void add_pending(const u64 p_Id);
+        void tick();
+
+        Util::String LOW_EDITOR_API
+        payload_path_for(const u64 p_UniqueId);
+        bool LOW_EDITOR_API contains(const u64 p_UniqueId);
+        u64 LOW_EDITOR_API
+        find_unique_id_by_path(const Util::String &p_Path);
+        const Util::String LOW_EDITOR_API
+        find_path(const u64 p_UniqueId);
+        Core::ScriptAsset LOW_EDITOR_API
+        find_script_asset(const u64 p_UniqueId);
+
+        const u64
+        find_unique_id_by_script(const Core::ScriptAsset p_Script);
+      } // namespace Registry
 
       enum class PinType
       {

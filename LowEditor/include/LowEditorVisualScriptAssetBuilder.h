@@ -15,6 +15,8 @@ namespace Low {
         Core::ScriptAsset script_asset;
         Util::String script_asset_sidecar_path;
 
+        u64 owner_unique_id = 0;
+
         ScriptAssetBuilder();
         ScriptAssetBuilder(Util::Name p_ContextName);
         ScriptAssetBuilder(const ScriptContextDefinition &p_Context);

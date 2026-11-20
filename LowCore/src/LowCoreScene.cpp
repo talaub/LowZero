@@ -396,7 +396,7 @@ namespace Low {
       ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER,
                                                         l_TypeInfo);
       // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
-      Util::AssetManager::TypeRegistratorBuilder l_Builder(
+      Util::AssetManager::AssetTypeBuilder l_Builder(
           N(Scene), IDENTIFIER);
       l_Builder.auto_initialize(true)
           .initialize_on_startup(true)

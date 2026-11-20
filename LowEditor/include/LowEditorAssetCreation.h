@@ -69,5 +69,5 @@ namespace Low {
                               Util::Name p_DefaultName,
                               const i32 p_Priority = 500);
     } // namespace AssetCreation
-  } // namespace Editor
+  }   // namespace Editor
 } // namespace Low

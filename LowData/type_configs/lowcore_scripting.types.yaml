@@ -54,9 +54,16 @@ types:
       generator:
         type: Low::Core::Scripting::AssetGenerator
         enum: true
+      owner_unique_id:
+        type: uint64_t
     functions:
       get_full_path:
         return_type: Low::Util::String
+        constant: true
+        const: true
+      get_owner:
+        return_type: Low::Util::Handle
+        no_ref: true
         constant: true
         const: true
   Class:

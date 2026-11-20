@@ -6,7 +6,25 @@
 
 namespace Low {
   namespace Util {
+
+    FilePathDescriptor
+    FilePathDescriptor::from_string(const String &p_Path)
+    {
+      FilePathDescriptor l_Desc;
+      l_Desc.fill_from_string(p_Path);
+      return l_Desc;
+    }
+
+    void FilePathDescriptor::fill_from_string(const String &p_Path)
+    {
+      full_path = p_Path;
+      base_name_no_ext = PathHelper::get_base_name_no_ext(p_Path);
+      extension = PathHelper::get_file_extension(p_Path);
+      subtype = PathHelper::get_file_subtype(p_Path);
+    }
+
     namespace StringHelper {
+
       bool contains(String p_Full, String p_Test)
       {
         return p_Full.find(p_Test) != eastl::string::npos;
@@ -117,6 +135,15 @@ namespace Low {
     } // namespace StringHelper
 
     namespace PathHelper {
+      String get_name(const String &p_Path)
+      {
+        String l_Path = StringHelper::replace(p_Path, '\\', '/');
+        List<String> l_Parts;
+        StringHelper::split(l_Path, '/', l_Parts);
+
+        return l_Parts[l_Parts.size() - 1];
+      }
+
       String get_base_name_no_ext(const String p_Path)
       {
         // Find the last slash or backslash

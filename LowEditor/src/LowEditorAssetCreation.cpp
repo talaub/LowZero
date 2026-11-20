@@ -63,5 +63,5 @@ namespace Low {
       }
 
     } // namespace AssetCreation
-  } // namespace Editor
+  }   // namespace Editor
 } // namespace Low

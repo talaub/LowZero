@@ -20,10 +20,12 @@
 #include "LowUtilContainers.h"
 #include "LowUtilFileIO.h"
 #include "LowUtilHandle.h"
+#include "LowUtilHashing.h"
 #include "LowUtilLogger.h"
 #include "LowUtilSerialization.h"
 
 #include <imgui.h>
+#include "LowUtilString.h"
 #include "imgui_internal.h"
 
 namespace Low {
@@ -42,7 +44,8 @@ namespace Low {
             return;
           }
 
-          ImFont *l_Font = Gui::Fonts::UI(48.0f, Gui::Fonts::Weight::Bold);
+          ImFont *l_Font =
+              Gui::Fonts::UI(48.0f, Gui::Fonts::Weight::Bold);
           if (!l_Font) {
             l_Font = ImGui::GetFont();
           }
@@ -148,18 +151,55 @@ namespace Low {
           return false;
         }
 
-        if (!Util::FileIO::file_exists_sync(p_Path.c_str())) {
-          LOW_LOG_WARN
-              << "Could not load visual script document. File "
-                 "does not exist: "
-              << p_Path << LOW_LOG_END;
+        u64 l_UniqueId = Registry::find_unique_id_by_path(p_Path);
+        if (l_UniqueId == 0ull && Registry::register_file(p_Path)) {
+          l_UniqueId = Registry::find_unique_id_by_path(p_Path);
+        }
+
+        if (l_UniqueId == 0ull) {
+          LOW_LOG_WARN << "Could not load visual script document. "
+                          "No discovery file at: "
+                       << p_Path << LOW_LOG_END;
+          return false;
+        }
+
+        return load_by_unique_id(l_UniqueId, p_ContextRegistry,
+                                 p_ProfileRegistry);
+      }
+
+      bool Document::load_by_unique_id(const u64 p_UniqueId)
+      {
+        return load_by_unique_id(p_UniqueId,
+                                 get_script_context_registry(),
+                                 get_compile_profile_registry());
+      }
+
+      bool Document::load_by_unique_id(
+          const u64 p_UniqueId,
+          const ScriptContextRegistry &p_ContextRegistry,
+          const CompileProfileRegistry &p_ProfileRegistry)
+      {
+        if (!Registry::contains(p_UniqueId)) {
+          LOW_LOG_WARN << "Could not load visual script document. "
+                          "Unknown unique id: "
+                       << p_UniqueId << LOW_LOG_END;
+          return false;
+        }
+
+        const Util::String l_PayloadPath =
+            Registry::payload_path_for(p_UniqueId);
+
+        if (!Util::FileIO::file_exists_sync(l_PayloadPath.c_str())) {
+          LOW_LOG_WARN << "Could not load visual script document. "
+                          "Payload does not exist: "
+                       << l_PayloadPath << LOW_LOG_END;
           return false;
         }
 
         initialize();
 
         Util::Serial::Node l_Root =
-            Util::Serial::load_yaml_file(p_Path.c_str());
+            Util::Serial::load_yaml_file(l_PayloadPath.c_str());
         const Util::Name l_ContextName =
             l_Root["context"] ? l_Root["context"].as<Util::Name>()
                               : N(vs_context_default);
@@ -219,17 +259,17 @@ namespace Low {
           }
         }
 
-        path = p_Path;
+        unique_id = p_UniqueId;
         return true;
       }
 
       bool Document::save()
       {
-        if (path.empty()) {
+        if (!Registry::contains(unique_id)) {
           return false;
         }
 
-        return save_as(path);
+        return save_as(Registry::find_path(unique_id));
       }
 
       bool Document::save_as(const Util::String &p_Path)
@@ -238,21 +278,25 @@ namespace Low {
           return false;
         }
 
-        Util::Serial::Node l_Root;
-        l_Root["type"] = "LowVisualScript";
-        l_Root["version"] = Util::U64Id{1ull};
+        Util::Serial::Node l_Discovery;
+        Util::Serial::Node l_Payload;
+        l_Discovery["type"] = "LowVisualScript";
+        l_Discovery["unique_id"] = Util::U64Id{unique_id};
+        l_Payload["version"] = Util::U64Id{1ull};
         if (context.is_valid()) {
-          l_Root["context"] = context;
+          l_Payload["context"] = context;
         }
         if (!output_path.empty()) {
-          l_Root["output_path"] =
+          l_Discovery["output_path"] =
+              Util::to_project_relative_path(output_path);
+          l_Payload["output_path"] =
               Util::to_project_relative_path(output_path);
         }
-        l_Root["compile_profile"] = compile_profile;
+        l_Payload["compile_profile"] = compile_profile;
         if (compile_settings) {
-          compile_settings->serialize(l_Root["compile_settings"]);
+          compile_settings->serialize(l_Payload["compile_settings"]);
         }
-        graph.serialize(l_Root["graph"]);
+        graph.serialize(l_Payload["graph"]);
 
         if (!functions.empty()) {
           Util::Serial::Node l_FunctionsNode;
@@ -263,11 +307,15 @@ namespace Low {
             i_Func.graph.serialize(l_FuncNode["graph"]);
             l_FunctionsNode.push_back(l_FuncNode);
           }
-          l_Root["functions"] = l_FunctionsNode;
+          l_Payload["functions"] = l_FunctionsNode;
         }
 
-        Util::Serial::write_yaml_file(p_Path.c_str(), l_Root);
-        path = p_Path;
+        Util::Serial::write_yaml_file(p_Path.c_str(), l_Discovery);
+        Util::Serial::write_yaml_file(
+            Registry::payload_path_for(unique_id).c_str(), l_Payload);
+
+        Registry::register_file(p_Path);
+
         return true;
       }
 
@@ -478,8 +526,8 @@ namespace Low {
             ImGui::GetCursorScreenPos();
 
         GameplaySystemVariableUserData *l_UserData =
-            (GameplaySystemVariableUserData*)
-            p_Variable.user_data.get();
+            (GameplaySystemVariableUserData *)
+                p_Variable.user_data.get();
 
         const ImVec2 l_DrawPos(p_End.x - 48.0f, p_Start.y + 8.0f);
 
@@ -1012,7 +1060,8 @@ namespace Low {
 
             const ImU32 l_Bg =
                 (*l_IsOpen || l_HdrHovered || l_DelHovered)
-                    ? (ImU32)Gui::color_to_imcolor(l_Theme.headerHover)
+                    ? (ImU32)Gui::color_to_imcolor(
+                          l_Theme.headerHover)
                     : (ImU32)Gui::color_to_imcolor(l_Theme.input);
 
             l_DrawList->AddRectFilled(l_Start, l_End, l_Bg,
@@ -1255,8 +1304,8 @@ namespace Low {
             l_DelegateAction.label =
                 Util::String("Make Delegate from ") + l_FuncNameStr;
             l_DelegateAction.execute = [&p_Editor, &l_ActiveGraph,
-                                      l_FuncNameStr,
-                                      p_CanvasPosition]() {
+                                        l_FuncNameStr,
+                                        p_CanvasPosition]() {
               NodeGraphMutationResult<Node> l_Result =
                   l_ActiveGraph.create_node(
                       N(vs_delegate_make), p_CanvasPosition,
@@ -1714,5 +1763,5 @@ namespace Low {
         }
       }
     } // namespace VisualScript
-  } // namespace Editor
+  }   // namespace Editor
 } // namespace Low

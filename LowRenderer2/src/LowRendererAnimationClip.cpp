@@ -13,6 +13,7 @@
 
 // LOW_CODEGEN:BEGIN:CUSTOM:SOURCE_CODE
 #include "LowUtilAssetManager.h"
+#include "LowRendererMesh.h"
 #include "LowRendererResourceManager.h"
 #include "LowRendererBase.h"
 // LOW_CODEGEN::END::CUSTOM:SOURCE_CODE
@@ -486,7 +487,7 @@ namespace Low {
                                                         l_TypeInfo);
       // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
       {
-        Util::AssetManager::TypeRegistratorBuilder l_Builder(
+        Util::AssetManager::AssetTypeBuilder l_Builder(
             N(AnimationClip), IDENTIFIER);
         l_Builder.auto_initialize(true)
             .initialize_on_startup(true)
@@ -513,6 +514,47 @@ namespace Low {
                 l_ResourceConfig);
             ResourceManager::register_asset(
                 l_ResourceConfig.animationclip_id, l_Existing);
+          }
+
+          // TODO: We should store the mesh_unique_id on the Animation
+          // Clip so that we always know where this animation clip
+          // came from. That would allow us to 1. check if the mesh
+          // was deleted offline (by checking a bit later if the
+          // referenced mesh exists) and 2. to create a proper hard
+          // dependency for the bundles.
+          AnimationClipResource l_Resource =
+              l_Existing.get_resource();
+          Util::AssetManager::register_bundle(
+              Util::AssetManager::BundleBuilder(l_Existing.get_id())
+                  .file(l_Resource.get_path(), N(manifest),
+                        Util::AssetManager::OnMissingPolicy::
+                            DeleteBundle)
+                  .file(l_Resource.get_data_path(), N(payload),
+                        Util::AssetManager::OnMissingPolicy::
+                            DeleteBundle)
+                  .build());
+
+          if (l_ResourceConfig.skeleton_id != 0u) {
+            Skeleton l_Skeleton =
+                ResourceManager::find_asset<Skeleton>(
+                    l_ResourceConfig.skeleton_id);
+            if (l_Skeleton.is_alive() &&
+                Util::AssetManager::has_bundle(l_Skeleton.get_id())) {
+              Util::AssetManager::hard_dependency(l_Existing,
+                                                  l_Skeleton);
+            }
+          }
+
+          if (l_ResourceNode["source_file"]) {
+            const Util::String l_SourcePath =
+                Util::from_project_relative_path(
+                    l_ResourceNode["source_file"].as<Util::String>());
+            Mesh l_Mesh =
+                Util::AssetManager::find_by_path<Mesh>(l_SourcePath);
+            if (l_Mesh.is_alive() &&
+                Util::AssetManager::has_bundle(l_Mesh.get_id())) {
+              Util::AssetManager::hard_dependency(l_Existing, l_Mesh);
+            }
           }
           return l_Existing.get_id();
         });

@@ -85,12 +85,9 @@ namespace Low {
           l_Asset.get_controller().is_alive()) {
         const u64 l_CustomControllerId =
             l_Asset.get_custom_controller_id();
-        const Util::String l_FileName =
-            Util::hash_to_string(l_CustomControllerId);
-        const Util::String l_Path =
-            Util::project_managed_path(l_FileName + ".vs.yaml");
 
-        m_CustomControllerDocument.load_from_path(l_Path);
+        m_CustomControllerDocument.load_by_unique_id(
+            l_CustomControllerId);
         m_VisualScriptEditor.load_document(
             m_CustomControllerDocument);
         m_VisualScriptEditor.embedded = true;
@@ -349,12 +346,14 @@ namespace Low {
 
       VisualScript::ScriptAssetBuilder l_Builder(
           N(vs_context_ui_controller));
+      l_Builder.owner_unique_id = l_Asset.get_unique_id();
 
       const u64 l_CustomControllerId = Util::generate_unique_id();
       const Util::String l_FileName =
           Util::hash_to_string(l_CustomControllerId);
       const Util::String l_Path =
-          Util::project_managed_path(l_FileName + ".vs.yaml");
+          Util::project_managed_path(l_FileName + ".flode.yaml");
+      l_Builder.get_document().unique_id = l_CustomControllerId;
       l_Builder.get_document().output_path =
           Util::project_visual_script_out_path(l_FileName + ".as");
       const Util::String l_ClassName = "__UiController_" + l_FileName;
@@ -389,15 +388,10 @@ namespace Low {
 
       l_Builder.save_compile_and_build_module(l_Path);
 
-      if (l_Builder.script_asset.is_alive()) {
-        Util::AssetManager::hard_dependency(l_Asset,
-                                            l_Builder.script_asset);
-      }
-
       m_CreatedLocalController = true;
 
-      m_CustomControllerDocument.load_from_path(
-          l_Builder.get_document().path);
+      m_CustomControllerDocument.load_by_unique_id(
+          l_CustomControllerId);
       m_VisualScriptEditor.load_document(m_CustomControllerDocument);
       m_VisualScriptEditor.embedded = true;
       m_VisualScriptEditor.sidebar_left = false;
@@ -1047,8 +1041,9 @@ namespace Low {
               ms_CurrentBindingContext.binding_options.empty()
                   ? "No bindable controller variables found."
                   : "No results match your search.";
-          ImGui::TextColored(Gui::color_to_imvec4(l_Theme.textDisabled),
-                             "%s", l_EmptyMessage);
+          ImGui::TextColored(
+              Gui::color_to_imvec4(l_Theme.textDisabled), "%s",
+              l_EmptyMessage);
         }
 
         ImGui::EndChild();

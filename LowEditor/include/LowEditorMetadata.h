@@ -2,9 +2,15 @@
 
 #include "LowEditorApi.h"
 
+#include "LowRendererEditorImage.h"
+
 #include "LowUtilName.h"
 #include "LowUtilHandle.h"
 #include "LowUtilContainers.h"
+#include "LowUtilAssetManager.h"
+#include "LowUtilString.h"
+
+#include "LowEditorAssets.h"
 
 namespace Low {
   namespace Editor {
@@ -116,5 +122,44 @@ namespace Low {
       Util::List<EnumEntryMetadata> options;
       u16 enumId;
     };
+
+    struct AssetTypeMetadata
+    {
+      AssetTypeMetadata(const Util::Identifier p_Identifier)
+          : identifier(p_Identifier)
+      {
+      }
+
+      const Util::Identifier get_identifier() const
+      {
+        return identifier;
+      }
+
+      virtual Renderer::EditorImage
+      get_editor_image(const AssetFileId p_FileId) const;
+      virtual Math::Color get_color() const;
+      virtual Util::String get_display_name() const;
+
+      virtual bool open(const AssetFileId p_FileId) const;
+
+      virtual bool
+      matches(const Util::FilePathDescriptor &p_FilePathDescriptor,
+              const Util::AssetManager::BundleId p_BundleId,
+              const Util::Name p_BundleFileRole) const = 0;
+
+    protected:
+      const Util::Identifier identifier;
+
+      Util::Handle
+      find_handle_for_asset_file_id(const AssetFileId p_FileId) const;
+    };
+
+    LOW_EDITOR_API void
+    register_asset_metadata(const AssetTypeMetadata *p_Metadata);
+
+    LOW_EDITOR_API Util::Identifier find_matching_asset_type(
+        const Util::FilePathDescriptor &p_FilePathDescriptor,
+        const Util::AssetManager::BundleId p_BundleId,
+        const Util::Name p_BundleFileRole);
   } // namespace Editor
 } // namespace Low

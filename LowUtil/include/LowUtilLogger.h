@@ -48,7 +48,7 @@
 namespace Low {
   namespace Util {
     struct LOW_EXPORT Handle;
-    struct TypeIdentifier;
+    struct Identifier;
     namespace Log {
       namespace LogLevel {
         enum Enum
@@ -101,7 +101,7 @@ namespace Low {
         LogStream &operator<<(String p_Message);
         LogStream &operator<<(const char *p_Message);
         LogStream &operator<<(std::string p_Message);
-        LogStream &operator<<(const TypeIdentifier &p_Message);
+        LogStream &operator<<(const Identifier &p_Message);
 
         LogStream &operator<<(int p_Message);
         LogStream &operator<<(uint32_t p_Message);

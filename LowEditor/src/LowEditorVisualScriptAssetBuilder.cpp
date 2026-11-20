@@ -73,6 +73,7 @@ namespace Low {
         script_asset.set_module(p_Module);
         script_asset.set_source_path(
             Util::to_project_relative_path(p_SourcePath));
+        script_asset.set_owner_unique_id(owner_unique_id);
 
         script_asset_sidecar_path =
             Util::get_project().assetCachePath;
@@ -115,11 +116,18 @@ namespace Low {
                   .file(p_VisualScriptPath, N(graph),
                         Util::AssetManager::OnMissingPolicy::
                             DeleteBundle)
-                  .file(document.output_path, N(compiled),
-                        Util::AssetManager::OnMissingPolicy::Ignore)
-                  .file(script_asset_sidecar_path, N(sidecar),
-                        Util::AssetManager::OnMissingPolicy::Ignore)
+                  .file(
+                      document.output_path, N(source),
+                      Util::AssetManager::OnMissingPolicy::Regenerate)
+                  .file(
+                      script_asset_sidecar_path, N(sidecar),
+                      Util::AssetManager::OnMissingPolicy::Regenerate)
                   .build());
+
+          if (owner_unique_id != 0) {
+            Util::AssetManager::owns_by_id(owner_unique_id,
+                                           script_asset);
+          }
         }
 
         _LOW_ASSERT(compile_profile_registry);

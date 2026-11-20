@@ -506,7 +506,7 @@ namespace Low {
           }
         }
 #else
-        Util::AssetManager::TypeRegistratorBuilder l_Builder(
+        Util::AssetManager::AssetTypeBuilder l_Builder(
             N(EditorImage), Renderer::EditorImage::IDENTIFIER);
         l_Builder.auto_initialize(true)
             .initialize_on_startup(true)
@@ -577,7 +577,7 @@ namespace Low {
       }
 #else
       // Mesh asset type
-      Util::AssetManager::TypeRegistratorBuilder l_Builder(
+      Util::AssetManager::AssetTypeBuilder l_Builder(
           N(Mesh), Renderer::Mesh::IDENTIFIER);
       l_Builder.auto_initialize(true)
           .initialize_on_startup(true)
@@ -623,6 +623,72 @@ namespace Low {
                               Regenerate)
                     .build());
 
+            const Util::String l_MeshSource =
+                Util::PathHelper::normalize(
+                    i_Resource.get_source_file());
+            for (u32 i = 0; i < Skeleton::living_count(); ++i) {
+              Skeleton i_Skeleton =
+                  Skeleton::living_instances()[i];
+              SkeletonResource i_SkeletonResource =
+                  i_Skeleton.get_resource();
+              if (!i_SkeletonResource.is_alive() ||
+                  !Util::FileIO::file_exists_sync(
+                      i_SkeletonResource.get_path().c_str())) {
+                continue;
+              }
+
+              Util::Serial::Node i_SkeletonNode =
+                  Util::Serial::load_yaml_file(
+                      i_SkeletonResource.get_path().c_str());
+              if (!i_SkeletonNode["source_file"]) {
+                continue;
+              }
+
+              const Util::String i_SkeletonSource =
+                  Util::PathHelper::normalize(
+                      Util::from_project_relative_path(
+                          i_SkeletonNode["source_file"]
+                              .as<Util::String>()));
+              if (i_SkeletonSource == l_MeshSource &&
+                  Util::AssetManager::has_bundle(
+                      i_Skeleton.get_id())) {
+                Util::AssetManager::hard_dependency(
+                    i_Skeleton, l_ExistingMesh);
+              }
+            }
+
+            for (u32 i = 0;
+                 i < AnimationClip::living_count(); ++i) {
+              AnimationClip i_Clip =
+                  AnimationClip::living_instances()[i];
+              AnimationClipResource i_ClipResource =
+                  i_Clip.get_resource();
+              if (!i_ClipResource.is_alive() ||
+                  !Util::FileIO::file_exists_sync(
+                      i_ClipResource.get_path().c_str())) {
+                continue;
+              }
+
+              Util::Serial::Node i_ClipNode =
+                  Util::Serial::load_yaml_file(
+                      i_ClipResource.get_path().c_str());
+              if (!i_ClipNode["source_file"]) {
+                continue;
+              }
+
+              const Util::String i_ClipSource =
+                  Util::PathHelper::normalize(
+                      Util::from_project_relative_path(
+                          i_ClipNode["source_file"]
+                              .as<Util::String>()));
+              if (i_ClipSource == l_MeshSource &&
+                  Util::AssetManager::has_bundle(
+                      i_Clip.get_id())) {
+                Util::AssetManager::hard_dependency(
+                    i_Clip, l_ExistingMesh);
+              }
+            }
+
             return l_ExistingMesh.get_id();
           })
           .saver([](Util::Handle p_Handle) {
@@ -665,7 +731,7 @@ namespace Low {
         }
       } else {
         // Texture asset type
-        Util::AssetManager::TypeRegistratorBuilder l_Builder(
+        Util::AssetManager::AssetTypeBuilder l_Builder(
             N(Texture), Renderer::Texture::IDENTIFIER);
         l_Builder.auto_initialize(true)
             .initialize_on_startup(true)
@@ -723,26 +789,57 @@ namespace Low {
       }
 
       {
-        Util::List<Util::String> l_Resources;
-        Util::FileSystem::collect_files_with_suffix(
-            Util::get_project().dataPath.c_str(),
-            ".fontresource.yaml", l_Resources);
+        Util::AssetManager::AssetTypeBuilder l_Builder(
+            N(Font), Renderer::Font::IDENTIFIER);
+        l_Builder.auto_initialize(true)
+            .initialize_on_startup(true)
+            .add_asset_suffix(".fontresource.yaml");
+        l_Builder.add_initialize_directory(
+            Util::get_project().dataPath, true);
 
-        for (auto it = l_Resources.begin(); it != l_Resources.end();
-             ++it) {
-          Util::Serial::Node i_ResourceNode =
-              Util::Serial::load_yaml_file(it->c_str());
-          FontResourceConfig i_ResourceConfig;
+        l_Builder
+            .initializer([](const Util::String p_Path)
+                             -> Util::Handle {
+              Util::Serial::Node l_ResourceNode =
+                  Util::Serial::load_yaml_file(p_Path.c_str());
+              FontResourceConfig l_ResourceConfig;
 
-          LOWR_ASSERT_RETURN(
-              parse_font_resource_config(*it, i_ResourceNode,
-                                         i_ResourceConfig),
-              "Failed to pass font resource config.");
+              LOWR_ASSERT_RETURN(
+                  parse_font_resource_config(p_Path, l_ResourceNode,
+                                             l_ResourceConfig),
+                  "Failed to parse font resource config.");
+              Font l_Font = ResourceManager::find_asset<Font>(
+                  l_ResourceConfig.fontId);
+              if (!l_Font.is_alive()) {
+                l_Font =
+                    Font::make_from_resource_config(l_ResourceConfig);
+                ResourceManager::register_asset(
+                    l_ResourceConfig.fontId, l_Font);
+              }
 
-          ResourceManager::register_asset(
-              i_ResourceConfig.fontId,
-              Font::make_from_resource_config(i_ResourceConfig));
-        }
+              FontResource l_Resource = l_Font.get_resource();
+              Util::AssetManager::register_bundle(
+                  Util::AssetManager::BundleBuilder(l_Font.get_id())
+                      .file(l_Resource.get_source_file(), N(source),
+                            Util::AssetManager::OnMissingPolicy::
+                                DeleteBundle,
+                            false)
+                      .file(l_Resource.get_path(), N(manifest),
+                            Util::AssetManager::OnMissingPolicy::
+                                Regenerate)
+                      .file(l_Resource.get_sidecar_path(), N(sidecar),
+                            Util::AssetManager::OnMissingPolicy::
+                                Regenerate)
+                      .file(l_Resource.get_font_path(), N(font),
+                            Util::AssetManager::OnMissingPolicy::
+                                Regenerate)
+                      .build());
+
+              return l_Font.get_id();
+            })
+            .no_saving();
+
+        Util::AssetManager::register_asset_type(l_Builder.build());
       }
 
 #if 0
@@ -773,7 +870,7 @@ namespace Low {
 #else
       // Material asset type
       {
-        Util::AssetManager::TypeRegistratorBuilder l_Builder(
+        Util::AssetManager::AssetTypeBuilder l_Builder(
             N(Material), Renderer::Material::IDENTIFIER);
         l_Builder.auto_initialize(true)
             .initialize_on_startup(true)
@@ -803,6 +900,20 @@ namespace Low {
                 ResourceManager::register_asset(
                     l_ResourceConfig.material_id, l_ExistingMaterial);
               }
+
+              MaterialResource l_Resource =
+                  l_ExistingMaterial.get_resource();
+              Util::AssetManager::register_bundle(
+                  Util::AssetManager::BundleBuilder(
+                      l_ExistingMaterial.get_id())
+                      .file(l_Resource.get_path(), N(manifest),
+                            Util::AssetManager::OnMissingPolicy::
+                                DeleteBundle)
+                      .file(l_Resource.get_data_path(), N(payload),
+                            Util::AssetManager::OnMissingPolicy::
+                                DeleteBundle)
+                      .build());
+
               return l_ExistingMaterial.get_id();
             });
 

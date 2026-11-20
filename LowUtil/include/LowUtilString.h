@@ -66,11 +66,24 @@ namespace Low {
         return l_Result;
       }
     } // namespace StringHelper
+
+    struct LOW_EXPORT FilePathDescriptor
+    {
+      String full_path;
+      String extension;
+      String subtype;
+      String base_name_no_ext;
+
+      void fill_from_string(const String &p_Path);
+      static FilePathDescriptor from_string(const String &p_Path);
+    };
+
     namespace PathHelper {
       LOW_EXPORT String get_base_name_no_ext(const String p_Path);
       LOW_EXPORT String get_file_subtype(const String p_Path);
       LOW_EXPORT String get_file_extension(const String p_Path);
       LOW_EXPORT String normalize(const String p_Path);
+      LOW_EXPORT String get_name(const String &p_Path);
     } // namespace PathHelper
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

@@ -1,4 +1,6 @@
 #include "LowEditorVisualScripting.h"
+#include "LowCoreScriptAsset.h"
+#include "LowCoreScripting.h"
 #include "LowEditorVisualScriptEditor.h"
 #include "LowEditorVisualScriptNodes.h"
 
@@ -11,7 +13,12 @@
 #include "LowEditorGui.h"
 #include "LowEditorMetadata.h"
 #include "LowEditorPropertyEditors.h"
+#include "LowUtil.h"
+#include "LowUtilAssert.h"
+#include "LowUtilAssetManager.h"
 #include "LowUtilContainers.h"
+#include "LowUtilFileIO.h"
+#include "LowUtilFileSystem.h"
 #include "LowUtilHandle.h"
 #include "LowUtilHashing.h"
 #include "LowUtilLogger.h"
@@ -26,6 +33,374 @@
 namespace Low {
   namespace Editor {
     namespace VisualScript {
+      namespace Registry {
+        struct Entry
+        {
+          u64 unique_id;
+          Core::ScriptAsset script;
+          Util::Name name;
+          Util::String path;
+          bool missing = false;
+        };
+
+        Util::Map<u64, Entry> g_Entries;
+
+        Util::Queue<u64> g_PendingIds;
+
+        static const char *g_DiscoverySuffix = ".flode.yaml";
+
+        void add_pending(const u64 p_Id)
+        {
+          // TODO: dupe check
+          g_PendingIds.push(p_Id);
+        }
+
+        void tick()
+        {
+          if (g_PendingIds.empty()) {
+            return;
+          }
+          const u64 l_Id = g_PendingIds.front();
+          g_PendingIds.pop();
+
+          Document l_Document;
+          LOW_EXPECT(l_Document.load_by_unique_id(l_Id))
+              << "Failed to load visual script document by id"
+              << LOW_LOG_END;
+
+          LOW_EXPECT(l_Document.compile_and_write())
+              << "Failed to compile and write visual script document"
+              << LOW_LOG_END;
+        }
+
+        const u64
+        find_unique_id_by_script(const Core::ScriptAsset p_Script)
+        {
+
+          for (const auto [i_Id, i_Entry] : g_Entries) {
+            if (i_Entry.script == p_Script) {
+              return i_Id;
+            }
+          }
+
+          LOW_EXPECT(false)
+              << "Could not find visual script for code script"
+              << LOW_LOG_END;
+
+          return 0;
+        }
+
+        static Entry *find_entry_by_unique_id(const u64 p_UniqueId)
+        {
+          auto l_Pos = g_Entries.find(p_UniqueId);
+
+          if (l_Pos == g_Entries.end()) {
+            LOW_EXPECT(false)
+                << "Did not find visual script entry by unique id"
+                << LOW_LOG_END;
+            return nullptr;
+          }
+
+          return &l_Pos->second;
+        }
+
+        Core::ScriptAsset find_script_asset(const u64 p_UniqueId)
+        {
+          Entry *l_Entry = find_entry_by_unique_id(p_UniqueId);
+
+          if (l_Entry) {
+            return l_Entry->script;
+          }
+
+          return Util::Handle::DEAD;
+        }
+
+        const Util::String find_path(const u64 p_UniqueId)
+        {
+          Entry *l_Entry = find_entry_by_unique_id(p_UniqueId);
+
+          if (l_Entry) {
+            return l_Entry->path;
+          }
+
+          return "";
+        }
+
+        static bool has_discovery_suffix(const Util::String &p_Path)
+        {
+          const Util::String l_Suffix = g_DiscoverySuffix;
+
+          return p_Path.size() >= l_Suffix.size() &&
+                 p_Path.substr(p_Path.size() - l_Suffix.size()) ==
+                     l_Suffix;
+        }
+
+        static Util::String name_from_path(const Util::String &p_Path)
+        {
+          const Util::String l_Path =
+              Util::PathHelper::normalize(p_Path);
+
+          const size_t l_Slash = l_Path.find_last_of('/');
+          Util::String l_Name = l_Slash == Util::String::npos
+                                    ? l_Path
+                                    : l_Path.substr(l_Slash + 1);
+
+          if (has_discovery_suffix(l_Name)) {
+            l_Name = l_Name.substr(
+                0, l_Name.size() -
+                       Util::String(g_DiscoverySuffix).size());
+          }
+
+          return l_Name;
+        }
+
+        Util::String payload_path_for(const u64 p_UniqueId)
+        {
+          return Util::project_asset_cache_path(
+              Util::hash_to_string(p_UniqueId) +
+              ".flodepayload.yaml");
+        }
+
+        static bool same_path(const Util::String &p_A,
+                              const Util::String &p_B)
+        {
+          return Util::PathHelper::normalize(p_A) ==
+                 Util::PathHelper::normalize(p_B);
+        }
+
+        static bool read_discovery(const Util::String &p_Path,
+                                   Util::Serial::Node &p_Node,
+                                   u64 &p_UniqueId,
+                                   Util::String &p_OutputPath)
+        {
+          if (!Util::FileIO::file_exists_sync(p_Path.c_str())) {
+            return false;
+          }
+
+          p_Node = Util::Serial::load_yaml_file(p_Path.c_str());
+
+          if (!p_Node["unique_id"]) {
+            return false;
+          }
+
+          p_UniqueId = p_Node["unique_id"].as<Util::U64Id>().val;
+          p_OutputPath = "";
+          if (p_Node["output_path"]) {
+            p_OutputPath = p_Node["output_path"].as<Util::String>();
+          }
+
+          return p_UniqueId != 0ull;
+        }
+
+        static Core::ScriptAsset
+        find_script_for_output(const Util::String &p_OutputPath)
+        {
+          if (p_OutputPath.empty()) {
+            return Util::Handle::DEAD;
+          }
+
+          return Util::AssetManager::find_by_path<Core::ScriptAsset>(
+              Util::from_project_relative_path(p_OutputPath));
+        }
+
+        // The graph and its payload belong to the script's bundle.
+        // The graph is the primary file, the generated script is
+        // derived
+        static void attach_to_script(const Entry &p_Entry)
+        {
+          if (!p_Entry.script.is_alive() ||
+              !Util::AssetManager::has_bundle(
+                  p_Entry.script.get_id())) {
+            return;
+          }
+
+          Util::AssetManager::BundleFileDesc l_Graph;
+          l_Graph.path = p_Entry.path;
+          l_Graph.role = N(graph);
+          l_Graph.onMissing =
+              Util::AssetManager::OnMissingPolicy::DeleteBundle;
+
+          Util::AssetManager::BundleFileDesc l_Payload;
+          l_Payload.path = payload_path_for(p_Entry.unique_id);
+          l_Payload.role = N(payload);
+          l_Payload.onMissing =
+              Util::AssetManager::OnMissingPolicy::DeleteBundle;
+
+          Util::AssetManager::add_bundle_file_by_handle(
+              p_Entry.script.get_id(), l_Graph);
+          Util::AssetManager::add_bundle_file_by_handle(
+              p_Entry.script.get_id(), l_Payload);
+        }
+
+        static u64 give_copy_new_identity(const Util::String &p_Path,
+                                          Util::Serial::Node &p_Node,
+                                          const u64 p_OriginalId)
+        {
+          const u64 l_NewId = Util::generate_unique_id();
+
+          p_Node["unique_id"] = Util::U64Id{l_NewId};
+          p_Node["output_path"] = "";
+          Util::Serial::write_yaml_file(p_Path.c_str(), p_Node);
+
+          const Util::String l_OriginalPayload =
+              payload_path_for(p_OriginalId);
+          if (Util::FileIO::file_exists_sync(
+                  l_OriginalPayload.c_str())) {
+            Util::Serial::Node l_Payload =
+                Util::Serial::load_yaml_file(
+                    l_OriginalPayload.c_str());
+            l_Payload["output_path"] = "";
+            Util::Serial::write_yaml_file(
+                payload_path_for(l_NewId).c_str(), l_Payload);
+          }
+
+          return l_NewId;
+        }
+
+        bool register_file(const Util::String &p_Path)
+        {
+          if (!has_discovery_suffix(p_Path)) {
+            return false;
+          }
+
+          Util::Serial::Node l_Node;
+          u64 l_UniqueId = 0ull;
+          Util::String l_OutputPath;
+          if (!read_discovery(p_Path, l_Node, l_UniqueId,
+                              l_OutputPath)) {
+            return false;
+          }
+
+          auto l_Pos = g_Entries.find(l_UniqueId);
+
+          if (l_Pos != g_Entries.end() &&
+              !same_path(l_Pos->second.path, p_Path) &&
+              !l_Pos->second.missing &&
+              Util::FileIO::file_exists_sync(
+                  l_Pos->second.path.c_str())) {
+            // Both files exist, so this one is a copy
+            l_UniqueId =
+                give_copy_new_identity(p_Path, l_Node, l_UniqueId);
+            l_OutputPath = "";
+            l_Pos = g_Entries.end();
+          }
+
+          if (l_Pos == g_Entries.end()) {
+            Entry l_Entry;
+            l_Entry.unique_id = l_UniqueId;
+            g_Entries[l_UniqueId] = l_Entry;
+            l_Pos = g_Entries.find(l_UniqueId);
+          }
+
+          // Same unique id at another path, and the old one is gone:
+          // the file was moved or renamed
+          Entry &l_Entry = l_Pos->second;
+          l_Entry.path = p_Path;
+          l_Entry.name = Util::Name(name_from_path(p_Path).c_str());
+          l_Entry.script = find_script_for_output(l_OutputPath);
+          l_Entry.missing = false;
+
+          attach_to_script(l_Entry);
+
+          return true;
+        }
+
+        u64 find_unique_id_by_path(const Util::String &p_Path)
+        {
+          for (const auto &[i_UniqueId, i_Entry] : g_Entries) {
+            if (same_path(i_Entry.path, p_Path)) {
+              return i_UniqueId;
+            }
+          }
+
+          return 0ull;
+        }
+
+        bool contains(const u64 p_UniqueId)
+        {
+          return g_Entries.find(p_UniqueId) != g_Entries.end();
+        }
+
+        static void scan_all()
+        {
+          Util::List<Util::String> l_Files;
+          Util::FileSystem::collect_files_with_suffix(
+              Util::get_project().dataPath.c_str(), g_DiscoverySuffix,
+              l_Files, true);
+
+          for (const Util::String &i_Path : l_Files) {
+            register_file(i_Path);
+          }
+        }
+
+        void initialize()
+        {
+          static bool l_Subscribed = false;
+          if (!l_Subscribed) {
+            Util::AssetManager::subscribe_file_events(
+                [](const Util::List<Util::FileSystem::Watcher::Event>
+                       &p_Events) { process_file_events(p_Events); });
+            l_Subscribed = true;
+          }
+
+          g_Entries.clear();
+          scan_all();
+        }
+
+        static void mark_missing(const Util::String &p_Path)
+        {
+          const u64 l_UniqueId = find_unique_id_by_path(p_Path);
+
+          if (l_UniqueId == 0ull) {
+            return;
+          }
+
+          g_Entries[l_UniqueId].missing = true;
+        }
+
+        void process_file_events(
+            const Util::List<Util::FileSystem::Watcher::Event>
+                &p_Events)
+        {
+          using EventType = Util::FileSystem::Watcher::EventType;
+
+          const Util::String l_Root = Util::get_project().dataPath;
+
+          for (const auto &i_Event : p_Events) {
+            if (i_Event.type == EventType::Overflow) {
+              scan_all();
+              continue;
+            }
+
+            const Util::String i_Path =
+                l_Root + "/" + i_Event.path.generic_string().c_str();
+
+            switch (i_Event.type) {
+            case EventType::Added:
+            case EventType::Modified: {
+              register_file(i_Path);
+              break;
+            }
+            case EventType::Removed: {
+              mark_missing(i_Path);
+              break;
+            }
+            case EventType::Renamed: {
+              if (i_Event.oldPath.has_value()) {
+                mark_missing(
+                    l_Root + "/" +
+                    i_Event.oldPath->generic_string().c_str());
+              }
+              register_file(i_Path);
+              break;
+            }
+            default: {
+              break;
+            }
+            }
+          }
+        }
+      } // namespace Registry
       namespace {
 
         struct HandleListDefaultSerialization
@@ -1480,7 +1855,7 @@ namespace Low {
 
         p_Context.main_code.append("[DisplayName=\"")
             .append(Util::PathHelper::get_base_name_no_ext(
-                p_Document.path))
+                Registry::find_path(p_Document.unique_id)))
             .append("\"]")
             .endl();
         begin_script_class(get_class_name(p_Document),
@@ -2702,13 +3077,16 @@ namespace Low {
         const float l_PinFontSize = 17.0f;
         const float l_DefaultFontSize = 15.0f;
         const float l_IconFontSize = 30.0f;
-        ImFont *l_TitleFont = Gui::Fonts::UI(18.0f, Gui::Fonts::Weight::Medium);
+        ImFont *l_TitleFont =
+            Gui::Fonts::UI(18.0f, Gui::Fonts::Weight::Medium);
         ImFont *l_SubtitleFont =
             Gui::Fonts::UI(13.0f, Gui::Fonts::Weight::Light);
-        ImFont *l_PinFont = Gui::Fonts::UI(17.0f, Gui::Fonts::Weight::Regular);
+        ImFont *l_PinFont =
+            Gui::Fonts::UI(17.0f, Gui::Fonts::Weight::Regular);
         ImFont *l_DefaultFont =
             Gui::Fonts::UI(15.0f, Gui::Fonts::Weight::Regular);
-        ImFont *l_IconFont = Gui::Fonts::UI(22.0f, Gui::Fonts::Weight::Regular);
+        ImFont *l_IconFont =
+            Gui::Fonts::UI(22.0f, Gui::Fonts::Weight::Regular);
 
         Util::String l_TitleString =
             l_Metadata ? l_Metadata->get_title(*graph)
@@ -3400,7 +3778,8 @@ namespace Low {
         return PinType::Dynamic;
       }
 
-      PinType variant_type_to_pin_type(Util::VariantType p_VariantType)
+      PinType
+      variant_type_to_pin_type(Util::VariantType p_VariantType)
       {
         switch (p_VariantType) {
         case Util::VariantType::Bool:
@@ -3764,5 +4143,5 @@ namespace Low {
         return make_script_identifier(p_Value, p_Fallback);
       }
     } // namespace VisualScript
-  } // namespace Editor
+  }   // namespace Editor
 } // namespace Low

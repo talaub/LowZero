@@ -14,6 +14,7 @@
 // LOW_CODEGEN:BEGIN:CUSTOM:SOURCE_CODE
 #include "LowUtilAssetManager.h"
 #include "LowRendererBase.h"
+#include "LowRendererMesh.h"
 #include "LowRendererResourceManager.h"
 // LOW_CODEGEN::END::CUSTOM:SOURCE_CODE
 
@@ -451,36 +452,65 @@ namespace Low {
                                                         l_TypeInfo);
       // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
       {
-        Util::AssetManager::TypeRegistratorBuilder l_Builder(
-            N(Skeleton), IDENTIFIER);
+        Util::AssetManager::AssetTypeBuilder l_Builder(N(Skeleton),
+                                                       IDENTIFIER);
         l_Builder.auto_initialize(true)
             .initialize_on_startup(true)
             .add_asset_suffix(".skeletonresource.yaml");
 
         l_Builder.add_initialize_directory(
             Util::get_project().dataPath, true);
-        l_Builder.initializer(
-            [](const Util::String p_Path) -> Util::Handle {
-              Util::Serial::Node l_ResourceNode =
-                  Util::Serial::load_yaml_file(p_Path.c_str());
+        l_Builder.initializer([](const Util::String p_Path)
+                                  -> Util::Handle {
+          Util::Serial::Node l_ResourceNode =
+              Util::Serial::load_yaml_file(p_Path.c_str());
 
-              SkeletonResourceConfig l_ResourceConfig;
+          SkeletonResourceConfig l_ResourceConfig;
 
-              LOWR_ASSERT_RETURN(
-                  ResourceManager::parse_skeleton_resource_config(
-                      p_Path, l_ResourceNode, l_ResourceConfig),
-                  "Failed to parse skeleton resource config.");
-              Skeleton l_Existing =
-                  ResourceManager::find_asset<Skeleton>(
-                      l_ResourceConfig.skeleton_id);
-              if (!l_Existing.is_alive()) {
-                l_Existing = Skeleton::make_from_resource_config(
-                    l_ResourceConfig);
-                ResourceManager::register_asset(
-                    l_ResourceConfig.skeleton_id, l_Existing);
-              }
-              return l_Existing.get_id();
-            });
+          LOWR_ASSERT_RETURN(
+              ResourceManager::parse_skeleton_resource_config(
+                  p_Path, l_ResourceNode, l_ResourceConfig),
+              "Failed to parse skeleton resource config.");
+          Skeleton l_Existing = ResourceManager::find_asset<Skeleton>(
+              l_ResourceConfig.skeleton_id);
+          if (!l_Existing.is_alive()) {
+            l_Existing =
+                Skeleton::make_from_resource_config(l_ResourceConfig);
+            ResourceManager::register_asset(
+                l_ResourceConfig.skeleton_id, l_Existing);
+          }
+
+          SkeletonResource l_Resource = l_Existing.get_resource();
+          Util::AssetManager::register_bundle(
+              Util::AssetManager::BundleBuilder(l_Existing.get_id())
+                  .file(l_Resource.get_path(), N(manifest),
+                        Util::AssetManager::OnMissingPolicy::
+                            DeleteBundle)
+                  .file(l_Resource.get_data_path(), N(payload),
+                        Util::AssetManager::OnMissingPolicy::
+                            DeleteBundle)
+                  .build());
+
+          if (l_ResourceNode["source_file"]) {
+            // TODO: the skeleton should store the unique_id of the
+            // mesh it was originally imported from. That would allow
+            // us to create a hard dependency to the mesh bundle
+            // properly. Also we should check after a while if the
+            // mesh still exists and then delete the skeleton bundle
+            // to cover the case where the mesh was deleted while
+            // offline.
+            const Util::String l_SourcePath =
+                Util::from_project_relative_path(
+                    l_ResourceNode["source_file"].as<Util::String>());
+            Mesh l_Mesh =
+                Util::AssetManager::find_by_path<Mesh>(l_SourcePath);
+            if (l_Mesh.is_alive() &&
+                Util::AssetManager::has_bundle(l_Mesh.get_id())) {
+              Util::AssetManager::hard_dependency(l_Existing, l_Mesh);
+            }
+          }
+          return l_Existing.get_id();
+        });
 
         Util::AssetManager::register_asset_type(l_Builder.build());
       }

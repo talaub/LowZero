@@ -4,6 +4,7 @@
 
 #include "LowUtil.h"
 #include "LowUtilAssert.h"
+#include "LowUtilHandle.h"
 #include "LowUtilLogger.h"
 #include "LowUtilProfiler.h"
 #include "LowUtilConfig.h"
@@ -274,6 +275,38 @@ namespace Low {
           // End property: generator
         }
         {
+          // Property: owner_unique_id
+          Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+          l_PropertyInfo.name = N(owner_unique_id);
+          l_PropertyInfo.editorProperty = false;
+          l_PropertyInfo.dataOffset =
+              offsetof(Asset::Data, owner_unique_id);
+          l_PropertyInfo.size = sizeof(Asset::Data::owner_unique_id);
+          l_PropertyInfo.containerType =
+              Low::Util::RTTI::ContainerType::NONE;
+          l_PropertyInfo.type = Low::Util::RTTI::PropertyType::UINT64;
+          l_PropertyInfo.handleType = 0;
+          l_PropertyInfo.get_return =
+              [](Low::Util::Handle p_Handle) -> void const * {
+            Asset l_Handle = p_Handle.get_id();
+            l_Handle.get_owner_unique_id();
+            return (void *)&ACCESSOR_TYPE_SOA(
+                p_Handle, Asset, owner_unique_id, uint64_t);
+          };
+          l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                  const void *p_Data) -> void {
+            Asset l_Handle = p_Handle.get_id();
+            l_Handle.set_owner_unique_id(*(uint64_t *)p_Data);
+          };
+          l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                  void *p_Data) {
+            Asset l_Handle = p_Handle.get_id();
+            *((uint64_t *)p_Data) = l_Handle.get_owner_unique_id();
+          };
+          l_TypeInfo.properties[l_PropertyInfo.name] = l_PropertyInfo;
+          // End property: owner_unique_id
+        }
+        {
           // Property: unique_id
           Low::Util::RTTI::PropertyInfo l_PropertyInfo;
           l_PropertyInfo.name = N(unique_id);
@@ -343,12 +376,21 @@ namespace Low {
           l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
           // End function: get_full_path
         }
+        {
+          // Function: get_owner
+          Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+          l_FunctionInfo.name = N(get_owner);
+          l_FunctionInfo.type = Low::Util::RTTI::PropertyType::HANDLE;
+          l_FunctionInfo.handleType = 0;
+          l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+          // End function: get_owner
+        }
         ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER,
                                                           l_TypeInfo);
         // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
 
-        Util::AssetManager::TypeRegistratorBuilder l_Builder(
-            N(Script), IDENTIFIER);
+        Util::AssetManager::AssetTypeBuilder l_Builder(N(Script),
+                                                       IDENTIFIER);
         l_Builder.initialize_on_startup(true);
         l_Builder.auto_initialize(true).add_asset_suffix(
             ".script.yaml");
@@ -369,13 +411,19 @@ namespace Low {
                     .file(l_Asset.get_full_path(), N(source),
                           l_IsGenerated
                               ? Util::AssetManager::OnMissingPolicy::
-                                    Ignore
+                                    Regenerate
                               : Util::AssetManager::OnMissingPolicy::
                                     DeleteBundle)
                     .file(p_Path, N(sidecar),
                           Util::AssetManager::OnMissingPolicy::
                               Regenerate)
+                    .awaits_primary(l_IsGenerated)
                     .build());
+
+            if (l_Asset.get_owner_unique_id() != 0ull) {
+              Util::AssetManager::owns_by_id(
+                  l_Asset.get_owner_unique_id(), l_Asset);
+            }
           }
 
           return l_Asset.get_id();
@@ -524,6 +572,8 @@ namespace Low {
             p_Node["generator"],
             AssetGeneratorEnumHelper::get_enum_id(),
             (u8)get_generator());
+
+        p_Node["owner"] = Util::U64Id{get_owner_unique_id()};
         // LOW_CODEGEN::END::CUSTOM:SERIALIZER
       }
 
@@ -553,6 +603,11 @@ namespace Low {
         ScriptAsset l_Asset =
             make(p_Node["name"].as<Util::Name>(), l_HandleUniqueId);
         l_Asset.set_source_path(p_Node["source"].as<Util::String>());
+
+        if (p_Node["owner"]) {
+          l_Asset.set_owner_unique_id(
+              p_Node["owner"].as<Util::U64Id>());
+        }
 
         Module l_Module = Util::Handle::DEAD;
         if (p_Node["module"]) {
@@ -727,6 +782,31 @@ namespace Low {
         broadcast_observable(N(generator));
       }
 
+      uint64_t Asset::get_owner_unique_id() const
+      {
+        _LOW_ASSERT(is_alive());
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_owner_unique_id
+        // LOW_CODEGEN::END::CUSTOM:GETTER_owner_unique_id
+
+        return TYPE_SOA(Asset, owner_unique_id, uint64_t);
+      }
+      void Asset::set_owner_unique_id(uint64_t p_Value)
+      {
+        _LOW_ASSERT(is_alive());
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:PRESETTER_owner_unique_id
+        // LOW_CODEGEN::END::CUSTOM:PRESETTER_owner_unique_id
+
+        // Set new value
+        TYPE_SOA(Asset, owner_unique_id, uint64_t) = p_Value;
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:SETTER_owner_unique_id
+        // LOW_CODEGEN::END::CUSTOM:SETTER_owner_unique_id
+
+        broadcast_observable(N(owner_unique_id));
+      }
+
       Low::Util::UniqueId Asset::get_unique_id() const
       {
         _LOW_ASSERT(is_alive());
@@ -790,6 +870,13 @@ namespace Low {
         // source_path is stored relative to the project root
         return Util::from_project_relative_path(get_source_path());
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_get_full_path
+      }
+
+      Low::Util::Handle Asset::get_owner() const
+      {
+        // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_get_owner
+        return Util::find_handle_by_unique_id(get_owner_unique_id());
+        // LOW_CODEGEN::END::CUSTOM:FUNCTION_get_owner
       }
 
       uint32_t Asset::create_instance(u32 &p_PageIndex,

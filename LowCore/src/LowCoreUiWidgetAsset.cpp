@@ -969,8 +969,8 @@ namespace Low {
         // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
 
         {
-          Util::AssetManager::TypeRegistratorBuilder l_Builder(
-              N(UiWidget), IDENTIFIER);
+          Util::AssetManager::AssetTypeBuilder l_Builder(N(UiWidget),
+                                                         IDENTIFIER);
           l_Builder.auto_initialize(true)
               .initialize_on_startup(true)
               .add_asset_suffix(".uiwidget.yaml");
@@ -1137,7 +1137,7 @@ namespace Low {
                                   DeleteBundle)
                         .file(l_Asset.get_data_path(), N(payload),
                               Util::AssetManager::OnMissingPolicy::
-                                  Ignore)
+                                  DeleteBundle)
                         .build());
 
                 return l_Asset.get_id();
@@ -1159,6 +1159,20 @@ namespace Low {
               });
 
           Util::AssetManager::register_asset_type(l_Builder.build());
+
+          Util::AssetManager::register_owned_lost_handler(
+              ms_TypeId,
+              [](Util::Handle p_Owner, Util::Handle p_Lost) {
+                WidgetAsset l_Asset = p_Owner.get_id();
+                if (!l_Asset.is_alive()) {
+                  return;
+                }
+
+                Controller l_NoController = Util::Handle::DEAD;
+                l_Asset.set_controller(l_NoController);
+                l_Asset.has_custom_controller(false);
+                l_Asset.set_custom_controller_id(0ull);
+              });
         }
         // LOW_CODEGEN::END::CUSTOM:POSTINITIALIZE
       }

@@ -9,10 +9,10 @@
 
 namespace Low {
   namespace Util {
-    struct TypeIdentifier;
+    struct Identifier;
     struct Handle;
-  }
-}
+  } // namespace Util
+} // namespace Low
 
 #include <any>
 #include <variant>
@@ -39,8 +39,12 @@ namespace Low {
       template <class T>
       concept HasConverter =
           requires(const T &v, const Node &n, T &out) {
-            { Converter<T>::encode(v) } -> std::same_as<Node>;
-            { Converter<T>::decode(n, out) } -> std::same_as<bool>;
+            {
+              Converter<T>::encode(v)
+              } -> std::same_as<Node>;
+            {
+              Converter<T>::decode(n, out)
+              } -> std::same_as<bool>;
           };
 
       struct LOW_EXPORT Node
@@ -395,16 +399,17 @@ namespace Low {
                                      u8 p_EnumValue);
       [[nodiscard]] LOW_EXPORT u8 deserialize_enum(Node &p_Node);
       LOW_EXPORT void serialize_handle(Node &p_Node, Handle p_Handle);
-      [[nodiscard]] LOW_EXPORT Handle deserialize_handle(Node &p_Node);
+      [[nodiscard]] LOW_EXPORT Handle
+      deserialize_handle(Node &p_Node);
 
       LOW_EXPORT void serialize_struct(Node &p_Node,
-                                       TypeIdentifier p_Identifier,
+                                       Identifier p_Identifier,
                                        void *p_Instance);
       LOW_EXPORT void deserialize_struct(Node &p_Node,
                                          void *p_Instance);
 #include "LowUtilSerializationConverters.inl"
     } // namespace Serial
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low
 
 #define GET_AS_VALUE(ttype)                                          \

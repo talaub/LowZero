@@ -2,14 +2,20 @@
 
 #include "LowCoreConvexHullCollider.h"
 #include "LowCoreDirectionalLight.h"
+#include "LowCoreScriptAssetGenerator.h"
+#include "LowEditorInternal.h"
+#include "LowEditorVisualScripting.h"
 #include "LowRendererEditorImage.h"
 #include "LowRendererMesh.h"
 #include "LowRendererMeshResource.h"
+#include "LowRendererFont.h"
+#include "LowRendererFontResource.h"
 #include "LowRendererResourceImporter.h"
 #include "LowRendererResourceManager.h"
 #include "LowRendererTexture.h"
 #include "LowRendererTextureResource.h"
 
+#include "LowUtilAssert.h"
 #include "LowUtilAssetManager.h"
 #include "LowUtilHandle.h"
 #include "LowUtilJobManager.h"
@@ -70,9 +76,6 @@ void register_loweditor();
 namespace Low {
   namespace Editor {
     float g_DirectoryUpdateTimer = 2.0f;
-    DirectoryWatchers g_DirectoryWatchers;
-
-    Util::FileSystem::Watcher g_RawAssetWatcher;
 
     ChangeList g_ChangeList;
 
@@ -81,15 +84,12 @@ namespace Low {
 
     Util::Map<Util::Name, Util::Variant> g_UserSettings;
 
+    // LEGACY: enum based lookups, remove with the asset widget
+    // migration
     Util::Map<AssetType, Math::Color> g_AssetTypeColor;
     Util::Map<AssetType, Util::String> g_AssetTypeName;
     Util::Map<AssetType, Renderer::EditorImage>
         g_AssetTypeEditorImage;
-    ;
-
-    Util::List<Util::Handle> g_SelectedHandles;
-
-    static Util::String g_LayoutPath = "";
 
     Math::Color get_color_for_asset_type(const AssetType p_AssetType)
     {
@@ -119,6 +119,10 @@ namespace Low {
 
       return l_Pos->second;
     }
+
+    Util::List<Util::Handle> g_SelectedHandles;
+
+    static Util::String g_LayoutPath = "";
 
     struct EditorJob
     {
@@ -498,6 +502,31 @@ namespace Low {
 
     Util::Queue<EditorJob> g_EditorJobQueue;
 
+    static bool regenerate_visual_script_source(
+        const Util::AssetManager::BundleFileDesc &p_File,
+        Util::Handle p_Handle)
+    {
+      Core::ScriptAsset l_Script = p_Handle;
+
+      if (!l_Script.is_alive()) {
+        return false;
+      }
+
+      if (l_Script.get_generator() !=
+          Core::Scripting::AssetGenerator::VISUALSCRIPT) {
+        return false;
+      }
+
+      const u64 l_Uid =
+          VisualScript::Registry::find_unique_id_by_script(l_Script);
+
+      if (l_Uid == 0) {
+        return false;
+      }
+
+      VisualScript::Registry::add_pending(l_Uid);
+    }
+
     static Util::String import_mesh_asset(const Util::String p_Path)
     {
       std::filesystem::path l_FilePath(p_Path.c_str());
@@ -574,6 +603,39 @@ namespace Low {
 
       import_texture_asset(l_Resource.get_source_file());
       return true;
+    }
+
+    static Util::String import_font_asset(const Util::String p_Path)
+    {
+      std::filesystem::path l_FilePath(p_Path.c_str());
+      const Util::String l_Output =
+          l_FilePath.replace_extension("").string().c_str();
+      if (!Renderer::ResourceImporter::import_font(p_Path,
+                                                   l_Output)) {
+        LOW_LOG_ERROR << "Failed to import font." << LOW_LOG_END;
+        return "";
+      }
+
+      return l_Output + ".fontresource.yaml";
+    }
+
+    static bool regenerate_font_file(
+        const Util::AssetManager::BundleFileDesc &p_File,
+        Util::Handle p_Handle)
+    {
+      Renderer::Font l_Font = p_Handle.get_id();
+      if (!l_Font.is_alive()) {
+        return false;
+      }
+
+      Renderer::FontResource l_Resource = l_Font.get_resource();
+      if (!l_Resource.is_alive() ||
+          !Util::FileIO::file_exists_sync(
+              l_Resource.get_source_file().c_str())) {
+        return false;
+      }
+
+      return !import_font_asset(l_Resource.get_source_file()).empty();
     }
 
     static Util::String
@@ -670,12 +732,12 @@ namespace Low {
       return true;
     }
 
-    static bool g_ScriptAssetAuthoringTypesRegistered = false;
+    static bool g_ScriptAssetImportersRegistered = false;
 
-    static void register_core_asset_authoring_types()
+    static void register_core_asset_importers()
     {
-      Util::AssetManager::AuthoringTypeRegistratorBuilder
-          l_MeshBuilder(N(Mesh), Renderer::Mesh::IDENTIFIER);
+      Util::AssetManager::AssetImporterBuilder l_MeshBuilder(
+          N(Mesh), Renderer::Mesh::IDENTIFIER);
       l_MeshBuilder.add_raw_suffix(".obj")
           .add_raw_suffix(".glb")
           .add_raw_suffix(".fbx")
@@ -683,46 +745,80 @@ namespace Low {
                                 true)
           .importer(import_mesh_asset);
 
-      Util::AssetManager::register_asset_authoring_type(
+      Util::AssetManager::register_asset_importer(
           l_MeshBuilder.build());
 
       Util::AssetManager::register_regenerator(
-          Renderer::Mesh::type_id(), regenerate_mesh_file);
+          Renderer::Mesh::type_id(), N(manifest),
+          regenerate_mesh_file);
+      Util::AssetManager::register_regenerator(
+          Renderer::Mesh::type_id(), N(sidecar),
+          regenerate_mesh_file);
+      Util::AssetManager::register_regenerator(
+          Renderer::Mesh::type_id(), N(mesh), regenerate_mesh_file);
 
-      Util::AssetManager::AuthoringTypeRegistratorBuilder
-          l_TextureBuilder(N(Texture), Renderer::Texture::IDENTIFIER);
+      Util::AssetManager::AssetImporterBuilder l_TextureBuilder(
+          N(Texture), Renderer::Texture::IDENTIFIER);
       l_TextureBuilder.add_raw_suffix(".png")
           .add_import_directory(Util::get_project().dataPath, true,
                                 true)
           .importer(import_texture_asset);
 
-      Util::AssetManager::register_asset_authoring_type(
+      Util::AssetManager::register_asset_importer(
           l_TextureBuilder.build());
 
       Util::AssetManager::register_regenerator(
-          Renderer::Texture::type_id(), regenerate_texture_file);
+          Renderer::Texture::type_id(), N(manifest),
+          regenerate_texture_file);
+      Util::AssetManager::register_regenerator(
+          Renderer::Texture::type_id(), N(sidecar),
+          regenerate_texture_file);
+      Util::AssetManager::register_regenerator(
+          Renderer::Texture::type_id(), N(texture),
+          regenerate_texture_file);
+
+      Util::AssetManager::AssetImporterBuilder l_FontBuilder(
+          N(Font), Renderer::Font::IDENTIFIER);
+      l_FontBuilder.add_raw_suffix(".ttf")
+          .add_raw_suffix(".otf")
+          .add_import_directory(Util::get_project().dataPath, true,
+                                true)
+          .importer(import_font_asset);
+
+      Util::AssetManager::register_asset_importer(
+          l_FontBuilder.build());
+
+      Util::AssetManager::register_regenerator(
+          Renderer::Font::type_id(), N(manifest),
+          regenerate_font_file);
+      Util::AssetManager::register_regenerator(
+          Renderer::Font::type_id(), N(sidecar),
+          regenerate_font_file);
+      Util::AssetManager::register_regenerator(
+          Renderer::Font::type_id(), N(font), regenerate_font_file);
     }
 
-    static void register_script_asset_authoring_types()
+    static void register_script_asset_importers()
     {
-      if (g_ScriptAssetAuthoringTypesRegistered) {
+      if (g_ScriptAssetImportersRegistered) {
         return;
       }
 
-      Util::AssetManager::AuthoringTypeRegistratorBuilder
-          l_ScriptBuilder(N(Script), Core::ScriptAsset::IDENTIFIER);
+      Util::AssetManager::AssetImporterBuilder l_ScriptBuilder(
+          N(Script), Core::ScriptAsset::IDENTIFIER);
       l_ScriptBuilder.add_raw_suffix(".as")
           .add_import_directory(Util::get_project().dataPath, true,
                                 true)
           .importer(import_script_asset);
 
-      Util::AssetManager::register_asset_authoring_type(
+      Util::AssetManager::register_asset_importer(
           l_ScriptBuilder.build());
 
       Util::AssetManager::register_regenerator(
-          Core::ScriptAsset::type_id(), regenerate_script_sidecar);
+          Core::ScriptAsset::type_id(), N(sidecar),
+          regenerate_script_sidecar);
 
-      g_ScriptAssetAuthoringTypesRegistered = true;
+      g_ScriptAssetImportersRegistered = true;
     }
 
     static void tick_editor_jobs(float p_Delta)
@@ -1474,9 +1570,10 @@ namespace Low {
           Util::get_project().dataPath + "/_internal/type_configs";
 
       Util::Serial::Node l_EnumIdsNode;
-      if (Util::FileIO::file_exists_sync((l_TypeConfigPath + "/enumids.yaml").c_str())) {
-      l_EnumIdsNode = Util::Serial::load_yaml_file(
-          (l_TypeConfigPath + "/enumids.yaml").c_str());
+      if (Util::FileIO::file_exists_sync(
+              (l_TypeConfigPath + "/enumids.yaml").c_str())) {
+        l_EnumIdsNode = Util::Serial::load_yaml_file(
+            (l_TypeConfigPath + "/enumids.yaml").c_str());
       }
 
       Util::List<Util::String> l_FilePaths;
@@ -1547,17 +1644,9 @@ namespace Low {
 
       load_low_metadata();
       load_project_metadata();
-      register_core_asset_authoring_types();
+      register_core_asset_importers();
 
       Util::String l_DataPath = Util::get_project().dataPath;
-
-      g_DirectoryWatchers.flodeDirectory =
-          Util::FileSystem::watch_directory(
-              l_DataPath + "/assets/flode",
-              [](Util::FileSystem::FileWatcher &p_FileWatcher) {
-                return (Util::Handle)0;
-              },
-              g_DirectoryUpdateTimer);
 
       {
         // During engine/editor init:
@@ -1646,11 +1735,9 @@ namespace Low {
         }
       }
 
-      {
-        LOW_ASSERT(
-            g_RawAssetWatcher.start(Util::get_project().dataPath),
-            "Failed to start raw asset file watcher.");
-      }
+      VisualScript::Registry::initialize();
+
+      Util::AssetManager::validate_bundles();
 
       {
         TypeEditor::register_type<MeshAssetEditor>(
@@ -1694,8 +1781,8 @@ namespace Low {
                 N(vs_context_gameplay_system));
 
             const Util::String l_Name = p_Name.c_str();
-            const Util::String l_Path =
-                p_Context.directoryPath + "/" + l_Name + ".vs.yaml";
+            const Util::String l_Path = p_Context.directoryPath +
+                                        "/" + l_Name + ".flode.yaml";
 
             const Util::String l_UniqueId =
                 Util::hash_to_string(Util::generate_unique_id());
@@ -1793,18 +1880,30 @@ namespace Low {
       Util::user_settings().register_setting_struct<UserCodeSettings>(
           N(low_editor_user_code_settings), "Code Settings",
           N(Preferences));
+
+      register_asset_type_metadata();
     }
 
     void cleanup()
     {
-      {
-        g_RawAssetWatcher.stop();
-      }
+      cleanup_asset_metadata();
+    }
+
+    static void boot()
+    {
+      start_asset_watcher();
     }
 
     void tick(float p_Delta, Util::EngineState p_State)
     {
       LOW_PROFILE_CPU("Editor", "TICK");
+
+      static bool l_FirstRun = true;
+
+      if (l_FirstRun) {
+        l_FirstRun = false;
+        boot();
+      }
 
       // Must run before any widgets so pending edit gestures get
       // flushed once their widget is no longer active
@@ -1812,43 +1911,19 @@ namespace Low {
 
       render_main_window(p_Delta, p_State);
 
-      register_script_asset_authoring_types();
+      register_script_asset_importers();
 
       tick_editor_jobs(p_Delta);
 
       render_notifications(p_Delta);
 
       {
-        auto l_Events = g_RawAssetWatcher.poll();
-
-        for (auto &i_Event : l_Events) {
-          if (i_Event.type ==
-              Util::FileSystem::Watcher::EventType::Overflow) {
-            continue;
-          }
-          continue;
-
-          const bool i_Png = (i_Event.path.extension() == ".png");
-
-          if (i_Png) {
-            const Util::String l_Path = Util::get_project().dataPath +
-                                        "/" +
-                                        i_Event.path.string().c_str();
-            const Util::String l_Output =
-                i_Event.path.replace_extension("").string().c_str();
-            if (!Renderer::ResourceImporter::import_texture(
-                    l_Path, l_Output)) {
-              LOW_LOG_ERROR << "Failed to import texture."
-                            << LOW_LOG_END;
-              continue;
-            }
-          }
-        }
-      }
-
-      {
         TransformSphere::tick_all();
       }
+
+      VisualScript::Registry::tick();
+
+      tick_assets();
     }
 
     Util::String prettify_name(Util::String p_String)
@@ -1909,11 +1984,6 @@ namespace Low {
     Util::Name get_unique_entity_name(Util::Name p_Name)
     {
       return get_unique_entity_name(Util::String(p_Name.c_str()));
-    }
-
-    DirectoryWatchers &get_directory_watchers()
-    {
-      return g_DirectoryWatchers;
     }
 
     static Core::Entity duplicate_entity(Core::Entity p_Entity)

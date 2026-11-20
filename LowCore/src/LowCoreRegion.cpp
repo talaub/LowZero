@@ -485,7 +485,7 @@ namespace Low {
                                                         l_TypeInfo);
       // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
 
-      Util::AssetManager::TypeRegistratorBuilder l_Builder(
+      Util::AssetManager::AssetTypeBuilder l_Builder(
           N(Region), IDENTIFIER);
       l_Builder.auto_initialize(true)
           .initialize_on_startup(true)

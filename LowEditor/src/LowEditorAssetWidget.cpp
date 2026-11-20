@@ -355,8 +355,7 @@ namespace Low {
           continue;
         }
 
-        const AssetCardResult i_Result =
-            asset_card(i_FileWatcher);
+        const AssetCardResult i_Result = asset_card(i_FileWatcher);
 
         if (i_Result.clicked) {
         }
