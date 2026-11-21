@@ -1735,10 +1735,6 @@ namespace Low {
         }
       }
 
-      VisualScript::Registry::initialize();
-
-      Util::AssetManager::validate_bundles();
-
       {
         TypeEditor::register_type<MeshAssetEditor>(
             Renderer::Mesh::type_id());
@@ -1898,11 +1894,18 @@ namespace Low {
     {
       LOW_PROFILE_CPU("Editor", "TICK");
 
-      static bool l_FirstRun = true;
+      static int l_Run = 0;
 
-      if (l_FirstRun) {
-        l_FirstRun = false;
-        boot();
+      if (l_Run <= 5) {
+        l_Run++;
+
+        if (l_Run == 5) {
+          VisualScript::Registry::initialize();
+
+          Util::AssetManager::validate_bundles();
+
+          boot();
+        }
       }
 
       // Must run before any widgets so pending edit gestures get

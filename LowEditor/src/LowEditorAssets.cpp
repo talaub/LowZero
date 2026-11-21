@@ -126,6 +126,61 @@ namespace Low {
       build_db_for_directory(Util::get_project().dataPath);
     }
 
+    static Util::String
+    event_full_path(const std::filesystem::path &p_Path)
+    {
+      return Util::PathHelper::normalize(
+          Util::get_project().dataPath + '/' +
+          p_Path.string().c_str());
+    }
+
+    static void remove_file_from_db(const Util::String &p_Path)
+    {
+      for (auto it = g_Files.begin(); it != g_Files.end(); ++it) {
+        if (it->second.path_descriptor.full_path != p_Path) {
+          continue;
+        }
+        auto l_Directory =
+            g_Directories.find(it->second.directory_id);
+        if (l_Directory != g_Directories.end()) {
+          eastl::erase(l_Directory->second.files, it->first);
+        }
+        g_Files.erase(it);
+        return;
+      }
+    }
+
+    static void remove_directory_from_db(const AssetDirectoryId p_Id)
+    {
+      auto l_Pos = g_Directories.find(p_Id);
+      if (l_Pos == g_Directories.end()) {
+        return;
+      }
+      const AssetDirectory l_Directory = l_Pos->second;
+      for (const AssetDirectoryId i_Child : l_Directory.directories) {
+        remove_directory_from_db(i_Child);
+      }
+      for (const AssetFileId i_FileId : l_Directory.files) {
+        g_Files.erase(i_FileId);
+      }
+      auto l_Parent = g_Directories.find(l_Directory.directory_id);
+      if (l_Parent != g_Directories.end()) {
+        eastl::erase(l_Parent->second.directories, p_Id);
+      }
+      g_Directories.erase(p_Id);
+    }
+
+    static void remove_path_from_db(const Util::String &p_Path)
+    {
+      for (const auto &i_Entry : g_Directories) {
+        if (i_Entry.second.path == p_Path) {
+          remove_directory_from_db(i_Entry.first);
+          return;
+        }
+      }
+      remove_file_from_db(p_Path);
+    }
+
     static void handle_file_events(
         const Util::List<Util::FileSystem::Watcher::Event> &p_Events)
     {
@@ -134,6 +189,20 @@ namespace Low {
         switch (i_Event.type) {
         case Util::FileSystem::Watcher::EventType::Added: {
           g_DebouncedPaths.emplace_back(i_Event.path.string());
+          break;
+        }
+        case Util::FileSystem::Watcher::EventType::Removed: {
+          remove_path_from_db(event_full_path(i_Event.path));
+          break;
+        }
+        case Util::FileSystem::Watcher::EventType::Renamed: {
+          if (i_Event.oldPath.has_value()) {
+            remove_path_from_db(event_full_path(*i_Event.oldPath));
+          }
+          g_DebouncedPaths.emplace_back(i_Event.path.string());
+          break;
+        }
+        default: {
           break;
         }
         }
