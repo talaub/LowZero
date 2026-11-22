@@ -1,5 +1,7 @@
 #include "LowEditorAssetWidget.h"
 
+#include "LowEditorAssets.h"
+#include "LowEditorMetadata.h"
 #include "LowGui.h"
 #include "LowGuiThemes.h"
 #include "LowGuiFonts.h"
@@ -18,6 +20,7 @@
 #include "LowRendererMesh.h"
 #include "LowRendererResourceManager.h"
 #include "LowRendererEditorImage.h"
+#include "LowUtilAssert.h"
 #include "LowUtilFileSystem.h"
 #include "LowUtilHandle.h"
 #include "LowUtilLogger.h"
@@ -157,133 +160,29 @@ namespace Low {
     }
 
     AssetWidget::AssetWidget()
-        : m_UpdateCounter(UPDATE_INTERVAL),
-          m_ContextMenuHandle(Util::Handle::DEAD),
+        : m_ContextMenuHandle(Util::Handle::DEAD),
           m_PendingCreationAction(nullptr)
     {
-      m_DataWatcher = Util::FileSystem::watch_directory(
-          Util::get_project().dataPath,
-          [](Util::FileSystem::FileWatcher &p_Watcher) {
-            AssetType l_AssetType = AssetType::File;
-            if (p_Watcher.subtype == "meshresource") {
-              l_AssetType = AssetType::Mesh;
-            } else if (p_Watcher.subtype == "materialresource") {
-              l_AssetType = AssetType::Material;
-            } else if (p_Watcher.subtype == "model") {
-              l_AssetType = AssetType::Model;
-            } else if (p_Watcher.subtype == "texresource") {
-              l_AssetType = AssetType::Texture;
-            } else if (p_Watcher.subtype == "skeletonresource") {
-              l_AssetType = AssetType::Skeleton;
-            } else if (p_Watcher.subtype == "fontresource") {
-              l_AssetType = AssetType::Font;
-            } else if (p_Watcher.subtype == "flode" ||
-                       p_Watcher.subtype == "vs") {
-              l_AssetType = AssetType::Flode;
-            } else if (p_Watcher.subtype == "uiwidget") {
-              l_AssetType = AssetType::UiWidget;
-            } else if (p_Watcher.extension == "cpp" ||
-                       p_Watcher.extension == "as") {
-              l_AssetType = AssetType::Script;
-            }
-
-            p_Watcher.typeEnum = (u32)l_AssetType;
-
-            Util::Handle l_Handle = Util::Handle::DEAD;
-            switch (l_AssetType) {
-            case AssetType::Mesh: {
-              Renderer::MeshResource l_Resource =
-                  Renderer::MeshResource::find_by_path(
-                      p_Watcher.trimmedPath);
-
-              if (l_Resource.is_alive()) {
-                p_Watcher.assetId = l_Resource.get_mesh_id();
-                l_Handle = Renderer::ResourceManager::find_asset<
-                    Renderer::Mesh>(l_Resource.get_mesh_id());
-              }
-
-              break;
-            }
-            case AssetType::Texture: {
-              Renderer::TextureResource l_Resource =
-                  Renderer::TextureResource::find_by_path(
-                      p_Watcher.path);
-              if (l_Resource.is_alive()) {
-                p_Watcher.assetId = l_Resource.get_texture_id();
-                l_Handle = Renderer::ResourceManager::find_asset<
-                    Renderer::Texture>(l_Resource.get_texture_id());
-              }
-
-              break;
-            }
-            case AssetType::Material: {
-              Renderer::MaterialResource l_Resource =
-                  Renderer::MaterialResource::find_by_path(
-                      p_Watcher.path);
-              if (l_Resource.is_alive()) {
-                p_Watcher.assetId = l_Resource.get_material_id();
-                l_Handle = Renderer::ResourceManager::find_asset<
-                    Renderer::Material>(l_Resource.get_material_id());
-              }
-
-              break;
-            }
-            case AssetType::Skeleton: {
-              Renderer::SkeletonResource l_Resource =
-                  Renderer::SkeletonResource::find_by_path(
-                      p_Watcher.path);
-              if (l_Resource.is_alive()) {
-                p_Watcher.assetId = l_Resource.get_skeleton_id();
-                l_Handle = Renderer::ResourceManager::find_asset<
-                    Renderer::Skeleton>(l_Resource.get_skeleton_id());
-              }
-
-              break;
-            }
-            case AssetType::Font: {
-              Renderer::FontResource l_Resource =
-                  Renderer::FontResource::find_by_path(
-                      p_Watcher.path);
-              if (l_Resource.is_alive()) {
-                p_Watcher.assetId = l_Resource.get_font_id();
-                l_Handle = Renderer::ResourceManager::find_asset<
-                    Renderer::Font>(l_Resource.get_font_id());
-
-                Renderer::Font l_Font = l_Handle.get_id();
-              }
-
-              break;
-            }
-            case AssetType::UiWidget: {
-              l_Handle =
-                  Util::AssetManager::_find_by_path(p_Watcher.path);
-              break;
-            }
-            }
-
-            return l_Handle;
-          },
-          m_UpdateCounter);
-
-      m_SelectedDirectory = m_DataWatcher;
     }
 
     void AssetWidget::render_directory_list(
-        const Util::FileSystem::DirectoryWatcher &p_DirectoryWatcher,
+        const AssetDirectoryId p_DirectoryId,
         const Util::String p_DisplayName, const bool p_DefaultOpen)
     {
-      using namespace Low::Util::FileSystem;
-
-      if (p_DirectoryWatcher.hidden) {
+      if (is_hidden_directory(p_DirectoryId)) {
         return;
       }
-
       ImGuiTreeNodeFlags l_BaseFlags =
           ImGuiTreeNodeFlags_OpenOnArrow |
           ImGuiTreeNodeFlags_OpenOnDoubleClick |
           ImGuiTreeNodeFlags_SpanAvailWidth;
 
-      const bool l_Leaf = p_DirectoryWatcher.subdirectories.empty();
+      AssetDirectory l_Directory;
+      if (!find_asset_directory(p_DirectoryId, l_Directory)) {
+        return;
+      }
+
+      const bool l_Leaf = l_Directory.directories.empty();
 
       if (l_Leaf) {
         l_BaseFlags |= ImGuiTreeNodeFlags_Leaf |
@@ -294,28 +193,29 @@ namespace Low {
         l_BaseFlags |= ImGuiTreeNodeFlags_DefaultOpen;
       }
 
-      Util::String l_DisplayName = p_DirectoryWatcher.name;
+      Util::String l_DisplayName = l_Directory.display_name;
       if (!p_DisplayName.empty()) {
         l_DisplayName = p_DisplayName;
       }
 
-      if (m_SelectedDirectory == p_DirectoryWatcher.watchHandle) {
+      if (m_SelectedDirectory == p_DirectoryId) {
         l_BaseFlags |= ImGuiTreeNodeFlags_Selected;
       }
 
-      ImGui::PushID(p_DirectoryWatcher.watchHandle);
+      ImGui::PushID(p_DirectoryId);
 
       const bool l_Open = ImGui::TreeNodeEx(
           "##row", l_BaseFlags, "%s", l_DisplayName.c_str());
 
       if (ImGui::IsItemClicked()) {
-        m_SelectedDirectory = p_DirectoryWatcher.watchHandle;
+        m_SelectedDirectory = p_DirectoryId;
       }
 
       if (!l_Leaf && l_Open) {
-        for (auto it = p_DirectoryWatcher.subdirectories.begin();
-             it != p_DirectoryWatcher.subdirectories.end(); ++it) {
-          render_directory_list(get_directory_watcher(*it));
+        for (const AssetDirectoryId i_DirectoryId :
+             l_Directory.directories) {
+
+          render_directory_list(i_DirectoryId);
         }
         ImGui::TreePop();
       }
@@ -324,10 +224,16 @@ namespace Low {
     }
 
     void AssetWidget::render_directory_content(
-        const Util::FileSystem::DirectoryWatcher &p_DirectoryWatcher)
+        const AssetDirectoryId p_AssetDirectoryId)
     {
       float l_AvailableWidth = ImGui::GetContentRegionAvail().x;
       if (l_AvailableWidth <= 0.0f) {
+        return;
+      }
+
+      AssetDirectory l_Directory;
+      if (!find_asset_directory(p_AssetDirectoryId, l_Directory)) {
+        LOW_UNEXPECTED();
         return;
       }
 
@@ -338,50 +244,52 @@ namespace Low {
 
       int l_Column = 0;
 
-      for (auto it = p_DirectoryWatcher.files.begin();
-           it != p_DirectoryWatcher.files.end(); ++it) {
-        if (!Util::FileSystem::file_watcher_exists(*it)) {
-          // TODO: New files never get watched
-          continue;
+      if (m_ShowDirectories) {
+        for (const AssetDirectoryId i_DirectoryId :
+             l_Directory.directories) {
+          if (is_hidden_directory(i_DirectoryId)) {
+            continue;
+          }
+          AssetCardResult i_Result = folder_card(i_DirectoryId);
+
+          if (i_Result.doubleClicked) {
+            m_SelectedDirectory = i_DirectoryId;
+          }
+
+          l_Column++;
+          if (l_Column < l_Cols) {
+            ImGui::SameLine(0.0f, g_Margin.x);
+          } else {
+            l_Column = 0;
+            ImGui::Dummy(ImVec2(0, g_Margin.y)); // vertical margin
+          }
         }
-        const Util::FileSystem::FileWatcher &i_FileWatcher =
-            Util::FileSystem::get_file_watcher(*it);
-        if (i_FileWatcher.hidden) {
-          continue;
-        }
-        AssetType i_AssetType = (AssetType)i_FileWatcher.typeEnum;
-        if (i_AssetType == AssetType::File &&
-            i_FileWatcher.extension != "yaml") {
+      }
+
+      for (const AssetFileId i_FileId : l_Directory.files) {
+        AssetFile i_File;
+        if (!find_asset_file(i_FileId, i_File)) {
+          LOW_UNEXPECTED();
           continue;
         }
 
-        const AssetCardResult i_Result = asset_card(i_FileWatcher);
+        const AssetTypeMetadata *i_AssetType =
+            find_asset_type(i_File.asset_type_identifier);
+
+        const AssetCardResult i_Result = asset_card(i_File);
 
         if (i_Result.clicked) {
         }
         if (i_Result.doubleClicked) {
-          if (i_AssetType == AssetType::Script) {
-            open_file_in_code_editor(i_FileWatcher.path);
-          } else if (i_AssetType == AssetType::Flode) {
-            open_vs_file(i_FileWatcher.path);
-          } else if (i_AssetType == AssetType::File &&
-                     i_FileWatcher.extension == "yaml") {
-            open_file_in_code_editor(i_FileWatcher.path);
-          } else {
-            if (Util::Handle::is_registered_type(
-                    i_FileWatcher.handle.get_type())) {
-              Util::RTTI::TypeInfo &i_TypeInfo =
-                  Util::Handle::get_type_info(
-                      i_FileWatcher.handle.get_type());
-              if (i_TypeInfo.is_alive(i_FileWatcher.handle)) {
-                _open_widget_for_handle(i_FileWatcher.handle);
-              }
-            }
-          }
+          i_AssetType->open(i_FileId);
         }
         if (i_Result.rightClicked) {
-          m_ContextMenuHandle = i_FileWatcher.handle;
-          ImGui::OpenPopup("AssetTypeActionContextMenu");
+          Util::AssetManager::Bundle i_Bundle;
+          if (Util::AssetManager::find_bundle_by_id(i_File.bundle_id,
+                                                    i_Bundle)) {
+            m_ContextMenuHandle = i_Bundle.handle;
+            ImGui::OpenPopup("AssetTypeActionContextMenu");
+          }
         }
 
         l_Column++;
@@ -401,176 +309,277 @@ namespace Low {
     void AssetWidget::render(float p_Delta)
     {
       ImGui::Begin(ICON_LC_FILE " Assets");
+      if (!m_Initialized) {
+        if (is_asset_database_initialized()) {
+          m_Initialized = true;
+          m_SelectedDirectory = get_asset_data_directory_id();
+        }
 
-#if 0
-      Renderer::EditorImage l_EditorImage =
-          Renderer::EditorImage::find_by_name(N(filetype_file));
-      if (l_EditorImage.is_alive() &&
-          l_EditorImage.get_state() ==
-              Renderer::TextureState::LOADED) {
-        ImGui::Image(l_EditorImage.get_gpu().get_imgui_texture_id(),
-                     ImVec2(512, 512));
+        ImGui::End();
+        return;
       }
-
-      ImGui::End();
-      return;
-#endif
 
       ImGui::BeginChild("Categories",
                         ImVec2(200, ImGui::GetContentRegionAvail().y),
                         true, 0);
 
       {
-        using namespace Low::Util::FileSystem;
-        DirectoryWatcher &l_DataWatcher =
-            get_directory_watcher(m_DataWatcher);
-
-        render_directory_list(l_DataWatcher, "Game", true);
+        render_directory_list(get_asset_data_directory_id(), "Game",
+                              true);
       }
 
       ImGui::EndChild();
 
       ImGui::SameLine();
 
-      ImVec2 l_Cursor = ImGui::GetCursorScreenPos();
-      ImRect l_Rect(l_Cursor,
-                    {l_Cursor.x + ImGui::GetContentRegionAvail().x,
-                     l_Cursor.y + ImGui::GetContentRegionAvail().y});
+      ImGui::BeginGroup();
 
-      ImGui::BeginChild("Content",
-                        ImVec2(ImGui::GetContentRegionAvail().x,
-                               ImGui::GetContentRegionAvail().y),
-                        true);
+      const float l_ToolbarHeight = 40.0f;
 
-      render_directory_content(
-          Util::FileSystem::get_directory_watcher(
-              m_SelectedDirectory));
+      {
+        struct BreadcrumbEntry
+        {
+          Util::String label;
+          AssetDirectoryId directory_id;
+        };
+        Util::List<BreadcrumbEntry> l_Breadcrumbs;
+        const AssetDirectoryId l_DataDirectoryId =
+            get_asset_data_directory_id();
+        {
+          AssetDirectoryId l_BcId = m_SelectedDirectory;
+          AssetDirectory i_Directory;
 
-      if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() &&
-          ImGui::IsMouseReleased(ImGuiMouseButton_Right)) {
-        ImGui::OpenPopup("WINDOWCONTEXT");
-      }
-
-      bool l_OpenNameDialog = false;
-      bool l_OpenCustomDialog = false;
-
-      ImGui::SetNextWindowSize(ImVec2(280.0f, 0.0f),
-                               ImGuiCond_Appearing);
-      if (ImGui::BeginPopup("WINDOWCONTEXT")) {
-        using namespace Low::Util::FileSystem;
-        DirectoryWatcher &l_Watcher =
-            get_directory_watcher(m_SelectedDirectory);
-
-        AssetCreation::Context l_Context;
-        l_Context.directoryPath = l_Watcher.path;
-
-        Util::List<AssetCreation::Action *> l_Actions;
-        AssetCreation::collect_actions(l_Context, l_Actions);
-
-        if (l_Actions.empty()) {
-          ImGui::MenuItem("No creation actions", nullptr, false,
-                          false);
-        }
-
-        for (AssetCreation::Action *i_Action : l_Actions) {
-          if (render_asset_creation_menu_entry(*i_Action,
-                                               l_Context)) {
-            m_PendingCreationAction = i_Action;
-            m_CreationDirectoryPath = l_Context.directoryPath;
-
-            const char *l_DefaultName =
-                i_Action->defaultName.is_valid()
-                    ? i_Action->defaultName.c_str()
-                    : "Asset";
-            m_CreationName = LOW_NAME(l_DefaultName);
-
-            if (i_Action->render_dialog) {
-              l_OpenCustomDialog = true;
-            } else {
-              l_OpenNameDialog = true;
+          while (l_BcId != l_DataDirectoryId) {
+            if (!find_asset_directory(l_BcId, i_Directory)) {
+              break;
             }
+
+            l_Breadcrumbs.emplace_back(i_Directory.display_name,
+                                       l_BcId);
+            l_BcId = i_Directory.directory_id;
           }
-          ImGui::Dummy(ImVec2(0.0f, 4.0f));
         }
-        ImGui::EndPopup();
-      }
 
-      if (l_OpenNameDialog) {
-        ImGui::OpenPopup("Create Asset");
-      }
-      if (l_OpenCustomDialog) {
-        ImGui::OpenPopup("AssetCreationCustomDialog");
-      }
+        l_Breadcrumbs.emplace_back("Game", l_DataDirectoryId);
 
-      if (m_PendingCreationAction) {
-        ImGuiViewport *l_Viewport = ImGui::GetMainViewport();
-        ImGui::SetNextWindowPos(l_Viewport->GetCenter(),
-                                ImGuiCond_Appearing,
-                                ImVec2(0.5f, 0.5f));
-        ImGui::SetNextWindowSize(ImVec2(420.0f, 0.0f),
-                                 ImGuiCond_Appearing);
-      }
+        const Gui::Theme &l_Theme = Gui::theme_get_current();
 
-      if (m_PendingCreationAction &&
-          ImGui::BeginPopupModal(
-              "Create Asset", nullptr,
-              ImGuiWindowFlags_AlwaysAutoResize |
-                  ImGuiWindowFlags_NoSavedSettings)) {
-        ImGui::TextUnformatted(
-            m_PendingCreationAction->label.c_str());
-        ImGui::Spacing();
+        ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
+        ImVec2 l_Cursor = ImGui::GetCursorScreenPos();
+        ImRect l_Rect(l_Cursor,
+                      {l_Cursor.x + ImGui::GetContentRegionAvail().x,
+                       l_Cursor.y + l_ToolbarHeight});
 
-        Gui::NameInput("Name", m_CreationName, 128);
-        const bool l_SubmitName =
-            ImGui::IsItemFocused() &&
-            (ImGui::IsKeyPressed(ImGuiKey_Enter) ||
-             ImGui::IsKeyPressed(ImGuiKey_KeypadEnter));
+        l_DrawList->AddRectFilled(
+            l_Rect.Min, l_Rect.Max,
+            ImGui::GetColorU32(ImGuiCol_FrameBg));
 
-        ImGui::Spacing();
+        ImGui::BeginChild("Toolbar",
+                          ImVec2(ImGui::GetContentRegionAvail().x,
+                                 l_ToolbarHeight));
 
-        const bool l_CanCreate = m_CreationName.is_valid() &&
-                                 m_CreationName.c_str()[0] != '\0';
-        if (ImGui::Button("Create") && l_CanCreate) {
-          AssetCreation::Context l_Context;
-          l_Context.directoryPath = m_CreationDirectoryPath;
-          if (m_PendingCreationAction->create) {
-            m_PendingCreationAction->create(l_Context,
-                                            m_CreationName);
-          }
-          m_PendingCreationAction = nullptr;
-          ImGui::CloseCurrentPopup();
+        if (ImGui::BeginPopup("Filterpopup")) {
+          Gui::Checkbox("Show directories", &m_ShowDirectories);
+          ImGui::EndPopup();
         }
-        if (l_SubmitName && l_CanCreate && m_PendingCreationAction) {
-          AssetCreation::Context l_Context;
-          l_Context.directoryPath = m_CreationDirectoryPath;
-          if (m_PendingCreationAction->create) {
-            m_PendingCreationAction->create(l_Context,
-                                            m_CreationName);
-          }
-          m_PendingCreationAction = nullptr;
-          ImGui::CloseCurrentPopup();
-        }
+
+        l_DrawList = ImGui::GetWindowDrawList();
+        ImGui::Dummy(ImVec2(0, 2));
+
+        ImGui::Dummy(ImVec2(2, 0));
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) {
-          m_PendingCreationAction = nullptr;
-          ImGui::CloseCurrentPopup();
+
+        if (Gui::Button("Filter", false, ICON_LC_FILTER)) {
+          ImGui::OpenPopup("Filterpopup");
         }
 
-        ImGui::EndPopup();
-      }
+        ImGui::SameLine();
+        ImGui::BeginGroup();
 
-      if (m_PendingCreationAction &&
-          ImGui::BeginPopup("AssetCreationCustomDialog")) {
-        if (m_PendingCreationAction->render_dialog) {
-          AssetCreation::DialogContext l_Context;
-          l_Context.context.directoryPath = m_CreationDirectoryPath;
-          l_Context.popupId = "AssetCreationCustomDialog";
-          m_PendingCreationAction->render_dialog(l_Context);
+        ImGui::Dummy(ImVec2(0, 1));
+
+        for (int i = l_Breadcrumbs.size() - 1; i >= 0; --i) {
+          const bool i_Last = i == 0;
+
+          Math::Color i_TextColor =
+              i_Last ? l_Theme.text : l_Theme.subtext;
+
+          const ImVec2 i_Cursor = ImGui::GetCursorScreenPos();
+
+          const ImVec2 i_TextSize =
+              ImGui::CalcTextSize(l_Breadcrumbs[i].label.c_str());
+
+          ImGui::InvisibleButton(l_Breadcrumbs[i].label.c_str(),
+                                 i_TextSize);
+          const bool i_Hovered = ImGui::IsItemHovered();
+          if (ImGui::IsItemClicked()) {
+            m_SelectedDirectory = l_Breadcrumbs[i].directory_id;
+          }
+
+          l_DrawList->AddText(i_Cursor,
+                              Gui::color_to_imcolor(i_TextColor),
+                              l_Breadcrumbs[i].label.c_str());
+          if (i_Hovered) {
+            const float y = i_Cursor.y + i_TextSize.y + 1.0f;
+            l_DrawList->AddLine(ImVec2(i_Cursor.x, y),
+                                ImVec2(i_Cursor.x + i_TextSize.x, y),
+                                Gui::color_to_imcolor(i_TextColor),
+                                1.0f);
+          }
+
+          if (!i_Last) {
+            ImGui::SameLine();
+            ImGui::Text("/");
+            ImGui::SameLine();
+          }
         }
-        ImGui::EndPopup();
+
+        ImGui::EndGroup();
+
+        ImGui::EndChild();
       }
 
-      ImGui::EndChild();
+      {
+        ImVec2 l_Cursor = ImGui::GetCursorScreenPos();
+        ImRect l_Rect(
+            l_Cursor,
+            {l_Cursor.x + ImGui::GetContentRegionAvail().x,
+             l_Cursor.y + ImGui::GetContentRegionAvail().y});
+        ImGui::BeginChild("Content",
+                          ImVec2(ImGui::GetContentRegionAvail().x,
+                                 ImGui::GetContentRegionAvail().y));
+
+        render_directory_content(m_SelectedDirectory);
+
+        if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() &&
+            ImGui::IsMouseReleased(ImGuiMouseButton_Right)) {
+          ImGui::OpenPopup("WINDOWCONTEXT");
+        }
+
+        bool l_OpenNameDialog = false;
+        bool l_OpenCustomDialog = false;
+
+        ImGui::SetNextWindowSize(ImVec2(280.0f, 0.0f),
+                                 ImGuiCond_Appearing);
+        if (ImGui::BeginPopup("WINDOWCONTEXT")) {
+          using namespace Low::Util::FileSystem;
+          AssetDirectory l_Directory;
+          if (find_asset_directory(m_SelectedDirectory,
+                                   l_Directory)) {
+            AssetCreation::Context l_Context;
+            l_Context.directoryPath = l_Directory.path;
+
+            Util::List<AssetCreation::Action *> l_Actions;
+            AssetCreation::collect_actions(l_Context, l_Actions);
+
+            if (l_Actions.empty()) {
+              ImGui::MenuItem("No creation actions", nullptr, false,
+                              false);
+            }
+
+            for (AssetCreation::Action *i_Action : l_Actions) {
+              if (render_asset_creation_menu_entry(*i_Action,
+                                                   l_Context)) {
+                m_PendingCreationAction = i_Action;
+                m_CreationDirectoryPath = l_Context.directoryPath;
+
+                const char *l_DefaultName =
+                    i_Action->defaultName.is_valid()
+                        ? i_Action->defaultName.c_str()
+                        : "Asset";
+                m_CreationName = LOW_NAME(l_DefaultName);
+
+                if (i_Action->render_dialog) {
+                  l_OpenCustomDialog = true;
+                } else {
+                  l_OpenNameDialog = true;
+                }
+              }
+              ImGui::Dummy(ImVec2(0.0f, 4.0f));
+            }
+            ImGui::EndPopup();
+          }
+        }
+
+        if (l_OpenNameDialog) {
+          ImGui::OpenPopup("Create Asset");
+        }
+        if (l_OpenCustomDialog) {
+          ImGui::OpenPopup("AssetCreationCustomDialog");
+        }
+
+        if (m_PendingCreationAction) {
+          ImGuiViewport *l_Viewport = ImGui::GetMainViewport();
+          ImGui::SetNextWindowPos(l_Viewport->GetCenter(),
+                                  ImGuiCond_Appearing,
+                                  ImVec2(0.5f, 0.5f));
+          ImGui::SetNextWindowSize(ImVec2(420.0f, 0.0f),
+                                   ImGuiCond_Appearing);
+        }
+
+        if (m_PendingCreationAction &&
+            ImGui::BeginPopupModal(
+                "Create Asset", nullptr,
+                ImGuiWindowFlags_AlwaysAutoResize |
+                    ImGuiWindowFlags_NoSavedSettings)) {
+          ImGui::TextUnformatted(
+              m_PendingCreationAction->label.c_str());
+          ImGui::Spacing();
+
+          Gui::NameInput("Name", m_CreationName, 128);
+          const bool l_SubmitName =
+              ImGui::IsItemFocused() &&
+              (ImGui::IsKeyPressed(ImGuiKey_Enter) ||
+               ImGui::IsKeyPressed(ImGuiKey_KeypadEnter));
+
+          ImGui::Spacing();
+
+          const bool l_CanCreate = m_CreationName.is_valid() &&
+                                   m_CreationName.c_str()[0] != '\0';
+          if (ImGui::Button("Create") && l_CanCreate) {
+            AssetCreation::Context l_Context;
+            l_Context.directoryPath = m_CreationDirectoryPath;
+            if (m_PendingCreationAction->create) {
+              m_PendingCreationAction->create(l_Context,
+                                              m_CreationName);
+            }
+            m_PendingCreationAction = nullptr;
+            ImGui::CloseCurrentPopup();
+          }
+          if (l_SubmitName && l_CanCreate &&
+              m_PendingCreationAction) {
+            AssetCreation::Context l_Context;
+            l_Context.directoryPath = m_CreationDirectoryPath;
+            if (m_PendingCreationAction->create) {
+              m_PendingCreationAction->create(l_Context,
+                                              m_CreationName);
+            }
+            m_PendingCreationAction = nullptr;
+            ImGui::CloseCurrentPopup();
+          }
+          ImGui::SameLine();
+          if (ImGui::Button("Cancel")) {
+            m_PendingCreationAction = nullptr;
+            ImGui::CloseCurrentPopup();
+          }
+
+          ImGui::EndPopup();
+        }
+
+        if (m_PendingCreationAction &&
+            ImGui::BeginPopup("AssetCreationCustomDialog")) {
+          if (m_PendingCreationAction->render_dialog) {
+            AssetCreation::DialogContext l_Context;
+            l_Context.context.directoryPath = m_CreationDirectoryPath;
+            l_Context.popupId = "AssetCreationCustomDialog";
+            m_PendingCreationAction->render_dialog(l_Context);
+          }
+          ImGui::EndPopup();
+        }
+
+        ImGui::EndChild();
+      }
+      ImGui::EndGroup();
 
       ImGui::End();
     }

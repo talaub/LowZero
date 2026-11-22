@@ -161,5 +161,17 @@ namespace Low {
       }
       return Util::Identifier();
     }
+
+    const AssetTypeMetadata *
+    find_asset_type(const Util::Identifier p_Identifier)
+    {
+      auto l_Pos = g_AssetMetadata.find(p_Identifier);
+
+      if (l_Pos == g_AssetMetadata.end()) {
+        return nullptr;
+      }
+
+      return l_Pos->second;
+    }
   } // namespace Editor
 } // namespace Low

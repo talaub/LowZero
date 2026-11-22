@@ -3,6 +3,7 @@
 #include "LowEditorApi.h"
 
 #include "LowEditorWidget.h"
+#include "LowEditorMetadata.h"
 #include "LowGuiFonts.h"
 #include "LowUtilName.h"
 #include "LowUtilFileSystem.h"
@@ -43,13 +44,10 @@ namespace Low {
     TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags,
                      const char *label, const char *label_end = NULL);
 
-    AssetCardResult
-    asset_card(const Util::FileSystem::FileWatcher &p_FileWatcher);
-
-    AssetCardResult asset_card(const u64 p_Id,
-                               const AssetType p_AssetType,
-                               const Util::Handle p_Handle,
-                               const Util::String &p_DisplayName);
+    AssetCardResult asset_card(const AssetFileId p_Id);
+    AssetCardResult asset_card(const AssetFile &p_AssetFile);
+    AssetCardResult folder_card(const AssetDirectoryId p_Id);
+    AssetCardResult folder_card(const AssetDirectory &p_Directory);
 
     CollectionListResult
     collection_list(Util::Function<void()> p_Content,

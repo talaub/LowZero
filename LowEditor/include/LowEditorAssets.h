@@ -19,7 +19,7 @@ namespace Low {
       AssetDirectory(const AssetDirectoryId p_Id) : id(p_Id)
       {
       }
-      const AssetDirectoryId id;
+      AssetDirectoryId id;
 
       Util::String name;
       Util::String display_name;
@@ -54,9 +54,19 @@ namespace Low {
       AssetDirectoryId directory_id = 0;
     };
 
+    [[nodiscard]] bool
+    is_hidden_directory(const AssetDirectoryId p_DirectoryId);
+
     const AssetFile find_asset_file_checked(const AssetFileId p_Id);
     [[nodiscard]] bool find_asset_file(const AssetFileId p_Id,
                                        AssetFile &p_File);
+
+    [[nodiscard]] bool
+    find_asset_directory(const AssetDirectoryId p_Id,
+                         AssetDirectory &p_Directory);
+
+    [[nodiscard]] AssetDirectoryId get_asset_data_directory_id();
+    [[nodiscard]] bool is_asset_database_initialized();
 
   } // namespace Editor
 } // namespace Low

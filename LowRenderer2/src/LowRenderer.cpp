@@ -488,24 +488,6 @@ namespace Low {
     static bool preload_resources()
     {
       {
-#if 0
-        Util::List<Util::String> l_FilePaths;
-
-        Util::FileIO::list_directory(
-            Util::get_project().editorImagesPath.c_str(),
-            l_FilePaths);
-        Util::String l_Ending = ".png";
-
-        for (Util::String &i_Path : l_FilePaths) {
-          if (Util::StringHelper::ends_with(i_Path, l_Ending)) {
-            Util::String i_NameString =
-                Util::PathHelper::get_base_name_no_ext(i_Path);
-            EditorImage i_EditorImage =
-                EditorImage::make(LOW_NAME(i_NameString.c_str()));
-            i_EditorImage.set_path(i_Path);
-          }
-        }
-#else
         Util::AssetManager::AssetTypeBuilder l_Builder(
             N(EditorImage), Renderer::EditorImage::IDENTIFIER);
         l_Builder.auto_initialize(true)
@@ -549,187 +531,142 @@ namespace Low {
             .no_saving();
 
         Util::AssetManager::register_asset_type(l_Builder.build());
-#endif
       }
 
-#if 0
       {
-        Util::List<Util::String> l_MeshResources;
-        Util::FileSystem::collect_files_with_suffix(
-            Util::get_project().dataPath.c_str(),
-            ".meshresource.yaml", l_MeshResources);
+        // Mesh asset type
+        Util::AssetManager::AssetTypeBuilder l_Builder(
+            N(Mesh), Renderer::Mesh::IDENTIFIER);
+        l_Builder.auto_initialize(true)
+            .initialize_on_startup(true)
+            .add_asset_suffix(".meshresource.yaml");
+        l_Builder.add_initialize_directory(
+            Util::get_project().dataPath, true);
 
-        for (auto it = l_MeshResources.begin();
-             it != l_MeshResources.end(); ++it) {
-          Util::Serial::Node i_ResourceNode =
-              Util::Serial::load_yaml_file(it->c_str());
-          MeshResourceConfig i_ResourceConfig;
+        l_Builder
+            .initializer([](const Util::String p_Path)
+                             -> Util::Handle {
+              Util::Serial::Node i_ResourceNode =
+                  Util::Serial::load_yaml_file(p_Path.c_str());
+              MeshResourceConfig i_ResourceConfig;
 
-          LOWR_ASSERT_RETURN(
-              ResourceManager::parse_mesh_resource_config(
-                  *it, i_ResourceNode, i_ResourceConfig),
-              "Failed to parse mesh resource config.");
+              LOWR_ASSERT_RETURN(
+                  ResourceManager::parse_mesh_resource_config(
+                      p_Path, i_ResourceNode, i_ResourceConfig),
+                  "Failed to parse mesh resource config.");
+              Mesh l_ExistingMesh = ResourceManager::find_asset<Mesh>(
+                  i_ResourceConfig.meshId);
+              if (!l_ExistingMesh.is_alive()) {
+                l_ExistingMesh =
+                    Mesh::make_from_resource_config(i_ResourceConfig);
+                ResourceManager::register_asset(
+                    i_ResourceConfig.meshId, l_ExistingMesh);
+              }
 
-          ResourceManager::register_asset(
-              i_ResourceConfig.meshId,
-              Mesh::make_from_resource_config(i_ResourceConfig));
-        }
+              MeshResource i_Resource = l_ExistingMesh.get_resource();
+              Util::AssetManager::register_bundle(
+                  Util::AssetManager::BundleBuilder(
+                      l_ExistingMesh.get_id())
+                      .file(i_Resource.get_source_file(), N(source),
+                            Util::AssetManager::OnMissingPolicy::
+                                DeleteBundle,
+                            false)
+                      .file(i_Resource.get_path(), N(manifest),
+                            Util::AssetManager::OnMissingPolicy::
+                                Regenerate)
+                      .file(i_Resource.get_sidecar_path(), N(sidecar),
+                            Util::AssetManager::OnMissingPolicy::
+                                Regenerate)
+                      .file(i_Resource.get_mesh_path(), N(mesh),
+                            Util::AssetManager::OnMissingPolicy::
+                                Regenerate)
+                      .build());
+
+              const Util::String l_MeshSource =
+                  Util::PathHelper::normalize(
+                      i_Resource.get_source_file());
+              for (u32 i = 0; i < Skeleton::living_count(); ++i) {
+                Skeleton i_Skeleton = Skeleton::living_instances()[i];
+                SkeletonResource i_SkeletonResource =
+                    i_Skeleton.get_resource();
+                if (!i_SkeletonResource.is_alive() ||
+                    !Util::FileIO::file_exists_sync(
+                        i_SkeletonResource.get_path().c_str())) {
+                  continue;
+                }
+
+                Util::Serial::Node i_SkeletonNode =
+                    Util::Serial::load_yaml_file(
+                        i_SkeletonResource.get_path().c_str());
+                if (!i_SkeletonNode["source_file"]) {
+                  continue;
+                }
+
+                const Util::String i_SkeletonSource =
+                    Util::PathHelper::normalize(
+                        Util::from_project_relative_path(
+                            i_SkeletonNode["source_file"]
+                                .as<Util::String>()));
+                if (i_SkeletonSource == l_MeshSource &&
+                    Util::AssetManager::has_bundle(
+                        i_Skeleton.get_id())) {
+                  Util::AssetManager::hard_dependency(i_Skeleton,
+                                                      l_ExistingMesh);
+                }
+              }
+
+              for (u32 i = 0; i < AnimationClip::living_count();
+                   ++i) {
+                AnimationClip i_Clip =
+                    AnimationClip::living_instances()[i];
+                AnimationClipResource i_ClipResource =
+                    i_Clip.get_resource();
+                if (!i_ClipResource.is_alive() ||
+                    !Util::FileIO::file_exists_sync(
+                        i_ClipResource.get_path().c_str())) {
+                  continue;
+                }
+
+                Util::Serial::Node i_ClipNode =
+                    Util::Serial::load_yaml_file(
+                        i_ClipResource.get_path().c_str());
+                if (!i_ClipNode["source_file"]) {
+                  continue;
+                }
+
+                const Util::String i_ClipSource =
+                    Util::PathHelper::normalize(
+                        Util::from_project_relative_path(
+                            i_ClipNode["source_file"]
+                                .as<Util::String>()));
+                if (i_ClipSource == l_MeshSource &&
+                    Util::AssetManager::has_bundle(i_Clip.get_id())) {
+                  Util::AssetManager::hard_dependency(i_Clip,
+                                                      l_ExistingMesh);
+                }
+              }
+
+              return l_ExistingMesh.get_id();
+            })
+            .saver([](Util::Handle p_Handle) {
+              Mesh l_Mesh = p_Handle.get_id();
+              MeshResource l_Resource = l_Mesh.get_resource();
+              Util::Serial::Node l_Node =
+                  Util::Serial::load_yaml_file(
+                      l_Resource.get_sidecar_path().c_str());
+              l_Node["skeleton"] = 0;
+              if (l_Mesh.get_skeleton().is_alive()) {
+                l_Node["skeleton"] = Util::U64Id{
+                    l_Mesh.get_skeleton().get_unique_id()};
+              }
+              Util::Serial::write_yaml_file(
+                  l_Resource.get_sidecar_path().c_str(), l_Node);
+            });
+
+        Util::AssetManager::register_asset_type(l_Builder.build());
       }
-#else
-      // Mesh asset type
-      Util::AssetManager::AssetTypeBuilder l_Builder(
-          N(Mesh), Renderer::Mesh::IDENTIFIER);
-      l_Builder.auto_initialize(true)
-          .initialize_on_startup(true)
-          .add_asset_suffix(".meshresource.yaml");
-      l_Builder.add_initialize_directory(Util::get_project().dataPath,
-                                         true);
 
-      l_Builder
-          .initializer([](const Util::String p_Path) -> Util::Handle {
-            Util::Serial::Node i_ResourceNode =
-                Util::Serial::load_yaml_file(p_Path.c_str());
-            MeshResourceConfig i_ResourceConfig;
-
-            LOWR_ASSERT_RETURN(
-                ResourceManager::parse_mesh_resource_config(
-                    p_Path, i_ResourceNode, i_ResourceConfig),
-                "Failed to parse mesh resource config.");
-            Mesh l_ExistingMesh = ResourceManager::find_asset<Mesh>(
-                i_ResourceConfig.meshId);
-            if (!l_ExistingMesh.is_alive()) {
-              l_ExistingMesh =
-                  Mesh::make_from_resource_config(i_ResourceConfig);
-              ResourceManager::register_asset(i_ResourceConfig.meshId,
-                                              l_ExistingMesh);
-            }
-
-            MeshResource i_Resource = l_ExistingMesh.get_resource();
-            Util::AssetManager::register_bundle(
-                Util::AssetManager::BundleBuilder(
-                    l_ExistingMesh.get_id())
-                    .file(i_Resource.get_source_file(), N(source),
-                          Util::AssetManager::OnMissingPolicy::
-                              DeleteBundle,
-                          false)
-                    .file(i_Resource.get_path(), N(manifest),
-                          Util::AssetManager::OnMissingPolicy::
-                              Regenerate)
-                    .file(i_Resource.get_sidecar_path(), N(sidecar),
-                          Util::AssetManager::OnMissingPolicy::
-                              Regenerate)
-                    .file(i_Resource.get_mesh_path(), N(mesh),
-                          Util::AssetManager::OnMissingPolicy::
-                              Regenerate)
-                    .build());
-
-            const Util::String l_MeshSource =
-                Util::PathHelper::normalize(
-                    i_Resource.get_source_file());
-            for (u32 i = 0; i < Skeleton::living_count(); ++i) {
-              Skeleton i_Skeleton =
-                  Skeleton::living_instances()[i];
-              SkeletonResource i_SkeletonResource =
-                  i_Skeleton.get_resource();
-              if (!i_SkeletonResource.is_alive() ||
-                  !Util::FileIO::file_exists_sync(
-                      i_SkeletonResource.get_path().c_str())) {
-                continue;
-              }
-
-              Util::Serial::Node i_SkeletonNode =
-                  Util::Serial::load_yaml_file(
-                      i_SkeletonResource.get_path().c_str());
-              if (!i_SkeletonNode["source_file"]) {
-                continue;
-              }
-
-              const Util::String i_SkeletonSource =
-                  Util::PathHelper::normalize(
-                      Util::from_project_relative_path(
-                          i_SkeletonNode["source_file"]
-                              .as<Util::String>()));
-              if (i_SkeletonSource == l_MeshSource &&
-                  Util::AssetManager::has_bundle(
-                      i_Skeleton.get_id())) {
-                Util::AssetManager::hard_dependency(
-                    i_Skeleton, l_ExistingMesh);
-              }
-            }
-
-            for (u32 i = 0;
-                 i < AnimationClip::living_count(); ++i) {
-              AnimationClip i_Clip =
-                  AnimationClip::living_instances()[i];
-              AnimationClipResource i_ClipResource =
-                  i_Clip.get_resource();
-              if (!i_ClipResource.is_alive() ||
-                  !Util::FileIO::file_exists_sync(
-                      i_ClipResource.get_path().c_str())) {
-                continue;
-              }
-
-              Util::Serial::Node i_ClipNode =
-                  Util::Serial::load_yaml_file(
-                      i_ClipResource.get_path().c_str());
-              if (!i_ClipNode["source_file"]) {
-                continue;
-              }
-
-              const Util::String i_ClipSource =
-                  Util::PathHelper::normalize(
-                      Util::from_project_relative_path(
-                          i_ClipNode["source_file"]
-                              .as<Util::String>()));
-              if (i_ClipSource == l_MeshSource &&
-                  Util::AssetManager::has_bundle(
-                      i_Clip.get_id())) {
-                Util::AssetManager::hard_dependency(
-                    i_Clip, l_ExistingMesh);
-              }
-            }
-
-            return l_ExistingMesh.get_id();
-          })
-          .saver([](Util::Handle p_Handle) {
-            Mesh l_Mesh = p_Handle.get_id();
-            MeshResource l_Resource = l_Mesh.get_resource();
-            Util::Serial::Node l_Node = Util::Serial::load_yaml_file(
-                l_Resource.get_sidecar_path().c_str());
-            l_Node["skeleton"] = 0;
-            if (l_Mesh.get_skeleton().is_alive()) {
-              l_Node["skeleton"] =
-                  Util::U64Id{l_Mesh.get_skeleton().get_unique_id()};
-            }
-            Util::Serial::write_yaml_file(
-                l_Resource.get_sidecar_path().c_str(), l_Node);
-          });
-
-      Util::AssetManager::register_asset_type(l_Builder.build());
-#endif
-
-      if (0) {
-        Util::List<Util::String> l_TextureResources;
-        Util::FileSystem::collect_files_with_suffix(
-            Util::get_project().dataPath.c_str(), ".texresource.yaml",
-            l_TextureResources);
-
-        for (auto it = l_TextureResources.begin();
-             it != l_TextureResources.end(); ++it) {
-          Util::Serial::Node i_ResourceNode =
-              Util::Serial::load_yaml_file(it->c_str());
-          TextureResourceConfig i_ResourceConfig;
-
-          LOWR_ASSERT_RETURN(
-              ResourceManager::parse_texture_resource_config(
-                  *it, i_ResourceNode, i_ResourceConfig),
-              "Failed to parse texture resource config.");
-
-          ResourceManager::register_asset(
-              i_ResourceConfig.textureId,
-              Texture::make_from_resource_config(i_ResourceConfig));
-        }
-      } else {
+      {
         // Texture asset type
         Util::AssetManager::AssetTypeBuilder l_Builder(
             N(Texture), Renderer::Texture::IDENTIFIER);
@@ -842,32 +779,6 @@ namespace Low {
         Util::AssetManager::register_asset_type(l_Builder.build());
       }
 
-#if 0
-      {
-        Util::List<Util::String> l_Resources;
-        Util::FileSystem::collect_files_with_suffix(
-            Util::get_project().dataPath.c_str(), ".material.yaml",
-            l_Resources);
-
-        for (auto it = l_Resources.begin(); it != l_Resources.end();
-             ++it) {
-          Util::Serial::Node i_Node =
-              Util::Serial::load_yaml_file(it->c_str());
-
-          if (!(i_Node["version"] &&
-                i_Node["version"].as<u32>() >= 2)) {
-            continue;
-          }
-
-          Material i_Material =
-              Material::deserialize(i_Node, Util::Handle::DEAD);
-          MaterialResource i_Resource = MaterialResource::make(*it);
-          i_Material.set_resource(i_Resource);
-          ResourceManager::register_asset(i_Material.get_unique_id(),
-                                          i_Material);
-        }
-      }
-#else
       // Material asset type
       {
         Util::AssetManager::AssetTypeBuilder l_Builder(
@@ -901,21 +812,29 @@ namespace Low {
                     l_ResourceConfig.material_id, l_ExistingMaterial);
               }
 
-              MaterialResource l_Resource =
-                  l_ExistingMaterial.get_resource();
-              Util::AssetManager::register_bundle(
-                  Util::AssetManager::BundleBuilder(
-                      l_ExistingMaterial.get_id())
-                      .file(l_Resource.get_path(), N(manifest),
-                            Util::AssetManager::OnMissingPolicy::
-                                DeleteBundle)
-                      .file(l_Resource.get_data_path(), N(payload),
-                            Util::AssetManager::OnMissingPolicy::
-                                DeleteBundle)
-                      .build());
-
               return l_ExistingMaterial.get_id();
             });
+
+        l_Builder.bundle_creator([](Util::Handle p_Handle)
+                                     -> Util::AssetManager::BundleId {
+          Material l_Material = p_Handle;
+          if (!l_Material.is_alive()) {
+            return 0;
+          }
+          MaterialResource l_Resource = l_Material.get_resource();
+          if (!l_Resource.is_alive()) {
+            return 0;
+          }
+          return Util::AssetManager::register_bundle(
+              Util::AssetManager::BundleBuilder(l_Material.get_id())
+                  .file(l_Resource.get_path(), N(manifest),
+                        Util::AssetManager::OnMissingPolicy::
+                            DeleteBundle)
+                  .file(l_Resource.get_data_path(), N(payload),
+                        Util::AssetManager::OnMissingPolicy::
+                            DeleteBundle)
+                  .build());
+        });
 
         l_Builder.creatable().creator([](const Util::Name p_Name,
                                          const Util::String p_Path)
@@ -958,7 +877,6 @@ namespace Low {
 
         Util::AssetManager::register_asset_type(l_Builder.build());
       }
-#endif
 
       {
         Util::List<Util::String> l_Resources;

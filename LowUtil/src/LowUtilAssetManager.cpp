@@ -186,6 +186,9 @@ namespace Low {
         Util::Handle l_Handle = p_AssetType.initializer(p_Path);
 
         AssetManager::_register(l_Handle, p_Path);
+        if (p_AssetType.bundleCreator) {
+          p_AssetType.bundleCreator(l_Handle);
+        }
       } else {
         LOW_LOG_ERROR << "Failed to initialize " << p_AssetType.name
                       << " using path " << p_Path << LOW_LOG_END;
@@ -414,11 +417,19 @@ namespace Low {
 
     static List<AssetManager::FileEventSubscriber>
         g_FileEventSubscribers;
+    static List<AssetManager::FileHandleSubsriber>
+        g_FileHandleSubscribers;
 
     void AssetManager::subscribe_file_events(
         const FileEventSubscriber p_Fn)
     {
       g_FileEventSubscribers.push_back(p_Fn);
+    }
+
+    void AssetManager::subscribe_file_handler(
+        const FileHandleSubsriber p_Fn)
+    {
+      g_FileHandleSubscribers.push_back(p_Fn);
     }
 
     static void poll_watcher(const float p_Delta)
@@ -472,6 +483,9 @@ namespace Low {
 
         if (it->timer <= 0.0f) {
           handle_file_event(it->fsEvent);
+          for (auto i_Subscriber : g_FileHandleSubscribers) {
+            i_Subscriber(it->fsEvent);
+          }
           it = g_QueuedEvents.erase(it);
 
         } else {
@@ -576,6 +590,10 @@ namespace Low {
       _register(l_Asset, l_Path);
 
       _save(l_Asset);
+
+      if (l_AssetType.bundleCreator) {
+        l_AssetType.bundleCreator(l_Asset);
+      }
 
       return l_Asset;
     }

@@ -123,26 +123,12 @@ namespace Low {
           atlas->AddFontFromFileTTF(g_paths.codicons_ttf.c_str(),
                                     size_px, &cfg, codicons_ranges);
 
-        // --- Lucide range ---
-        // If IconFontCppHeaders provides Lucide defines, prefer them:
-        // static const ImWchar lucide_ranges[] = { ICON_MIN_LC,
-        // ICON_MAX_LC, 0 };
-        // atlas->AddFontFromFileTTF(g_paths.lucide_ttf.c_str(),
-        // size_px, &cfg, lucide_ranges);
-
-        // If not, you can build a minimal range with only the icons
-        // you use: (Example shows how; comment this block out if you
-        // have proper MIN/MAX)
+        // --- Lucide folder icon ---
         if (!g_paths.lucide_ttf.empty()) {
-          ImVector<ImWchar> ranges;
-          ImFontGlyphRangesBuilder b;
-          // AddExplicitChar for each Lucide codepoint you actually
-          // use b.AddChar(0xE000); b.AddChar(0xE001); ... // <- fill
-          // from your icon usage Or, if your Lucide TTF uses a
-          // contiguous block you know: b.AddRanges(lucide_ranges);
-          b.BuildRanges(&ranges);
+          // ICON_LC_FOLDER (U+E0DC) is used by the asset browser.
+          static const ImWchar lucide_ranges[] = {0xE0DC, 0xE0DC, 0};
           atlas->AddFontFromFileTTF(g_paths.lucide_ttf.c_str(),
-                                    size_px, &cfg, ranges.Data);
+                                    size_px, &cfg, lucide_ranges);
         }
       }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LowEditorAssets.h"
 #include "LowEditorWidget.h"
 
 #include "LowEditorAssetCreation.h"
@@ -20,25 +21,24 @@ namespace Low {
       static void save_prefab_asset(Util::Handle p_Handle);
 
     protected:
-      Util::FileSystem::WatchHandle m_SelectedDirectory;
-
-      float m_UpdateCounter;
-
-      Util::FileSystem::WatchHandle m_DataWatcher;
       Util::Handle m_ContextMenuHandle;
       AssetCreation::Action *m_PendingCreationAction;
       Util::String m_CreationDirectoryPath;
       Util::Name m_CreationName;
 
+      bool m_Initialized = false;
+
+      AssetDirectoryId m_SelectedDirectory;
+
       void
-      render_directory_list(const Util::FileSystem::DirectoryWatcher
-                                &p_DirectoryWatcher,
+      render_directory_list(const AssetDirectoryId p_DirectoryId,
                             const Util::String p_DisplayName = "",
                             const bool p_DefaultOpen = false);
 
       void render_directory_content(
-          const Util::FileSystem::DirectoryWatcher
-              &p_DirectoryWatcher);
+          const AssetDirectoryId p_AssetDirectoryId);
+
+      bool m_ShowDirectories = true;
     };
   } // namespace Editor
 } // namespace Low

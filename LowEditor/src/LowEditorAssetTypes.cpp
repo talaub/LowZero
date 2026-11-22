@@ -4,6 +4,7 @@
 
 #include "LowEditorMetadata.h"
 #include "LowEditorAssets.h"
+#include "LowEditor.h"
 
 #include "LowGuiThemes.h"
 #include "LowUtilAssetManager.h"
@@ -31,6 +32,11 @@ namespace Low {
       {
         static Math::Color l_Color = Gui::color_from_hex("#baa343");
         return l_Color;
+      }
+
+      virtual Util::String get_display_name() const override
+      {
+        return "Mesh";
       }
 
       virtual Renderer::EditorImage
@@ -82,6 +88,11 @@ namespace Low {
       TextureAssetTypeMetadata()
           : AssetTypeMetadata(Util::Identifier(N(Low), N(Texture)))
       {
+      }
+
+      virtual Util::String get_display_name() const override
+      {
+        return "Texture";
       }
 
       virtual Math::Color get_color() const override
@@ -141,6 +152,11 @@ namespace Low {
       {
       }
 
+      virtual Util::String get_display_name() const override
+      {
+        return "Material";
+      }
+
       virtual Math::Color get_color() const override
       {
         static Math::Color l_Color = Gui::color_from_hex("#7c40c1");
@@ -186,6 +202,11 @@ namespace Low {
       {
       }
 
+      virtual Util::String get_display_name() const override
+      {
+        return "Font";
+      }
+
       virtual Math::Color get_color() const override
       {
         static Math::Color l_Color = Gui::color_from_hex("#b744ac");
@@ -228,6 +249,11 @@ namespace Low {
       ScriptAssetTypeMetadata()
           : AssetTypeMetadata(Util::Identifier(N(Low), N(Script)))
       {
+      }
+
+      virtual Util::String get_display_name() const override
+      {
+        return "Script";
       }
 
       virtual Math::Color get_color() const override
@@ -275,6 +301,11 @@ namespace Low {
       {
       }
 
+      virtual Util::String get_display_name() const override
+      {
+        return "Skeleton";
+      }
+
       virtual Math::Color get_color() const override
       {
         static Math::Color l_Color = Gui::color_from_hex("#212fac");
@@ -318,6 +349,11 @@ namespace Low {
       AnimClipAssetTypeMetadata()
           : AssetTypeMetadata(Util::Identifier(N(Low), N(AnimClip)))
       {
+      }
+
+      virtual Util::String get_display_name() const override
+      {
+        return "Animation Clip";
       }
 
       virtual Math::Color get_color() const override
@@ -365,6 +401,11 @@ namespace Low {
       {
       }
 
+      virtual Util::String get_display_name() const override
+      {
+        return "UI-Widget";
+      }
+
       virtual Math::Color get_color() const override
       {
         static Math::Color l_Color = Gui::color_from_hex("#4bb3bb");
@@ -410,6 +451,11 @@ namespace Low {
       {
       }
 
+      virtual Util::String get_display_name() const override
+      {
+        return "Flode";
+      }
+
       virtual Math::Color get_color() const override
       {
         static Math::Color l_Color = Gui::color_from_hex("#c47a32");
@@ -434,6 +480,13 @@ namespace Low {
           return false;
         }
 
+        return true;
+      }
+
+      virtual bool open(const AssetFileId p_FileId) const override
+      {
+        const AssetFile l_File = find_asset_file_checked(p_FileId);
+        open_vs_file(l_File.path_descriptor.full_path);
         return true;
       }
     };

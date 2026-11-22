@@ -24,8 +24,11 @@ namespace Low {
         Removed
       };
 
+      typedef u64 BundleId;
+
       typedef Low::Util::Handle (*Creator)(
           const Low::Util::Name, const Low::Util::String p_Path);
+      typedef BundleId (*BundleCreator)(Low::Util::Handle);
       typedef Low::Util::Handle (*Initializer)(
           const Low::Util::String);
       typedef Low::Util::String (*Importer)(const Low::Util::String);
@@ -72,6 +75,7 @@ namespace Low {
         u16 typeId;
         Initializer initializer = nullptr;
         Creator creator;
+        BundleCreator bundleCreator = nullptr;
         List<Directory> initializeDirectories;
         bool autoInitialize;
         bool initializeOnStartup;
@@ -106,6 +110,7 @@ namespace Low {
           m_Registrator.initializeOnStartup = false;
           m_Registrator.postRegister = nullptr;
           m_Registrator.fileEvent = nullptr;
+          m_Registrator.bundleCreator = nullptr;
         }
 
         AssetTypeBuilder &initializer(const Initializer p_Initializer)
@@ -117,6 +122,13 @@ namespace Low {
         AssetTypeBuilder &creator(const Creator p_Creator)
         {
           m_Registrator.creator = p_Creator;
+          return *this;
+        }
+
+        AssetTypeBuilder &
+        bundle_creator(const BundleCreator p_Creator)
+        {
+          m_Registrator.bundleCreator = p_Creator;
           return *this;
         }
 
@@ -364,8 +376,6 @@ namespace Low {
         bool deleteWithBundle = true;
       };
 
-      typedef u64 BundleId;
-
       typedef Function<void(Handle, Handle)> DependencyCallback;
       typedef Function<bool(const BundleFileDesc &, Handle)>
           Regenerator;
@@ -493,8 +503,13 @@ namespace Low {
 
       typedef Function<void(const List<FileSystem::Watcher::Event> &)>
           FileEventSubscriber;
+
+      typedef Function<void(const FileSystem::Watcher::Event &)>
+          FileHandleSubsriber;
       void LOW_EXPORT
       subscribe_file_events(const FileEventSubscriber p_Fn);
+      void LOW_EXPORT
+      subscribe_file_handler(const FileHandleSubsriber p_Fn);
 
       void LOW_EXPORT
       register_bundle_invalid_handler(BundleInvalidHandler p_Handler);

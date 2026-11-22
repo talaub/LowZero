@@ -157,6 +157,9 @@ namespace Low {
     LOW_EDITOR_API void
     register_asset_metadata(const AssetTypeMetadata *p_Metadata);
 
+    const AssetTypeMetadata *
+    find_asset_type(const Util::Identifier p_Identifier);
+
     LOW_EDITOR_API Util::Identifier find_matching_asset_type(
         const Util::FilePathDescriptor &p_FilePathDescriptor,
         const Util::AssetManager::BundleId p_BundleId,

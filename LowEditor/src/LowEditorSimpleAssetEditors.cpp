@@ -173,8 +173,13 @@ namespace Low {
           : m_Material(p_Material), m_PropertyName(p_PropertyName),
             m_OldValue(p_OldValue), m_NewValue(p_NewValue)
       {
-        LOW_EXPECT(p_Material.is_alive())<< "Created changelist operation for dead material" << LOW_LOG_END;
-        LOW_EXPECT(p_OldValue.get_type() == p_NewValue.get_type()) << "Material input types don't match for changelist operation" <<LOW_LOG_END;
+        LOW_EXPECT(p_Material.is_alive())
+            << "Created changelist operation for dead material"
+            << LOW_LOG_END;
+        LOW_EXPECT(p_OldValue.get_type() == p_NewValue.get_type())
+            << "Material input types don't match for changelist "
+               "operation"
+            << LOW_LOG_END;
       }
 
       void execute(ChangeList &p_ChangeList,
@@ -494,6 +499,7 @@ namespace Low {
           continue;
         }
 
+        /*
         AssetCardResult i_Result =
             asset_card(i_Clip.get_id(), AssetType::AnimClip, i_Clip,
                        i_Clip.get_name().c_str());
@@ -509,6 +515,7 @@ namespace Low {
           l_Column = 0;
           ImGui::Dummy(ImVec2(0, 8.0f));
         }
+        */
       }
     }
   } // namespace Editor

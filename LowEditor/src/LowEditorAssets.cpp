@@ -22,6 +22,12 @@ namespace Low {
       Util::Map<AssetDirectoryId, AssetDirectory> g_Directories;
       Util::Map<AssetFileId, AssetFile> g_Files;
 
+      Util::Map<Util::String, AssetDirectoryId> g_DirectoriesByPath;
+
+      Util::Set<AssetDirectoryId> g_HiddenDirectories;
+
+      bool g_Initialized = false;
+
       struct DebouncedPath
       {
         DebouncedPath() : path("")
@@ -51,79 +57,13 @@ namespace Low {
       Util::List<DebouncedPath> g_DebouncedPaths;
     } // namespace
 
-    static const AssetDirectoryId build_db_for_directory(
-        const Util::String &p_Path,
-        const AssetDirectoryId p_OwningDirectory = 0)
+    bool is_hidden_directory(const AssetDirectoryId p_DirectoryId)
     {
-      const Util::String l_Path = Util::PathHelper::normalize(p_Path);
-
-      LOW_ASSERT_MSG(Util::FileIO::is_directory(l_Path.c_str()))
-          << "Tried to build database for path '" << l_Path
-          << "' that isn't a directory." << LOW_LOG_END;
-
-      AssetDirectory l_Directory(Util::generate_unique_id());
-      l_Directory.name = Util::PathHelper::get_name(l_Path);
-      l_Directory.display_name =
-          Util::StringHelper::prettify_name(l_Directory.name);
-      l_Directory.path = l_Path;
-
-      l_Directory.directory_id = p_OwningDirectory;
-
-      Util::List<Util::String> l_Content;
-      Util::FileIO::list_directory(p_Path.c_str(), l_Content);
-
-      for (const Util::String &i_ContentPath : l_Content) {
-        const Util::String i_Path =
-            Util::PathHelper::normalize(i_ContentPath);
-
-        if (Util::FileIO::is_directory(i_Path.c_str())) {
-          const AssetDirectoryId i_DirId =
-              build_db_for_directory(i_Path, l_Directory.id);
-          l_Directory.directories.push_back(i_DirId);
-        } else {
-          AssetFile i_File(Util::generate_unique_id());
-          i_File.name = Util::PathHelper::get_name(i_Path);
-          i_File.display_name =
-              Util::StringHelper::prettify_name(i_File.name);
-
-          i_File.path_descriptor.fill_from_string(i_Path);
-
-          i_File.directory_id = p_OwningDirectory;
-
-          Util::AssetManager::PathSearchResult i_Result;
-          const bool i_FoundBundle =
-              Util::AssetManager::find_bundle_file_by_path(
-                  i_File.path_descriptor.full_path, i_Result);
-
-          i_File.bundle_id = i_Result.bundle_id;
-          i_File.bundle_file_role = i_Result.role;
-
-          i_File.asset_type_identifier = find_matching_asset_type(
-              i_File.path_descriptor, i_File.bundle_id,
-              i_File.bundle_file_role);
-
-          if (!i_File.asset_type_identifier.is_valid()) {
-            continue;
-          }
-
-          LOW_LOG_PROFILE << i_File.path_descriptor.full_path << " - "
-                          << i_File.asset_type_identifier
-                          << LOW_LOG_END;
-
-          l_Directory.files.push_back(i_File.id);
-
-          g_Files[i_File.id] = i_File;
-        }
+      if (!g_Initialized) {
+        return false;
       }
-
-      g_Directories.insert({l_Directory.id, l_Directory});
-
-      return l_Directory.id;
-    }
-
-    static void build_initial_db()
-    {
-      build_db_for_directory(Util::get_project().dataPath);
+      return g_HiddenDirectories.find(p_DirectoryId) !=
+             g_HiddenDirectories.end();
     }
 
     static Util::String
@@ -163,6 +103,7 @@ namespace Low {
       for (const AssetFileId i_FileId : l_Directory.files) {
         g_Files.erase(i_FileId);
       }
+      g_DirectoriesByPath.erase(l_Directory.path);
       auto l_Parent = g_Directories.find(l_Directory.directory_id);
       if (l_Parent != g_Directories.end()) {
         eastl::erase(l_Parent->second.directories, p_Id);
@@ -182,43 +123,258 @@ namespace Low {
     }
 
     static void handle_file_events(
-        const Util::List<Util::FileSystem::Watcher::Event> &p_Events)
+        const Util::FileSystem::Watcher::Event &p_Event)
     {
-      for (const Util::FileSystem::Watcher::Event &i_Event :
-           p_Events) {
-        switch (i_Event.type) {
-        case Util::FileSystem::Watcher::EventType::Added: {
-          g_DebouncedPaths.emplace_back(i_Event.path.string());
+      switch (p_Event.type) {
+      case Util::FileSystem::Watcher::EventType::Added:
+      case Util::FileSystem::Watcher::EventType::Modified: {
+        g_DebouncedPaths.emplace_back(p_Event.path.string());
+        break;
+      }
+      case Util::FileSystem::Watcher::EventType::Removed: {
+        remove_path_from_db(event_full_path(p_Event.path));
+        break;
+      }
+      case Util::FileSystem::Watcher::EventType::Renamed: {
+        if (p_Event.oldPath.has_value()) {
+          remove_path_from_db(event_full_path(*p_Event.oldPath));
+        }
+        g_DebouncedPaths.emplace_back(p_Event.path.string());
+        break;
+      }
+      default: {
+        break;
+      }
+      }
+    }
+
+    bool is_asset_database_initialized()
+    {
+      return g_Initialized;
+    }
+
+    AssetDirectoryId get_asset_data_directory_id()
+    {
+      if (!is_asset_database_initialized()) {
+        return 0;
+      }
+
+      return g_DirectoriesByPath[Util::PathHelper::normalize(
+          Util::get_project().dataPath)];
+    }
+
+    static void sync_directory(const Util::String &p_Path);
+
+    void start_asset_watcher()
+    {
+      const Util::String l_DataPath =
+          Util::PathHelper::normalize(Util::get_project().dataPath);
+      LOW_ASSERT_MSG(Util::FileIO::is_directory(l_DataPath.c_str()))
+          << "Tried to build database for path '" << l_DataPath
+          << "' that isn't a directory." << LOW_LOG_END;
+      sync_directory(l_DataPath);
+
+      Util::AssetManager::subscribe_file_handler(&handle_file_events);
+
+      g_Initialized = true;
+    }
+
+    static void sync_file(const Util::String &p_Path,
+                          const AssetDirectoryId p_DirectoryId)
+    {
+      auto l_OldDirectory = g_DirectoriesByPath.find(p_Path);
+      if (l_OldDirectory != g_DirectoriesByPath.end()) {
+        remove_directory_from_db(l_OldDirectory->second);
+      }
+
+      auto l_Directory = g_Directories.find(p_DirectoryId);
+      if (l_Directory == g_Directories.end()) {
+        return;
+      }
+
+      auto l_Existing = g_Files.end();
+      for (auto it = g_Files.begin(); it != g_Files.end(); ++it) {
+        if (it->second.path_descriptor.full_path == p_Path) {
+          l_Existing = it;
           break;
         }
-        case Util::FileSystem::Watcher::EventType::Removed: {
-          remove_path_from_db(event_full_path(i_Event.path));
-          break;
+      }
+
+      AssetFile l_File = l_Existing == g_Files.end()
+                             ? AssetFile(Util::generate_unique_id())
+                             : l_Existing->second;
+      l_File.name = Util::PathHelper::get_base_name_no_ext(p_Path);
+      l_File.display_name =
+          Util::StringHelper::prettify_name(l_File.name);
+      l_File.path_descriptor.fill_from_string(p_Path);
+      l_File.directory_id = p_DirectoryId;
+
+      Util::AssetManager::PathSearchResult l_Result{};
+      const bool l_FoundBundle =
+          Util::AssetManager::find_bundle_file_by_path(
+              l_File.path_descriptor.full_path, l_Result);
+      l_File.bundle_id = l_FoundBundle ? l_Result.bundle_id : 0;
+      l_File.bundle_file_role =
+          l_FoundBundle ? l_Result.role : Util::Name();
+      l_File.asset_type_identifier = find_matching_asset_type(
+          l_File.path_descriptor, l_File.bundle_id,
+          l_File.bundle_file_role);
+
+      if (!l_File.asset_type_identifier.is_valid()) {
+        if (l_Existing != g_Files.end()) {
+          remove_file_from_db(p_Path);
         }
-        case Util::FileSystem::Watcher::EventType::Renamed: {
-          if (i_Event.oldPath.has_value()) {
-            remove_path_from_db(event_full_path(*i_Event.oldPath));
+        return;
+      }
+
+      if (l_Existing == g_Files.end()) {
+        l_Directory->second.files.push_back(l_File.id);
+      } else if (l_Existing->second.directory_id != p_DirectoryId) {
+        auto l_OldDirectory =
+            g_Directories.find(l_Existing->second.directory_id);
+        if (l_OldDirectory != g_Directories.end()) {
+          eastl::erase(l_OldDirectory->second.files, l_File.id);
+        }
+        l_Directory->second.files.push_back(l_File.id);
+      }
+      g_Files[l_File.id] = l_File;
+    }
+
+    static void sync_directory(const Util::String &p_Path)
+    {
+      if (!Util::FileIO::is_directory(p_Path.c_str())) {
+        remove_path_from_db(p_Path);
+        return;
+      }
+
+      auto l_Existing = g_DirectoriesByPath.find(p_Path);
+      if (l_Existing == g_DirectoriesByPath.end()) {
+        remove_file_from_db(p_Path);
+        AssetDirectoryId l_ParentId = 0;
+        if (p_Path != Util::PathHelper::normalize(
+                          Util::get_project().dataPath)) {
+          const std::filesystem::path l_ParentPath =
+              std::filesystem::path(p_Path.c_str()).parent_path();
+          const Util::String l_Parent = Util::PathHelper::normalize(
+              l_ParentPath.string().c_str());
+          auto l_ParentDirectory = g_DirectoriesByPath.find(l_Parent);
+          if (l_ParentDirectory == g_DirectoriesByPath.end()) {
+            return;
           }
-          g_DebouncedPaths.emplace_back(i_Event.path.string());
-          break;
+          l_ParentId = l_ParentDirectory->second;
         }
-        default: {
-          break;
+
+        AssetDirectory l_NewDirectory(Util::generate_unique_id());
+        l_NewDirectory.directory_id = l_ParentId;
+        l_NewDirectory.path = p_Path;
+        const AssetDirectoryId l_Id = l_NewDirectory.id;
+        g_Directories.insert({l_Id, l_NewDirectory});
+        g_DirectoriesByPath[p_Path] = l_Id;
+        if (l_ParentId != 0) {
+          g_Directories[l_ParentId].directories.push_back(l_Id);
         }
+        if (l_NewDirectory.path ==
+                Util::get_project().assetCachePath ||
+            l_NewDirectory.path == Util::get_project().managedPath ||
+            l_NewDirectory.path ==
+                Util::get_project().visualScriptOut ||
+            l_NewDirectory.path ==
+                Util::get_project().editorImagesPath ||
+            l_NewDirectory.path ==
+                Util::project_data_path("editor") ||
+            l_NewDirectory.path ==
+                Util::project_data_path("assets") ||
+            l_NewDirectory.path ==
+                Util::project_data_path("/_internal")) {
+          g_HiddenDirectories.insert(l_NewDirectory.id);
+        }
+        l_Existing = g_DirectoriesByPath.find(p_Path);
+      }
+
+      AssetDirectory &l_Directory = g_Directories[l_Existing->second];
+      l_Directory.name = Util::PathHelper::get_name(p_Path);
+      l_Directory.display_name =
+          Util::StringHelper::prettify_name(l_Directory.name);
+
+      Util::List<Util::String> l_Content;
+      Util::FileIO::list_directory(p_Path.c_str(), l_Content);
+      for (const Util::String &i_ContentPath : l_Content) {
+        const Util::String i_Path =
+            Util::PathHelper::normalize(i_ContentPath);
+        if (Util::FileIO::is_directory(i_Path.c_str())) {
+          sync_directory(i_Path);
+        } else if (std::filesystem::is_regular_file(i_Path.c_str())) {
+          sync_file(i_Path, l_Directory.id);
+        }
+      }
+
+      const Util::List<AssetDirectoryId> l_ChildDirectories =
+          l_Directory.directories;
+      for (const AssetDirectoryId i_Id : l_ChildDirectories) {
+        if (!Util::FileIO::is_directory(
+                g_Directories[i_Id].path.c_str())) {
+          remove_directory_from_db(i_Id);
+        }
+      }
+      const Util::List<AssetFileId> l_ChildFiles = l_Directory.files;
+      for (const AssetFileId i_Id : l_ChildFiles) {
+        if (!std::filesystem::is_regular_file(
+                g_Files[i_Id].path_descriptor.full_path.c_str())) {
+          remove_file_from_db(
+              g_Files[i_Id].path_descriptor.full_path);
         }
       }
     }
 
-    void start_asset_watcher()
+    static void sync_path(const Util::String &p_Path)
     {
-      build_initial_db();
+      const Util::String l_Path =
+          event_full_path(std::filesystem::path(p_Path.c_str()));
+      if (!std::filesystem::exists(l_Path.c_str())) {
+        remove_path_from_db(l_Path);
+        return;
+      }
 
-      Util::AssetManager::subscribe_file_events(&handle_file_events);
-    }
+      if (g_DirectoriesByPath.find(l_Path) !=
+              g_DirectoriesByPath.end() &&
+          Util::FileIO::is_directory(l_Path.c_str())) {
+        sync_directory(l_Path);
+        return;
+      }
 
-    static void refresh_path(const Util::String &p_Path)
-    {
-      // TODO: Implement
+      const std::filesystem::path l_ParentPath =
+          std::filesystem::path(l_Path.c_str()).parent_path();
+      const Util::String l_Parent =
+          Util::PathHelper::normalize(l_ParentPath.string().c_str());
+      auto l_ParentDirectory = g_DirectoriesByPath.find(l_Parent);
+      if (l_ParentDirectory == g_DirectoriesByPath.end()) {
+        // A newly created parent may still be waiting in the event
+        // queue.
+        std::filesystem::path l_Ancestor = l_ParentPath;
+        while (!l_Ancestor.empty()) {
+          const Util::String l_AncestorPath =
+              Util::PathHelper::normalize(
+                  l_Ancestor.string().c_str());
+          if (g_DirectoriesByPath.find(l_AncestorPath) !=
+              g_DirectoriesByPath.end()) {
+            sync_directory(l_AncestorPath);
+            return;
+          }
+          const std::filesystem::path l_Next =
+              l_Ancestor.parent_path();
+          if (l_Next == l_Ancestor) {
+            break;
+          }
+          l_Ancestor = l_Next;
+        }
+        return;
+      }
+
+      if (Util::FileIO::is_directory(l_Path.c_str())) {
+        sync_directory(l_Path);
+      } else if (std::filesystem::is_regular_file(l_Path.c_str())) {
+        sync_file(l_Path, l_ParentDirectory->second);
+      }
     }
 
     void tick_assets()
@@ -228,7 +384,7 @@ namespace Low {
       for (auto it = g_DebouncedPaths.begin();
            it != g_DebouncedPaths.end();) {
         if (it->debounce_time <= 0) {
-          refresh_path(it->path);
+          sync_path(it->path);
           it = g_DebouncedPaths.erase(it);
           continue;
         }
@@ -255,6 +411,20 @@ namespace Low {
       }
 
       p_File = l_Pos->second;
+
+      return true;
+    }
+
+    bool find_asset_directory(const AssetDirectoryId p_Id,
+                              AssetDirectory &p_Directory)
+    {
+      auto l_Pos = g_Directories.find(p_Id);
+
+      if (l_Pos == g_Directories.end()) {
+        return false;
+      }
+
+      p_Directory = l_Pos->second;
 
       return true;
     }
