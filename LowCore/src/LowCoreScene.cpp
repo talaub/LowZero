@@ -396,15 +396,15 @@ namespace Low {
       ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER,
                                                         l_TypeInfo);
       // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
-      Util::AssetManager::AssetTypeBuilder l_Builder(
-          N(Scene), IDENTIFIER);
+      Util::AssetManager::AssetTypeBuilder l_Builder(N(Scene),
+                                                     IDENTIFIER);
       l_Builder.auto_initialize(true)
           .initialize_on_startup(true)
           .add_asset_suffix(".scene.yaml");
       l_Builder.add_initialize_directory(
           Util::project_data_path("assets/scenes"), false);
       l_Builder.initializer(
-          [](const Util::String p_Path) -> Util::Handle {
+          [](const Util::String &p_Path) -> Util::Handle {
             Util::Serial::Node l_Node =
                 Util::Serial::load_yaml_file(p_Path.c_str());
             Scene l_Scene = deserialize(l_Node, Util::Handle::DEAD);

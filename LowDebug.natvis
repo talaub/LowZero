@@ -16,6 +16,32 @@
     </Expand>
   </Type>
 
+  <Type Name="Low::Util::Variant">
+    <DisplayString>{m_Storage}</DisplayString>
+    <Expand>
+      <ExpandedItem>m_Storage</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="Low::Util::VariantEnum">
+    <DisplayString>{{ {identifier} = {value} }}</DisplayString>
+  </Type>
+
+  <Type Name="Low::Util::VariantStruct">
+    <DisplayString Condition="data == 0">{{ {identifier} (empty) }}</DisplayString>
+    <DisplayString>{{ {identifier} @ {data} }}</DisplayString>
+  </Type>
+
+  <Type Name="Low::Util::VariantListBox">
+    <DisplayString Condition="m_List._Mypair._Myval2 == 0">[null list]</DisplayString>
+    <DisplayString>{m_List._Mypair._Myval2-&gt;items}</DisplayString>
+    <Expand>
+      <Item Name="[element type]" Condition="m_List._Mypair._Myval2 != 0">m_List._Mypair._Myval2-&gt;element_type</Item>
+      <Item Name="[element identity]" Condition="m_List._Mypair._Myval2 != 0">m_List._Mypair._Myval2-&gt;element_identity</Item>
+      <ExpandedItem Condition="m_List._Mypair._Myval2 != 0">m_List._Mypair._Myval2-&gt;items</ExpandedItem>
+    </Expand>
+  </Type>
+
   <Type Name="eastl::multimap&lt;*,*,*,*&gt;">
     <DisplayString Condition="mnSize == 0">[0] {{}}</DisplayString>
     <DisplayString Condition="mnSize == 1">[1] {{ {((eastl::rbtree_node&lt;eastl::pair&lt;const $T1,$T2&gt; &gt;*)mAnchor.mpNodeLeft)-&gt;mValue} }}</DisplayString>

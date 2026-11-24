@@ -51,19 +51,30 @@
   </Intrinsic>
 
   <Type Name="Low::Util::Name">
-    <DisplayString>{low_name_debug_string(this),s}</DisplayString>
+    <DisplayString Optional="true">{low_name_debug_string(this),s}</DisplayString>
+    <DisplayString>Name(#{m_Index,x})</DisplayString>
     <Expand>
-      <Item Name="[string]">low_name_debug_string(this),s</Item>
+      <Item Name="[string]" Optional="true">low_name_debug_string(this),s</Item>
       <Item Name="[hash]">m_Index</Item>
     </Expand>
   </Type>
 
-  <Type Name="Low::Util::Handle" Inheritable="true">
-    <DisplayString>{low_handle_debug_string((void*)&amp;m_Id),s}</DisplayString>
+  <Type Name="Low::Util::Identifier">
+    <DisplayString Optional="true">{low_name_debug_string(&amp;module),sb}:{low_name_debug_string(&amp;name),sb}</DisplayString>
+    <DisplayString>{module.m_Index,x}:{name.m_Index,x}</DisplayString>
     <Expand>
-      <Item Name="[type]">low_handle_type_string((void*)&amp;m_Id),s</Item>
-      <Item Name="[liveness]">low_handle_liveness_string((void*)&amp;m_Id),s</Item>
-      <Item Name="[name]">low_handle_name_string((void*)&amp;m_Id),s</Item>
+      <Item Name="[module]">module</Item>
+      <Item Name="[name]">name</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="Low::Util::Handle" Inheritable="true">
+    <DisplayString Optional="true">{low_handle_debug_string((void*)&amp;m_Id),s}</DisplayString>
+    <DisplayString>Handle(type={m_Data.m_Type} index={m_Data.m_Index} gen={m_Data.m_Generation})</DisplayString>
+    <Expand>
+      <Item Name="[type]" Optional="true">low_handle_type_string((void*)&amp;m_Id),s</Item>
+      <Item Name="[liveness]" Optional="true">low_handle_liveness_string((void*)&amp;m_Id),s</Item>
+      <Item Name="[name]" Optional="true">low_handle_name_string((void*)&amp;m_Id),s</Item>
       <Item Name="[id]">m_Id</Item>
       <Item Name="[index]">m_Data.m_Index</Item>
       <Item Name="[generation]">m_Data.m_Generation</Item>

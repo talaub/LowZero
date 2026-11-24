@@ -187,7 +187,7 @@ namespace Low {
 
         AssetManager::_register(l_Handle, p_Path);
         if (p_AssetType.bundleCreator) {
-          p_AssetType.bundleCreator(l_Handle);
+          p_AssetType.bundleCreator(l_Handle, p_Path);
         }
       } else {
         LOW_LOG_ERROR << "Failed to initialize " << p_AssetType.name
@@ -592,7 +592,7 @@ namespace Low {
       _save(l_Asset);
 
       if (l_AssetType.bundleCreator) {
-        l_AssetType.bundleCreator(l_Asset);
+        l_AssetType.bundleCreator(l_Asset, l_Path);
       }
 
       return l_Asset;
@@ -1436,6 +1436,39 @@ namespace Low {
       p_Bundle = l_Pos->second;
 
       return true;
+    }
+
+    AssetManager::BundleId
+    AssetManager::find_bundleid_by_handle(Handle p_Handle)
+    {
+      const AssetManager::Bundle *l_Bundle =
+          find_bundle_by_handle(p_Handle);
+
+      if (!l_Bundle) {
+        return 0;
+      }
+      return l_Bundle->id;
+    }
+
+    bool AssetManager::find_filepath(Handle p_Handle,
+                                     const Name p_Role,
+                                     StringBuilder &p_Builder)
+    {
+      const AssetManager::Bundle *l_Bundle =
+          find_bundle_by_handle(p_Handle);
+
+      if (!l_Bundle) {
+        return false;
+      }
+
+      for (const AssetManager::BundleFileDesc &i_File :
+           l_Bundle->files) {
+        if (i_File.role == p_Role) {
+          p_Builder.append(i_File.path);
+          return true;
+        }
+      }
+      return false;
     }
 
   } // namespace Util

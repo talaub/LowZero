@@ -485,15 +485,15 @@ namespace Low {
                                                         l_TypeInfo);
       // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
 
-      Util::AssetManager::AssetTypeBuilder l_Builder(
-          N(Region), IDENTIFIER);
+      Util::AssetManager::AssetTypeBuilder l_Builder(N(Region),
+                                                     IDENTIFIER);
       l_Builder.auto_initialize(true)
           .initialize_on_startup(true)
           .add_asset_suffix(".region.yaml");
       l_Builder.add_initialize_directory(
           Util::project_data_path("assets/regions"), false);
       l_Builder.initializer(
-          [](const Util::String p_Path) -> Util::Handle {
+          [](const Util::String &p_Path) -> Util::Handle {
             Util::Serial::Node l_Node =
                 Util::Serial::load_yaml_file(p_Path.c_str());
             Region l_Region = deserialize(l_Node, Util::Handle::DEAD);

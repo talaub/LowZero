@@ -200,6 +200,7 @@ endforeach()
 
 set(LOW_DEBUG_VISUALIZERS
   "${CMAKE_CURRENT_SOURCE_DIR}/LowDependencies/EASTL/doc/EASTL.natvis"
+  "${CMAKE_CURRENT_SOURCE_DIR}/LowDependencies/glm/util/glm.natvis"
   "${CMAKE_CURRENT_SOURCE_DIR}/LowDebug.natvis"
 )
 

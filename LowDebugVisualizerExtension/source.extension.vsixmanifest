@@ -4,7 +4,7 @@
                  xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
     <Identity Id="LowEngine.DebugVisualizerExtension"
-              Version="0.2.4"
+              Version="0.3.0"
               Language="en-US"
               Publisher="LowEngine" />
     <DisplayName>LowEngine Debug Visualizers</DisplayName>

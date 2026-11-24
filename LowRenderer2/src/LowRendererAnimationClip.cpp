@@ -495,7 +495,7 @@ namespace Low {
 
         l_Builder.add_initialize_directory(
             Util::get_project().assetCachePath, true);
-        l_Builder.initializer([](const Util::String p_Path)
+        l_Builder.initializer([](const Util::String &p_Path)
                                   -> Util::Handle {
           Util::Serial::Node l_ResourceNode =
               Util::Serial::load_yaml_file(p_Path.c_str());

@@ -27,19 +27,21 @@ namespace Low {
       typedef u64 BundleId;
 
       typedef Low::Util::Handle (*Creator)(
-          const Low::Util::Name, const Low::Util::String p_Path);
-      typedef BundleId (*BundleCreator)(Low::Util::Handle);
+          const Low::Util::Name, const Low::Util::String &p_Path);
+      typedef BundleId (*BundleCreator)(
+          Low::Util::Handle, const Low::Util::String &p_Path);
       typedef Low::Util::Handle (*Initializer)(
-          const Low::Util::String);
-      typedef Low::Util::String (*Importer)(const Low::Util::String);
+          const Low::Util::String &);
+      typedef Low::Util::String (*Importer)(
+          const Low::Util::String &);
 
       typedef void (*Loader)(Low::Util::Handle);
       typedef void (*Saver)(Low::Util::Handle);
       typedef bool (*SimpleCheck)(Low::Util::Handle);
       typedef void (*SimpleCall)(Low::Util::Handle);
-      typedef void (*RuntimeFileEventHandler)(Low::Util::Handle,
-                                              const Low::Util::String,
-                                              const FileEventType);
+      typedef void (*RuntimeFileEventHandler)(
+          Low::Util::Handle, const Low::Util::String &,
+          const FileEventType);
 
       struct ImportDirectory
       {
@@ -533,6 +535,13 @@ namespace Low {
 
       [[nodiscard]] bool LOW_EXPORT
       find_bundle_by_id(const BundleId p_BundleId, Bundle &p_Bundle);
+
+      [[nodiscard]] BundleId LOW_EXPORT
+      find_bundleid_by_handle(Handle p_Handle);
+
+      [[nodiscard]] bool LOW_EXPORT
+      find_filepath(Handle p_Handle, const Name p_Role,
+                    StringBuilder &p_Builder);
 
     } // namespace AssetManager
 

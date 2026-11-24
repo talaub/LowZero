@@ -1073,7 +1073,7 @@ namespace Low {
                 }
               });
           l_Builder
-              .initializer([](const Util::String p_Path)
+              .initializer([](const Util::String &p_Path)
                                -> Util::Handle {
                 const Util::String l_FileName =
                     Util::PathHelper::get_base_name_no_ext(p_Path);
@@ -1117,7 +1117,8 @@ namespace Low {
               })
               .creatable()
               .creator([](const Util::Name p_Name,
-                          const Util::String p_Path) -> Util::Handle {
+                          const Util::String &p_Path)
+                           -> Util::Handle {
                 WidgetAsset l_Asset = WidgetAsset::make(p_Name);
                 l_Asset.set_path(p_Path);
 

@@ -527,7 +527,7 @@ namespace Low {
       VisualScript::Registry::add_pending(l_Uid);
     }
 
-    static Util::String import_mesh_asset(const Util::String p_Path)
+    static Util::String import_mesh_asset(const Util::String &p_Path)
     {
       std::filesystem::path l_FilePath(p_Path.c_str());
       const Util::String l_Output =
@@ -562,7 +562,7 @@ namespace Low {
     }
 
     static Util::String
-    import_texture_asset(const Util::String p_Path)
+    import_texture_asset(const Util::String &p_Path)
     {
       std::filesystem::path l_FilePath(p_Path.c_str());
 
@@ -605,7 +605,7 @@ namespace Low {
       return true;
     }
 
-    static Util::String import_font_asset(const Util::String p_Path)
+    static Util::String import_font_asset(const Util::String &p_Path)
     {
       std::filesystem::path l_FilePath(p_Path.c_str());
       const Util::String l_Output =
@@ -661,7 +661,8 @@ namespace Low {
               .build());
     }
 
-    static Util::String import_script_asset(const Util::String p_Path)
+    static Util::String
+    import_script_asset(const Util::String &p_Path)
     {
       Core::ScriptAsset l_Asset =
           Util::AssetManager::find_by_path<Core::ScriptAsset>(p_Path);

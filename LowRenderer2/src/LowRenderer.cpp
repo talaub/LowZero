@@ -499,7 +499,7 @@ namespace Low {
             Util::get_project().editorImagesPath, true);
         l_Builder
             .initializer(
-                [](const Util::String p_Path) -> Util::Handle {
+                [](const Util::String &p_Path) -> Util::Handle {
                   Util::String i_NameString =
                       Util::PathHelper::get_base_name_no_ext(p_Path);
                   EditorImage i_EditorImage = EditorImage::make(
@@ -510,7 +510,7 @@ namespace Low {
                   return i_EditorImage.get_id();
                 })
             .file_event([](Util::Handle p_Handle,
-                           const Util::String p_Path,
+                           const Util::String &p_Path,
                            const Util::AssetManager::FileEventType
                                p_EventType) {
               if (p_EventType !=
@@ -544,7 +544,7 @@ namespace Low {
             Util::get_project().dataPath, true);
 
         l_Builder
-            .initializer([](const Util::String p_Path)
+            .initializer([](const Util::String &p_Path)
                              -> Util::Handle {
               Util::Serial::Node i_ResourceNode =
                   Util::Serial::load_yaml_file(p_Path.c_str());
@@ -677,7 +677,7 @@ namespace Low {
             Util::get_project().dataPath, true);
 
         l_Builder
-            .initializer([](const Util::String p_Path)
+            .initializer([](const Util::String &p_Path)
                              -> Util::Handle {
               Util::Serial::Node i_ResourceNode =
                   Util::Serial::load_yaml_file(p_Path.c_str());
@@ -735,7 +735,7 @@ namespace Low {
             Util::get_project().dataPath, true);
 
         l_Builder
-            .initializer([](const Util::String p_Path)
+            .initializer([](const Util::String &p_Path)
                              -> Util::Handle {
               Util::Serial::Node l_ResourceNode =
                   Util::Serial::load_yaml_file(p_Path.c_str());
@@ -791,7 +791,7 @@ namespace Low {
         l_Builder.add_initialize_directory(
             Util::get_project().dataPath, true);
         l_Builder.initializer(
-            [](const Util::String p_Path) -> Util::Handle {
+            [](const Util::String &p_Path) -> Util::Handle {
               Util::Serial::Node l_ResourceNode =
                   Util::Serial::load_yaml_file(p_Path.c_str());
 
@@ -815,7 +815,8 @@ namespace Low {
               return l_ExistingMaterial.get_id();
             });
 
-        l_Builder.bundle_creator([](Util::Handle p_Handle)
+        l_Builder.bundle_creator([](Util::Handle p_Handle,
+                                    const Util::String &p_Path)
                                      -> Util::AssetManager::BundleId {
           Material l_Material = p_Handle;
           if (!l_Material.is_alive()) {
@@ -837,7 +838,7 @@ namespace Low {
         });
 
         l_Builder.creatable().creator([](const Util::Name p_Name,
-                                         const Util::String p_Path)
+                                         const Util::String &p_Path)
                                           -> Util::Handle {
           Material l_Material =
               Material::make(p_Name, get_material_types().solidBase);

@@ -4,7 +4,6 @@
 
 #include "LowUtil.h"
 #include "LowUtilAssert.h"
-#include "LowUtilHandle.h"
 #include "LowUtilLogger.h"
 #include "LowUtilProfiler.h"
 #include "LowUtilConfig.h"
@@ -396,7 +395,7 @@ namespace Low {
             ".script.yaml");
         l_Builder.add_initialize_directory(
             Util::get_project().assetCachePath);
-        l_Builder.initializer([](const Util::String p_Path)
+        l_Builder.initializer([](const Util::String &p_Path)
                                   -> Util::Handle {
           Util::Serial::Node l_SidecarNode =
               Util::Serial::load_yaml_file(p_Path.c_str());
