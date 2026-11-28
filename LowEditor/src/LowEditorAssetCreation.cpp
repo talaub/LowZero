@@ -40,26 +40,27 @@ namespace Low {
                   });
       }
 
-      void register_directory(const char *p_Label,
-                              Util::Name p_DefaultName,
-                              const i32 p_Priority)
+      void collect_actions_by_category(
+          const Context &p_Context,
+          Util::Map<Util::Name, Util::List<Action *>> &p_Actions)
       {
-        Action l_Action;
-        l_Action.id = Util::Name(p_Label);
-        l_Action.label = p_Label;
-        l_Action.assetType = AssetType::File;
-        l_Action.priority = p_Priority;
-        l_Action.defaultName = p_DefaultName;
-        l_Action.create = [](const Context &p_Context,
-                             Util::Name p_Name) -> Util::Handle {
-          Util::StringBuilder l_PathBuilder;
-          l_PathBuilder.append(p_Context.directoryPath)
-              .append("/")
-              .append(p_Name);
-          Util::FileSystem::create_directory(l_PathBuilder.get());
-          return Util::Handle::DEAD;
-        };
-        register_action(l_Action);
+        for (Action &i_Action : g_Actions) {
+          bool i_Visible = true;
+          if (i_Action.is_visible) {
+            i_Visible = i_Action.is_visible(p_Context);
+          }
+
+          if (i_Visible) {
+            p_Actions[i_Action.category].push_back(&i_Action);
+          }
+        }
+
+        for (auto &[i_Cat, i_Actions] : p_Actions) {
+          std::sort(i_Actions.begin(), i_Actions.end(),
+                    [](const Action *p_Left, const Action *p_Right) {
+                      return p_Left->priority < p_Right->priority;
+                    });
+        }
       }
 
     } // namespace AssetCreation

@@ -123,7 +123,7 @@ namespace Low {
       u16 enumId;
     };
 
-    struct AssetTypeMetadata
+    struct LOW_EDITOR_API AssetTypeMetadata
     {
       AssetTypeMetadata(const Util::Identifier p_Identifier)
           : identifier(p_Identifier)
@@ -135,17 +135,24 @@ namespace Low {
         return identifier;
       }
 
+      virtual Renderer::EditorImage get_editor_image_for_asset_file(
+          const AssetFileId p_FileId) const;
       virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const;
+      get_editor_image_for_handle(Util::Handle p_Handle) const;
       virtual Math::Color get_color() const;
       virtual Util::String get_display_name() const;
 
-      virtual bool open(const AssetFileId p_FileId) const;
+      virtual bool open_asset_file(const AssetFileId p_FileId) const;
+      virtual bool open_handle(Util::Handle p_Handle) const;
 
       virtual bool
       matches(const Util::FilePathDescriptor &p_FilePathDescriptor,
               const Util::AssetManager::BundleId p_BundleId,
               const Util::Name p_BundleFileRole) const = 0;
+
+      virtual bool belongs_to(const u16 p_TypeId) const;
+
+      virtual bool provides_editor_image() const;
 
     protected:
       const Util::Identifier identifier;
@@ -164,5 +171,11 @@ namespace Low {
         const Util::FilePathDescriptor &p_FilePathDescriptor,
         const Util::AssetManager::BundleId p_BundleId,
         const Util::Name p_BundleFileRole);
+
+    LOW_EDITOR_API Util::Identifier
+    find_asset_type_for_typeid(const u16 p_TypeId);
+
+    Renderer::EditorImage LOW_EDITOR_API
+    get_editor_image_for_handle(Util::Handle p_Handle);
   } // namespace Editor
 } // namespace Low

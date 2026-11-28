@@ -22,6 +22,7 @@
 #include "LowRendererResourceManager.h"
 #include "LowEditorPropertyEditors.h"
 #include "LowUtilAssert.h"
+#include "LowUtilHandle.h"
 #include "LowUtilHashing.h"
 #include "LowUtilLogger.h"
 #include "LowUtilAssetManager.h"
@@ -30,10 +31,11 @@
 
 namespace Low {
   namespace Editor {
-    static void draw_header(const Util::String &p_Name,
-                            const Util::String &p_Type,
-                            const AssetType p_AssetType,
-                            float p_Height = 72.0f)
+    static void
+    draw_header(const Util::String &p_Name,
+                const Util::String &p_Type,
+                const Util::Identifier p_AssetTypeIdentifier,
+                float p_Height = 72.0f)
     {
       ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
       ImGuiStyle &l_Style = ImGui::GetStyle();
@@ -57,7 +59,7 @@ namespace Low {
       const ImU32 l_BorderColor =
           ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.06f));
       const ImU32 l_AccentU32 = Gui::color_to_imcolor(
-          get_color_for_asset_type(p_AssetType));
+          get_color_for_asset_type(p_AssetTypeIdentifier));
       const ImU32 l_TypeColor =
           ImGui::GetColorU32(ImVec4(1.f, 1.f, 1.f, 0.58f));
 
@@ -85,7 +87,7 @@ namespace Low {
       const ImVec2 l_IconDim = ImVec2(50, 50);
 
       l_DrawList->AddImage(
-          get_editor_image_for_asset_type(p_AssetType)
+          get_editor_image_for_asset_type(p_AssetTypeIdentifier)
               .get_gpu()
               .get_imgui_texture_id(),
           l_IconPos, l_IconPos + l_IconDim);
@@ -128,7 +130,9 @@ namespace Low {
     {
       Renderer::Mesh l_Mesh = m_Handle.get_id();
 
-      draw_header(l_Mesh.get_name().c_str(), "Mesh", AssetType::Mesh);
+      // PERF: Hardcoded
+      draw_header(l_Mesh.get_name().c_str(), "Mesh",
+                  Util::Identifier(N(Low), N(Mesh)));
 
       show_line("ID", Util::hash_to_string(
                           l_Mesh.get_resource().get_mesh_id()));
@@ -217,8 +221,9 @@ namespace Low {
     {
       Renderer::Material l_Material = m_Handle.get_id();
 
+      // PERF: Hardcoded
       draw_header(l_Material.get_name().c_str(), "Material",
-                  AssetType::Material);
+                  Util::Identifier(N(Low), N(Material)));
 
       show_line("ID",
                 Util::hash_to_string(
@@ -374,8 +379,9 @@ namespace Low {
     {
       Renderer::Texture l_Texture = m_Handle.get_id();
 
+      // PERF: Hardcoded
       draw_header(l_Texture.get_name().c_str(), "Texture",
-                  AssetType::Texture);
+                  Util::Identifier(N(Low), N(Texture)));
 
       show_line("ID", Util::hash_to_string(
                           l_Texture.get_resource().get_texture_id()));
@@ -414,7 +420,9 @@ namespace Low {
     {
       Renderer::Font l_Font = m_Handle.get_id();
 
-      draw_header(l_Font.get_name().c_str(), "Font", AssetType::Font);
+      // PERF: Hardcoded
+      draw_header(l_Font.get_name().c_str(), "Font",
+                  Util::Identifier(N(Low), N(Font)));
 
       show_line("ID", Util::hash_to_string(
                           l_Font.get_resource().get_font_id()));
@@ -428,8 +436,9 @@ namespace Low {
     {
       Renderer::Skeleton l_Skeleton = m_Handle.get_id();
 
+      // PERF: Hardcoded
       draw_header(l_Skeleton.get_name().c_str(), "Skeleton",
-                  AssetType::Skeleton);
+                  Util::Identifier(N(Low), N(Skeleton)));
 
       show_line("ID",
                 Util::hash_to_string(
@@ -466,7 +475,10 @@ namespace Low {
 
       if (!Gui::CollapsibleHeader(
               l_Header.get().c_str(), nullptr,
-              get_color_for_asset_type(AssetType::AnimClip), true)) {
+              get_color_for_asset_type(
+                  // PERF: Cache
+                  Util::Identifier(N(Low), N(AnimClip))),
+              true)) {
         return;
       }
 

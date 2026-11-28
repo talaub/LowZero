@@ -1,4 +1,5 @@
 #include "LowEditorPropertyEditors.h"
+#include "LowEditorMetadata.h"
 #include "LowEditorNodeGraph.h"
 
 #include "LowEditor.h"
@@ -70,70 +71,26 @@ namespace Low {
       bool render_single_editor(const u32 p_SingleType, void *p_Value,
                                 const Util::TypeIdentifier p_Type);
 
-      static bool asset_type_from_handle_type(const uint16_t p_TypeId,
-                                              AssetType &p_AssetType)
+      static bool asset_type_from_handle_type(
+          const uint16_t p_TypeId,
+          Util::Identifier &p_AssetTypeIdentifier)
       {
-        if (p_TypeId == Renderer::Mesh::type_id()) {
-          p_AssetType = AssetType::Mesh;
-          return true;
-        }
-        if (p_TypeId == Renderer::Material::type_id()) {
-          p_AssetType = AssetType::Material;
-          return true;
-        }
-        if (p_TypeId == Renderer::Texture::type_id()) {
-          p_AssetType = AssetType::Texture;
-          return true;
-        }
-        if (p_TypeId == Renderer::Font::type_id()) {
-          p_AssetType = AssetType::Font;
-          return true;
-        }
-        if (p_TypeId == Renderer::Model::type_id()) {
-          p_AssetType = AssetType::Model;
-          return true;
-        }
-        if (p_TypeId == Core::UI::WidgetAsset::type_id()) {
-          p_AssetType = AssetType::UiWidget;
-          return true;
-        }
-        if (p_TypeId == Core::Scripting::Asset::type_id()) {
-          p_AssetType = AssetType::Script;
+        const Util::Identifier l_Identifier =
+            find_asset_type_for_typeid(p_TypeId);
+
+        if (l_Identifier.is_valid()) {
+          p_AssetTypeIdentifier = l_Identifier;
           return true;
         }
         return false;
       }
 
-      static Renderer::EditorImage
-      get_editor_image_for_asset_handle(const AssetType p_AssetType,
-                                        const Util::Handle p_Handle,
-                                        bool &p_IsFallback)
+      static Renderer::EditorImage get_editor_image_for_asset_handle(
+          const Util::Identifier p_AssetTypeIdentifier,
+          const Util::Handle p_Handle, bool &p_IsFallback)
       {
-        Renderer::EditorImage l_EditorImage = Util::Handle::DEAD;
-
-        switch (p_AssetType) {
-        case AssetType::Mesh: {
-          Renderer::Mesh l_Mesh = p_Handle.get_id();
-          if (l_Mesh.is_alive()) {
-            l_EditorImage = l_Mesh.get_editor_image();
-          }
-          break;
-        }
-        case AssetType::Texture: {
-          Renderer::Texture l_Texture = p_Handle.get_id();
-          if (l_Texture.is_alive()) {
-            l_EditorImage = l_Texture.get_editor_image();
-          }
-          break;
-        }
-        case AssetType::Font: {
-          Renderer::Font l_Font = p_Handle.get_id();
-          if (l_Font.is_alive()) {
-            l_EditorImage = l_Font.get_editor_image();
-          }
-          break;
-        }
-        }
+        Renderer::EditorImage l_EditorImage =
+            get_editor_image_for_handle(p_Handle);
 
         if (l_EditorImage.is_alive() &&
             l_EditorImage.get_state() ==
@@ -141,85 +98,24 @@ namespace Low {
           Renderer::ResourceManager::load_editor_image(l_EditorImage);
         }
 
-        p_IsFallback = !l_EditorImage.is_alive() ||
-                       l_EditorImage.get_state() !=
-                           Renderer::TextureState::LOADED;
-        if (p_IsFallback) {
-          l_EditorImage =
-              get_editor_image_for_asset_type(p_AssetType);
-        }
-
         return l_EditorImage;
       }
 
-      static Util::String
-      get_asset_path_for_handle(const AssetType p_AssetType,
-                                const Util::Handle p_Handle)
+      static Util::String get_asset_path_for_handle(
+          const Util::Identifier p_AssetTypeIdentifier,
+          const Util::Handle p_Handle)
       {
-        switch (p_AssetType) {
-        case AssetType::Mesh: {
-          Renderer::Mesh l_Mesh = p_Handle.get_id();
-          if (l_Mesh.is_alive() && l_Mesh.get_resource().is_alive()) {
-            return l_Mesh.get_resource().get_path();
-          }
-          break;
-        }
-        case AssetType::Texture: {
-          Renderer::Texture l_Texture = p_Handle.get_id();
-          if (l_Texture.is_alive() &&
-              l_Texture.get_resource().is_alive()) {
-            return l_Texture.get_resource().get_path();
-          }
-          break;
-        }
-        case AssetType::Material: {
-          Renderer::Material l_Material = p_Handle.get_id();
-          if (l_Material.is_alive() &&
-              l_Material.get_resource().is_alive()) {
-            return l_Material.get_resource().get_path();
-          }
-          break;
-        }
-        case AssetType::Font: {
-          Renderer::Font l_Font = p_Handle.get_id();
-          if (l_Font.is_alive() && l_Font.get_resource().is_alive()) {
-            return l_Font.get_resource().get_path();
-          }
-          break;
-        }
-        case AssetType::Model: {
-          Renderer::Model l_Model = p_Handle.get_id();
-          if (l_Model.is_alive() &&
-              l_Model.get_resource().is_alive()) {
-            return l_Model.get_resource().get_path();
-          }
-          break;
-        }
-        case AssetType::UiWidget: {
-          Core::UI::WidgetAsset l_Widget = p_Handle.get_id();
-          if (l_Widget.is_alive()) {
-            return l_Widget.get_path();
-          }
-          break;
-        }
-        case AssetType::Script: {
-          Core::Scripting::Asset l_Asset = p_Handle.get_id();
-          if (l_Asset.is_alive()) {
-            return l_Asset.get_source_path();
-          }
-          break;
-        }
-        }
 
-        return "";
+        return "test";
       }
 
-      static Util::String
-      get_asset_directory_for_handle(const AssetType p_AssetType,
-                                     const Util::Handle p_Handle)
+      static Util::String get_asset_directory_for_handle(
+          const Util::Identifier p_AssetTypeIdentifier,
+          const Util::Handle p_Handle)
       {
-        Util::String l_Path = Util::PathHelper::normalize(
-            get_asset_path_for_handle(p_AssetType, p_Handle));
+        Util::String l_Path =
+            Util::PathHelper::normalize(get_asset_path_for_handle(
+                p_AssetTypeIdentifier, p_Handle));
 
         if (l_Path.empty()) {
           return "";
@@ -321,13 +217,13 @@ namespace Low {
 
       static void draw_asset_handle_thumbnail(
           ImDrawList *p_DrawList, ImVec2 p_Min, ImVec2 p_Max,
-          const AssetType p_AssetType, const Util::Handle p_Handle,
-          const float p_Rounding)
+          const Util::Identifier p_AssetTypeIdentifier,
+          const Util::Handle p_Handle, const float p_Rounding)
       {
         bool l_IsFallback = false;
         Renderer::EditorImage l_EditorImage =
-            get_editor_image_for_asset_handle(p_AssetType, p_Handle,
-                                              l_IsFallback);
+            get_editor_image_for_asset_handle(p_AssetTypeIdentifier,
+                                              p_Handle, l_IsFallback);
 
         p_DrawList->AddRectFilled(
             p_Min, p_Max, ImGui::GetColorU32(ImGuiCol_WindowBg),
@@ -411,7 +307,8 @@ namespace Low {
 
       static bool render_asset_selector_row(
           const Util::FileSystem::FileWatcher &p_FileWatcher,
-          const AssetType p_AssetType, const bool p_Selected)
+          const Util::Identifier p_AssetTypeIdentifier,
+          const bool p_Selected)
       {
         Util::String l_DisplayName =
             p_FileWatcher.nameCleanPrettified;
@@ -449,14 +346,14 @@ namespace Low {
         l_DrawList->AddRectFilled(
             l_Pos, ImVec2(l_Pos.x + 3.0f, l_Max.y),
             Gui::color_to_imcolor(
-                get_color_for_asset_type(p_AssetType)),
+                get_color_for_asset_type(p_AssetTypeIdentifier)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
 
         const ImVec2 l_ThumbMin = l_Pos + ImVec2(10.0f, 5.0f);
         const ImVec2 l_ThumbMax =
             l_ThumbMin + ImVec2(l_PreviewSize, l_PreviewSize);
         draw_asset_handle_thumbnail(l_DrawList, l_ThumbMin,
-                                    l_ThumbMax, p_AssetType,
+                                    l_ThumbMax, p_AssetTypeIdentifier,
                                     p_FileWatcher.handle, 4.0f);
 
         const float l_TextX = l_ThumbMax.x + 10.0f;
@@ -469,7 +366,7 @@ namespace Low {
             l_DisplayName.c_str(), nullptr, nullptr);
 
         const Util::String l_TypeName = Util::StringHelper::to_upper(
-            get_asset_type_name(p_AssetType));
+            get_asset_type_name(p_AssetTypeIdentifier));
         ImVec4 l_TypeColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
         l_TypeColor.w = 0.3f;
         ImGui::PushFont(
@@ -482,11 +379,11 @@ namespace Low {
         return l_Clicked;
       }
 
-      static bool
-      render_asset_selector_row(const Util::Handle p_Handle,
-                                const Util::String &p_DisplayName,
-                                const AssetType p_AssetType,
-                                const bool p_Selected)
+      static bool render_asset_selector_row(
+          const Util::Handle p_Handle,
+          const Util::String &p_DisplayName,
+          const Util::Identifier p_AssetTypeIdentifier,
+          const bool p_Selected)
       {
         ImGui::PushID((void *)p_Handle.get_id());
 
@@ -518,15 +415,15 @@ namespace Low {
         l_DrawList->AddRectFilled(
             l_Pos, ImVec2(l_Pos.x + 3.0f, l_Max.y),
             Gui::color_to_imcolor(
-                get_color_for_asset_type(p_AssetType)),
+                get_color_for_asset_type(p_AssetTypeIdentifier)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
 
         const ImVec2 l_ThumbMin = l_Pos + ImVec2(10.0f, 5.0f);
         const ImVec2 l_ThumbMax =
             l_ThumbMin + ImVec2(l_PreviewSize, l_PreviewSize);
         draw_asset_handle_thumbnail(l_DrawList, l_ThumbMin,
-                                    l_ThumbMax, p_AssetType, p_Handle,
-                                    4.0f);
+                                    l_ThumbMax, p_AssetTypeIdentifier,
+                                    p_Handle, 4.0f);
 
         const float l_TextX = l_ThumbMax.x + 10.0f;
         const ImVec2 l_NamePos(l_TextX, l_Pos.y + 8.0f);
@@ -538,7 +435,7 @@ namespace Low {
             p_DisplayName.c_str(), nullptr, nullptr);
 
         const Util::String l_TypeName = Util::StringHelper::to_upper(
-            get_asset_type_name(p_AssetType));
+            get_asset_type_name(p_AssetTypeIdentifier));
         ImVec4 l_TypeColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
         l_TypeColor.w = 0.3f;
         ImGui::PushFont(
@@ -639,7 +536,8 @@ namespace Low {
 
       static bool render_asset_handle_selector(
           Util::String p_Label, Util::RTTI::TypeInfo &p_TypeInfo,
-          uint64_t *p_HandleId, const AssetType p_AssetType)
+          uint64_t *p_HandleId,
+          const Util::Identifier p_AssetTypeIdentifier)
       {
         ImVec2 l_Pos = ImGui::GetCursorScreenPos();
         float l_ButtonWidth = 34.0f;
@@ -692,7 +590,7 @@ namespace Low {
         l_DrawList->AddRectFilled(
             l_CursorPos, ImVec2(l_CursorPos.x + 3.0f, l_FieldMax.y),
             Gui::color_to_imcolor(
-                get_color_for_asset_type(p_AssetType)),
+                get_color_for_asset_type(p_AssetTypeIdentifier)),
             l_Rounding, ImDrawFlags_RoundCornersLeft);
         l_DrawList->AddLine(
             ImVec2(l_ButtonMin.x, l_CursorPos.y + 6.0f),
@@ -729,9 +627,9 @@ namespace Low {
             l_ThumbnailMin +
             ImVec2(ASSET_SELECTOR_INLINE_PREVIEW_SIZE,
                    ASSET_SELECTOR_INLINE_PREVIEW_SIZE);
-        draw_asset_handle_thumbnail(l_DrawList, l_ThumbnailMin,
-                                    l_ThumbnailMax, p_AssetType,
-                                    l_CurrentHandle, 4.0f);
+        draw_asset_handle_thumbnail(
+            l_DrawList, l_ThumbnailMin, l_ThumbnailMax,
+            p_AssetTypeIdentifier, l_CurrentHandle, 4.0f);
 
         const float l_TextY =
             l_Pos.y +
@@ -769,12 +667,14 @@ namespace Low {
           for (uint32_t i = 0u; i < p_TypeInfo.get_living_count();
                ++i) {
             add_asset_directory_with_parents(
-                l_Directories, get_asset_directory_for_handle(
-                                   p_AssetType, l_Handles[i]));
+                l_Directories,
+                get_asset_directory_for_handle(p_AssetTypeIdentifier,
+                                               l_Handles[i]));
           }
 
-          Util::String &l_SelectedDirectory =
-              g_SelectedAssetDirectory[p_AssetType];
+          // TODO: Fix
+          Util::String l_SelectedDirectory = "";
+          // g_SelectedAssetDirectory[p_AssetTypeIdentifier];
           if (!l_SelectedDirectory.empty() &&
               !list_contains_string(l_Directories,
                                     l_SelectedDirectory)) {
@@ -830,15 +730,16 @@ namespace Low {
 
             if (l_ShowDirectories &&
                 !asset_directory_matches_filter(
-                    get_asset_directory_for_handle(p_AssetType,
-                                                   l_Handles[i]),
+                    get_asset_directory_for_handle(
+                        p_AssetTypeIdentifier, l_Handles[i]),
                     l_SelectedDirectory)) {
               continue;
             }
 
-            if (render_asset_selector_row(
-                    l_Handles[i], i_DisplayName, p_AssetType,
-                    l_Handles[i].get_id() == *p_HandleId)) {
+            if (render_asset_selector_row(l_Handles[i], i_DisplayName,
+                                          p_AssetTypeIdentifier,
+                                          l_Handles[i].get_id() ==
+                                              *p_HandleId)) {
               l_SearchBuffer[0] = '\0';
               *p_HandleId = l_Handles[i].get_id();
               l_Changed = true;
@@ -1152,11 +1053,11 @@ namespace Low {
                                   Util::RTTI::TypeInfo &p_TypeInfo,
                                   uint64_t *p_HandleId)
       {
-        AssetType l_AssetType = AssetType::File;
+        Util::Identifier l_AssetTypeIdentifier;
         if (asset_type_from_handle_type(p_TypeInfo.typeId,
-                                        l_AssetType)) {
+                                        l_AssetTypeIdentifier)) {
           return render_asset_handle_selector(
-              p_Label, p_TypeInfo, p_HandleId, l_AssetType);
+              p_Label, p_TypeInfo, p_HandleId, l_AssetTypeIdentifier);
         }
 
         ImGui::BeginGroup();
@@ -1349,9 +1250,9 @@ namespace Low {
                                      Util::RTTI::TypeInfo &p_TypeInfo,
                                      uint64_t *p_HandleId)
       {
-        AssetType l_AssetType = AssetType::File;
+        Util::Identifier l_AssetTypeIdentifier;
         const bool l_IsAssetSelector = asset_type_from_handle_type(
-            p_TypeInfo.typeId, l_AssetType);
+            p_TypeInfo.typeId, l_AssetTypeIdentifier);
 
         Util::FileSystem::WatchHandle l_RootDirectoryWatchHandle =
             Core::get_filesystem_watcher(p_TypeInfo.typeId);
@@ -1428,15 +1329,15 @@ namespace Low {
           const ImVec2 l_ThumbnailMax =
               l_ThumbnailMin + ImVec2(ASSET_SELECTOR_PREVIEW_SIZE,
                                       ASSET_SELECTOR_PREVIEW_SIZE);
-          draw_asset_handle_thumbnail(draw_list, l_ThumbnailMin,
-                                      l_ThumbnailMax, l_AssetType,
-                                      l_CurrentHandle, 2.0f);
+          draw_asset_handle_thumbnail(
+              draw_list, l_ThumbnailMin, l_ThumbnailMax,
+              l_AssetTypeIdentifier, l_CurrentHandle, 2.0f);
           draw_list->AddRectFilled(
               l_Pos,
               ImVec2(l_Pos.x + 3.0f,
                      l_Pos.y + ImGui::GetFrameHeight()),
               Gui::color_to_imcolor(
-                  get_color_for_asset_type(l_AssetType)),
+                  get_color_for_asset_type(l_AssetTypeIdentifier)),
               2.0f, ImDrawFlags_RoundCornersLeft);
           l_TextOffsetX = ASSET_SELECTOR_PREVIEW_SIZE + 9.0f;
         }
@@ -1553,7 +1454,7 @@ namespace Low {
               }
 
               if (render_asset_selector_row(
-                      i_FileWatcher, l_AssetType,
+                      i_FileWatcher, l_AssetTypeIdentifier,
                       i_FileWatcher.handle.get_id() == *p_HandleId)) {
                 l_SearchBuffer[0] = '\0';
                 *p_HandleId = i_FileWatcher.handle.get_id();

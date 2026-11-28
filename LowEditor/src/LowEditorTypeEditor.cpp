@@ -8,6 +8,7 @@
 #include "LowEditorNotifications.h"
 
 #include "LowUtilAssert.h"
+#include "LowUtilAssetManager.h"
 #include "LowUtilContainers.h"
 #include "LowUtilHandle.h"
 #include "imgui.h"
@@ -72,15 +73,12 @@ namespace Low {
 
     static bool
     is_surface_compatible(const TypeActionSurface p_Surface,
+                          const TypeActionSurface p_ActionSurfaces,
                           const TypeActionFlags p_TypeActionFlags)
     {
-      if (p_Surface == TypeActionSurface::AssetWidgetContextMenu) {
-        return has_flag(
-            static_cast<TypeActionFlags>(p_TypeActionFlags),
-            TypeActionFlags::ContextMenu);
-      }
-
-      return false;
+      return has_flag(p_TypeActionFlags,
+                      TypeActionFlags::ContextMenu) &&
+             static_cast<u32>(p_Surface & p_ActionSurfaces) != 0;
     }
 
     static inline bool has_flag(PropertyActionFlags value,
@@ -188,8 +186,8 @@ namespace Low {
       i_Context.surface = p_Surface;
 
       for (TypeAction &i_Action : l_TypePos->second) {
-        bool i_Display =
-            is_surface_compatible(p_Surface, i_Action.flags);
+        bool i_Display = is_surface_compatible(
+            p_Surface, i_Action.surfaces, i_Action.flags);
 
         if (i_Display && i_Action.is_visible) {
           i_Display = i_Action.is_visible(i_Context);
@@ -579,13 +577,18 @@ namespace Low {
     {
       handle_before_save(p_Handle);
 
-      // Contains the name of the type in lowercase
-      Util::String l_SavePath = get_asset_path(p_Handle, p_Metadata);
+      if (Util::AssetManager::supports_saving(p_Handle)) {
+        Util::AssetManager::save(p_Handle);
+      } else {
+        // Contains the name of the type in lowercase
+        Util::String l_SavePath =
+            get_asset_path(p_Handle, p_Metadata);
 
-      Util::Serial::Node l_Node;
-      p_Metadata.typeInfo.serialize(p_Handle, l_Node);
+        Util::Serial::Node l_Node;
+        p_Metadata.typeInfo.serialize(p_Handle, l_Node);
 
-      Util::Serial::write_yaml_file(l_SavePath.c_str(), l_Node);
+        Util::Serial::write_yaml_file(l_SavePath.c_str(), l_Node);
+      }
 
       LOW_LOG_INFO << "Saved " << p_Metadata.typeInfo.name
                    << LOW_LOG_END;
@@ -667,6 +670,42 @@ namespace Low {
         return l_Pos->second;
       }
       return Util::EmptyOptional;
+    }
+
+    TypeAction TypeAction::init_delete_action(const Util::Name p_Id)
+    {
+      TypeAction l_Action;
+
+      l_Action.id = p_Id;
+      l_Action.label = "Delete";
+      l_Action.icon = LOW_GUI_ICON_DELETE;
+      l_Action.flags = TypeActionFlags::ContextMenu;
+      l_Action.priority = 0;
+      l_Action.surfaces =
+          TypeActionSurface::AssetExplorerContextMenu |
+          TypeActionSurface::AssetWidgetContextMenu;
+      l_Action.is_visible =
+          [](const TypeActionContext &p_Context) -> bool {
+        return true;
+      };
+      l_Action.is_enabled =
+          [](const TypeActionContext &p_Context) -> bool {
+        return true;
+      };
+      l_Action.execute =
+          [](const TypeActionContext &p_Context) -> void {
+        Util::Handle l_Handle = p_Context.handle;
+
+        if (Util::AssetManager::has_bundle(l_Handle)) {
+          Util::AssetManager::delete_bundle(l_Handle);
+        } else {
+          Util::RTTI::TypeInfo l_TypeInfo =
+              Util::Handle::get_type_info(l_Handle.get_type());
+          l_TypeInfo.destroy(l_Handle);
+        }
+      };
+
+      return l_Action;
     }
   } // namespace Editor
 } // namespace Low

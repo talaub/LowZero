@@ -55,10 +55,26 @@ namespace Low {
       return a;
     }
 
-    enum class TypeActionSurface
+    enum class TypeActionSurface : u32
     {
-      AssetWidgetContextMenu,
+      None = 0,
+      AssetWidgetContextMenu = 1 << 0,
+      AssetExplorerContextMenu = 1 << 1
     };
+
+    inline TypeActionSurface operator|(TypeActionSurface a,
+                                       TypeActionSurface b)
+    {
+      return static_cast<TypeActionSurface>(static_cast<u32>(a) |
+                                            static_cast<u32>(b));
+    }
+
+    inline TypeActionSurface operator&(TypeActionSurface a,
+                                       TypeActionSurface b)
+    {
+      return static_cast<TypeActionSurface>(static_cast<u32>(a) &
+                                            static_cast<u32>(b));
+    }
 
     struct TypeActionContext
     {
@@ -66,7 +82,7 @@ namespace Low {
       TypeActionSurface surface;
     };
 
-    struct TypeAction
+    struct LOW_EDITOR_API TypeAction
     {
       Util::Name id;
       Util::String label;
@@ -76,6 +92,10 @@ namespace Low {
       Util::Function<bool(const TypeActionContext &)> is_visible;
       Util::Function<bool(const TypeActionContext &)> is_enabled;
       Util::Function<void(const TypeActionContext &)> execute;
+      TypeActionSurface surfaces =
+          TypeActionSurface::AssetWidgetContextMenu;
+
+      static TypeAction init_delete_action(const Util::Name p_Id);
     };
 
     enum class PropertyActionFlags : u32

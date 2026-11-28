@@ -6,6 +6,7 @@
 #include "LowEditorMetadata.h"
 #include "LowGuiFonts.h"
 #include "LowUtilName.h"
+#include "LowUtilHandle.h"
 #include "LowUtilFileSystem.h"
 #include "LowEditor.h"
 
@@ -48,6 +49,14 @@ namespace Low {
     AssetCardResult asset_card(const AssetFile &p_AssetFile);
     AssetCardResult folder_card(const AssetDirectoryId p_Id);
     AssetCardResult folder_card(const AssetDirectory &p_Directory);
+    AssetCardResult asset_row(const AssetTypeMetadata &p_AssetType,
+                              Util::Handle p_Handle,
+                              const char *p_Name);
+
+    // Renders a card or a row, depending on the asset type
+    AssetCardResult
+    asset_element(const AssetTypeMetadata &p_AssetType,
+                  Util::Handle p_Handle, const char *p_Name);
 
     CollectionListResult
     collection_list(Util::Function<void()> p_Content,

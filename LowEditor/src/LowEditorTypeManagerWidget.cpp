@@ -11,6 +11,7 @@
 #include "LowGuiIcons.h"
 #include "LowGuiButtons.h"
 
+#include "LowUtilAssetManager.h"
 #include "LowUtilLogger.h"
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -43,6 +44,16 @@ namespace Low {
       Util::String l_SavePath =
           Util::get_project().dataPath + "/assets/" + l_LowerCase +
           "/" + l_NameString + "." + l_LowerCase + ".yaml";
+
+      if (Util::AssetManager::is_registered_asset_type(
+              p_Handle.get_type())) {
+        Util::StringBuilder l_Builder;
+        // TODO: Hardcoded role name
+        if (Util::AssetManager::find_filepath(p_Handle, N(discovery),
+                                              l_Builder)) {
+          l_SavePath = l_Builder.get();
+        }
+      }
 
       return l_SavePath;
     }

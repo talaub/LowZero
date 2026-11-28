@@ -549,6 +549,45 @@ namespace Low {
     }
 
     Handle AssetManager::_create(const u16 p_TypeId,
+                                 const Name p_Name)
+    {
+      AssetType l_AssetType;
+      if (!find_asset_type(p_TypeId, l_AssetType)) {
+        AM_LOG_ERROR
+            << "Tried to create asset of unregistered asset type."
+            << LOW_LOG_END;
+        return Handle::DEAD;
+      }
+
+      if (!l_AssetType.creatable) {
+        AM_LOG_ERROR << "Tried to create asset of asset type that "
+                        "is not marked as creatable."
+                     << LOW_LOG_END;
+        return Handle::DEAD;
+      }
+
+      if (l_AssetType.assetSuffixes.empty()) {
+        AM_LOG_ERROR << "Tried to create asset of asset type without "
+                        "assigned suffix."
+                     << LOW_LOG_END;
+        return Handle::DEAD;
+      }
+
+      const AssetManager::NameCreationResult l_Result =
+          l_AssetType.nameCreator(p_Name);
+
+      _register(l_Result.handle, l_Result.path);
+
+      if (l_AssetType.bundleCreator) {
+        l_AssetType.bundleCreator(l_Result.handle, l_Result.path);
+      }
+
+      _save(l_Result.handle);
+
+      return l_Result.handle;
+    }
+
+    Handle AssetManager::_create(const u16 p_TypeId,
                                  const Name p_Name,
                                  const String p_Path)
     {
@@ -585,7 +624,7 @@ namespace Low {
       AM_LOG_DEBUG << "Creating asset at '" << l_Path << "'"
                    << LOW_LOG_END;
 
-      Handle l_Asset = l_AssetType.creator(p_Name, l_Path);
+      Handle l_Asset = l_AssetType.pathCreator(p_Name, l_Path);
 
       _register(l_Asset, l_Path);
 
@@ -822,6 +861,9 @@ namespace Low {
     static AssetManager::Bundle *
     find_bundle_by_handle(Handle p_Handle)
     {
+      if (!p_Handle.generic_alive_check()) {
+        return nullptr;
+      }
       u64 l_Id = 0ull;
       if (!get_handle_unique_id(p_Handle, l_Id)) {
         return nullptr;
@@ -1469,6 +1511,29 @@ namespace Low {
         }
       }
       return false;
+    }
+
+    bool AssetManager::is_registered_asset_type(
+        const TypeIdentifier p_TypeIdentifier)
+    {
+      return is_registered_asset_type(
+          Handle::type_id(p_TypeIdentifier));
+    }
+
+    bool AssetManager::is_registered_asset_type(const u16 p_TypeId)
+    {
+      AssetManager::AssetType p_AssetType;
+      return find_asset_type(p_TypeId, p_AssetType);
+    }
+
+    bool AssetManager::supports_saving(Handle p_Handle)
+    {
+      AssetManager::AssetType l_AssetType;
+      if (!find_asset_type(p_Handle.get_type(), l_AssetType)) {
+        return false;
+      }
+
+      return l_AssetType.supportsSaving;
     }
 
   } // namespace Util

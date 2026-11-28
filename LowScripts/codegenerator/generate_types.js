@@ -925,9 +925,27 @@ function generate_asset_registration(p_Type, l_OldCode, p_Settings) {
     t += empty();
   }
 
-  t += line(`l_Builder.creatable().creator([](const Low::Util::Name p_Name, const Low::Util::String& p_Path) -> Low::Util::Handle {`);
-  t += line(`return ${p_Type.name}::make(p_Name).get_id();`);
-  t += line(`});`);
+  if (p_Type.asset && p_Type.asset.path) {
+    t += line(`l_Builder.creatable().creator([](const Low::Util::Name p_Name) -> Low::Util::AssetManager::NameCreationResult {`);
+    t += line(`Low::Util::StringBuilder l_PathBuilder(Low::Util::get_project().dataPath);`)
+    t += line(`l_PathBuilder.append("${p_Type.asset.path}");`);
+    t += line(`Low::Util::AssetManager::NameCreationResult l_Result;`)
+    t += empty();
+    t += line(`${p_Type.name} l_Asset = ${p_Type.name}::make(p_Name).get_id();`);
+    t += empty();
+    t += line(`l_PathBuilder.append("/").append(Low::Util::hash_to_string(l_Asset.get_unique_id())).append("${p_Type.asset.suffix}");`);
+    t += empty();
+    t += line(`l_Result.path = l_PathBuilder.get();`);
+    t += line(`l_Result.handle = l_Asset.get_id();`);
+    t += empty();
+    t += line(`return l_Result;`);
+    t += line(`});`);
+  }
+  else {
+    t += line(`l_Builder.creatable().creator([](const Low::Util::Name p_Name, const Low::Util::String& p_Path) -> Low::Util::Handle {`);
+    t += line(`return ${p_Type.name}::make(p_Name).get_id();`);
+    t += line(`});`);
+  }
   t += empty();
 
   if (p_Type.split_asset) {

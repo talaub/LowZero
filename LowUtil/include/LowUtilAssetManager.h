@@ -26,8 +26,16 @@ namespace Low {
 
       typedef u64 BundleId;
 
-      typedef Low::Util::Handle (*Creator)(
+      struct NameCreationResult
+      {
+        Handle handle;
+        String path;
+      };
+
+      typedef Low::Util::Handle (*PathCreator)(
           const Low::Util::Name, const Low::Util::String &p_Path);
+      typedef NameCreationResult (*NameCreator)(
+          const Low::Util::Name);
       typedef BundleId (*BundleCreator)(
           Low::Util::Handle, const Low::Util::String &p_Path);
       typedef Low::Util::Handle (*Initializer)(
@@ -76,7 +84,8 @@ namespace Low {
         Name name;
         u16 typeId;
         Initializer initializer = nullptr;
-        Creator creator;
+        PathCreator pathCreator = nullptr;
+        NameCreator nameCreator = nullptr;
         BundleCreator bundleCreator = nullptr;
         List<Directory> initializeDirectories;
         bool autoInitialize;
@@ -121,9 +130,15 @@ namespace Low {
           return *this;
         }
 
-        AssetTypeBuilder &creator(const Creator p_Creator)
+        AssetTypeBuilder &creator(const PathCreator p_Creator)
         {
-          m_Registrator.creator = p_Creator;
+          m_Registrator.pathCreator = p_Creator;
+          return *this;
+        }
+
+        AssetTypeBuilder &creator(const NameCreator p_Creator)
+        {
+          m_Registrator.nameCreator = p_Creator;
           return *this;
         }
 
@@ -302,6 +317,8 @@ namespace Low {
       Util::Handle LOW_EXPORT _create(const u16 p_TypeId,
                                       const Name p_Name,
                                       const String p_Path);
+      Util::Handle LOW_EXPORT _create(const u16 p_TypeId,
+                                      const Name p_Name);
 
       template <typename T> void load_sync(T p_Handle)
       {
@@ -325,6 +342,11 @@ namespace Low {
                const Low::Util::String p_Path)
       {
         return _create(T::type_id(), p_Name, p_Path).get_id();
+      }
+
+      template <typename T> T create(const Low::Util::Name p_Name)
+      {
+        return _create(T::type_id(), p_Name).get_id();
       }
 
       Handle LOW_EXPORT _find_by_path(const String p_Path);
@@ -446,6 +468,8 @@ namespace Low {
         }
       };
 
+      bool LOW_EXPORT supports_saving(Util::Handle p_Handle);
+
       BundleId LOW_EXPORT register_bundle(const Bundle &p_Bundle);
 
       void LOW_EXPORT _hard_dependency(Util::Handle p_Bundle,
@@ -542,6 +566,12 @@ namespace Low {
       [[nodiscard]] bool LOW_EXPORT
       find_filepath(Handle p_Handle, const Name p_Role,
                     StringBuilder &p_Builder);
+
+      [[nodiscard]] bool LOW_EXPORT
+      is_registered_asset_type(const TypeIdentifier p_TypeIdentifier);
+
+      [[nodiscard]] bool LOW_EXPORT
+      is_registered_asset_type(const u16 p_TypId);
 
     } // namespace AssetManager
 

@@ -121,11 +121,12 @@ namespace Low {
 
     void LOW_EDITOR_API open_widget_for_handle(Util::Handle p_Handle);
 
-    // LEGACY: enum based lookups
-    Math::Color get_color_for_asset_type(const AssetType p_AssetType);
-    Util::String get_asset_type_name(const AssetType p_AssetType);
-    Renderer::EditorImage
-    get_editor_image_for_asset_type(const AssetType p_AssetType);
+    Math::Color get_color_for_asset_type(
+        const Util::Identifier p_AssetTypeIdentifier);
+    Util::String
+    get_asset_type_name(const Util::Identifier p_AssetTypeIdentifier);
+    Renderer::EditorImage get_editor_image_for_asset_type(
+        const Util::Identifier p_AssetTypeIdentifier);
 
     namespace History {
       Transaction LOW_EDITOR_API

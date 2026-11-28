@@ -30,7 +30,8 @@ namespace Low {
         Util::Name id;
         Util::String label;
         Util::String icon;
-        AssetType assetType = AssetType::File;
+        Util::Name category;
+        Util::Identifier assetTypeIdentifier;
         i32 priority = 100;
         Util::Name defaultName;
         Util::Function<bool(const Context &)> is_visible;
@@ -43,18 +44,22 @@ namespace Low {
       void LOW_EDITOR_API register_action(const Action &p_Action);
       void LOW_EDITOR_API collect_actions(
           const Context &p_Context, Util::List<Action *> &p_Actions);
+      void LOW_EDITOR_API collect_actions_by_category(
+          const Context &p_Context,
+          Util::Map<Util::Name, Util::List<Action *>> &p_Actions);
 
       template <typename T>
       void
       register_default(const char *p_Label,
                        const Util::Name p_DefaultName,
-                       const AssetType p_AssetType = AssetType::File,
+                       const Util::Name p_Category,
+                       const Util::Identifier p_AssetTypeIdentifier,
                        const i32 p_Priority = 100)
       {
         Action l_Action;
         l_Action.id = Util::Name(p_Label);
         l_Action.label = p_Label;
-        l_Action.assetType = p_AssetType;
+        l_Action.assetTypeIdentifier = p_AssetTypeIdentifier;
         l_Action.priority = p_Priority;
         l_Action.defaultName = p_DefaultName;
         l_Action.create = [](const Context &p_Context,
@@ -64,10 +69,6 @@ namespace Low {
         };
         register_action(l_Action);
       }
-
-      void register_directory(const char *p_Label,
-                              Util::Name p_DefaultName,
-                              const i32 p_Priority = 500);
     } // namespace AssetCreation
   }   // namespace Editor
 } // namespace Low

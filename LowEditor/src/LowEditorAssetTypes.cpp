@@ -7,6 +7,7 @@
 #include "LowEditor.h"
 
 #include "LowGuiThemes.h"
+#include "LowRendererSkeleton.h"
 #include "LowUtilAssetManager.h"
 
 #include "LowRendererEditorImage.h"
@@ -39,11 +40,10 @@ namespace Low {
         return "Mesh";
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
       {
-        Renderer::Mesh l_Mesh =
-            find_handle_for_asset_file_id(p_FileId);
+        Renderer::Mesh l_Mesh = p_Handle;
 
         if (!l_Mesh.is_alive()) {
           return Renderer::EditorImage::find_by_name(
@@ -56,6 +56,11 @@ namespace Low {
         }
 
         return l_Mesh.get_editor_image();
+      }
+
+      virtual bool belongs_to(const u16 p_TypeId) const override
+      {
+        return p_TypeId == Renderer::Mesh::type_id();
       }
 
       virtual bool
@@ -101,11 +106,15 @@ namespace Low {
         return l_Color;
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual bool belongs_to(const u16 p_TypeId) const override
       {
-        Renderer::Texture l_Texture =
-            find_handle_for_asset_file_id(p_FileId);
+        return p_TypeId == Renderer::Texture::type_id();
+      }
+
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
+      {
+        Renderer::Texture l_Texture = p_Handle;
 
         if (!l_Texture.is_alive()) {
           return Renderer::EditorImage::find_by_name(
@@ -163,8 +172,13 @@ namespace Low {
         return l_Color;
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual bool belongs_to(const u16 p_TypeId) const override
+      {
+        return p_TypeId == Renderer::Material::type_id();
+      }
+
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
       {
         return Renderer::EditorImage::find_by_name(
             N(filetype_material));
@@ -213,8 +227,13 @@ namespace Low {
         return l_Color;
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual bool belongs_to(const u16 p_TypeId) const override
+      {
+        return p_TypeId == Renderer::Font::type_id();
+      }
+
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
       {
         return Renderer::EditorImage::find_by_name(N(filetype_font));
       }
@@ -256,14 +275,19 @@ namespace Low {
         return "Script";
       }
 
+      virtual bool belongs_to(const u16 p_TypeId) const override
+      {
+        return p_TypeId == Core::ScriptAsset::type_id();
+      }
+
       virtual Math::Color get_color() const override
       {
         static Math::Color l_Color = Gui::color_from_hex("#41bf5c");
         return l_Color;
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
       {
         return Renderer::EditorImage::find_by_name(
             N(filetype_script));
@@ -312,8 +336,13 @@ namespace Low {
         return l_Color;
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual bool belongs_to(const u16 p_TypeId) const override
+      {
+        return p_TypeId == Renderer::Skeleton::type_id();
+      }
+
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
       {
         return Renderer::EditorImage::find_by_name(
             N(filetype_skeleton));
@@ -362,8 +391,13 @@ namespace Low {
         return l_Color;
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual bool belongs_to(const u16 p_TypeId) const override
+      {
+        return p_TypeId == Renderer::AnimationClip::type_id();
+      }
+
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
       {
         return Renderer::EditorImage::find_by_name(
             N(filetype_animclip));
@@ -412,8 +446,13 @@ namespace Low {
         return l_Color;
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual bool belongs_to(const u16 p_TypeId) const override
+      {
+        return p_TypeId == Core::UI::WidgetAsset::type_id();
+      }
+
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
       {
         return Renderer::EditorImage::find_by_name(
             N(filetype_uiwidget));
@@ -462,8 +501,8 @@ namespace Low {
         return l_Color;
       }
 
-      virtual Renderer::EditorImage
-      get_editor_image(const AssetFileId p_FileId) const override
+      virtual Renderer::EditorImage get_editor_image_for_handle(
+          Util::Handle p_Handle) const override
       {
         return Renderer::EditorImage::find_by_name(N(filetype_flode));
       }
@@ -483,7 +522,8 @@ namespace Low {
         return true;
       }
 
-      virtual bool open(const AssetFileId p_FileId) const override
+      virtual bool
+      open_asset_file(const AssetFileId p_FileId) const override
       {
         const AssetFile l_File = find_asset_file_checked(p_FileId);
         open_vs_file(l_File.path_descriptor.full_path);

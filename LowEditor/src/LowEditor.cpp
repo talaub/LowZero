@@ -4,6 +4,7 @@
 #include "LowCoreDirectionalLight.h"
 #include "LowCoreScriptAssetGenerator.h"
 #include "LowEditorInternal.h"
+#include "LowEditorMetadata.h"
 #include "LowEditorVisualScripting.h"
 #include "LowRendererEditorImage.h"
 #include "LowRendererMesh.h"
@@ -91,33 +92,44 @@ namespace Low {
     Util::Map<AssetType, Renderer::EditorImage>
         g_AssetTypeEditorImage;
 
-    Math::Color get_color_for_asset_type(const AssetType p_AssetType)
+    Math::Color get_color_for_asset_type(
+        const Util::Identifier p_AssetTypeIdentifier)
     {
-      auto l_Pos = g_AssetTypeColor.find(p_AssetType);
-      if (l_Pos == g_AssetTypeColor.end()) {
-        return g_AssetTypeColor[AssetType::File];
-      }
 
-      return l_Pos->second;
+      const AssetTypeMetadata *l_AssetType =
+          find_asset_type(p_AssetTypeIdentifier);
+
+      if (l_AssetType) {
+        return l_AssetType->get_color();
+      } else {
+        return Math::Color(.2, .2, .2, 1);
+      }
     }
-    Util::String get_asset_type_name(const AssetType p_AssetType)
+    Util::String
+    get_asset_type_name(const Util::Identifier p_AssetTypeIdentifier)
     {
-      auto l_Pos = g_AssetTypeName.find(p_AssetType);
-      if (l_Pos == g_AssetTypeName.end()) {
-        return g_AssetTypeName[AssetType::File];
-      }
+      const AssetTypeMetadata *l_AssetType =
+          find_asset_type(p_AssetTypeIdentifier);
 
-      return l_Pos->second;
+      if (l_AssetType) {
+        return l_AssetType->get_display_name();
+      } else {
+        return "Unknown asset type";
+      }
     }
-    Renderer::EditorImage
-    get_editor_image_for_asset_type(const AssetType p_AssetType)
+    Renderer::EditorImage get_editor_image_for_asset_type(
+        const Util::Identifier p_AssetTypeIdentifier)
     {
-      auto l_Pos = g_AssetTypeEditorImage.find(p_AssetType);
-      if (l_Pos == g_AssetTypeEditorImage.end()) {
-        return g_AssetTypeEditorImage[AssetType::File];
-      }
+      const AssetTypeMetadata *l_AssetType =
+          find_asset_type(p_AssetTypeIdentifier);
 
-      return l_Pos->second;
+      if (l_AssetType) {
+        return l_AssetType->get_editor_image_for_handle(
+            Util::Handle::DEAD);
+      } else {
+        // PERF: cache this and not search it every frame
+        return Renderer::EditorImage::find_by_name(N(filetype_file));
+      }
     }
 
     Util::List<Util::Handle> g_SelectedHandles;
@@ -1755,19 +1767,20 @@ namespace Low {
             Core::Component::ConvexHullCollider::type_id());
       }
       {
-        AssetCreation::register_directory("New directory",
-                                          "EmptyFolder");
         AssetCreation::register_default<Core::UI::WidgetAsset>(
-            "New UI-Widget", N(Widget), AssetType::UiWidget);
+            "New UI-Widget", N(Widget), N(UI),
+            Util::Identifier(N(Low), N(UiWidget)));
         AssetCreation::register_default<Renderer::Material>(
-            "New Material", N(Material), AssetType::Material);
+            "New Material", N(Material), N(Rendering),
+            Util::Identifier(N(Low), N(Material)));
 
         {
           AssetCreation::Action l_Action;
           l_Action.id = N(new_gameplay_system);
           l_Action.label = "New Gameplay System";
-          l_Action.assetType = AssetType::Flode;
-          l_Action.priority = 90;
+          l_Action.assetTypeIdentifier =
+              Util::Identifier(N(Low), N(Flode));
+          l_Action.category = N(Gameplay), l_Action.priority = 90;
           l_Action.defaultName = N(GameplaySystem);
           l_Action.create =
               [](const AssetCreation::Context &p_Context,

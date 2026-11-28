@@ -537,7 +537,8 @@ namespace Low {
     }
 
     bool SearchField(Util::String p_Label, char *p_SearchString,
-                     int p_Length, ImVec2 p_IconOffset)
+                     int p_Length, ImVec2 p_IconOffset,
+                     float p_Width)
     {
       Gui::Theme &l_Theme = Gui::theme_get_current();
 
@@ -547,8 +548,10 @@ namespace Low {
       const float frame_height = 27.0f;
 
       ImVec2 pos = ImGui::GetCursorScreenPos();
-      ImVec2 total_size =
-          ImVec2(200.0f, frame_height); // Or calc width if dynamic
+      const float l_Width = p_Width > 0.0f
+                                ? p_Width
+                                : ImGui::GetContentRegionAvail().x;
+      ImVec2 total_size = ImVec2(l_Width, frame_height);
 
       ImGuiWindow *window = ImGui::GetCurrentWindow();
       if (window->SkipItems)

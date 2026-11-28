@@ -83,15 +83,15 @@ namespace Low {
       l_DrawList->AddRectFilled(
           l_Start, ImVec2(l_Start.x + 3.0f, l_End.y),
           Gui::color_to_imcolor(
-              get_color_for_asset_type(p_Action.assetType)),
+              get_color_for_asset_type(p_Action.assetTypeIdentifier)),
           l_Rounding, ImDrawFlags_RoundCornersLeft);
 
       const ImVec2 l_IconMin(l_Start.x + 10.0f, l_Start.y + 5.0f);
       const ImVec2 l_IconMax(l_IconMin.x + l_PreviewSize,
                              l_IconMin.y + l_PreviewSize);
 
-      Renderer::EditorImage l_Image =
-          get_editor_image_for_asset_type(p_Action.assetType);
+      Renderer::EditorImage l_Image = get_editor_image_for_asset_type(
+          p_Action.assetTypeIdentifier);
       if (l_Image.is_alive() &&
           l_Image.get_state() == Renderer::TextureState::LOADED &&
           l_Image.get_gpu().is_imgui_texture_initialized()) {
@@ -119,7 +119,7 @@ namespace Low {
           p_Action.label.c_str(), nullptr, nullptr);
 
       const Util::String l_TypeName = Util::StringHelper::to_upper(
-          get_asset_type_name(p_Action.assetType));
+          get_asset_type_name(p_Action.assetTypeIdentifier));
       ImVec4 l_TypeColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
       l_TypeColor.w = 0.3f;
       ImGui::PushFont(Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
@@ -281,7 +281,7 @@ namespace Low {
         if (i_Result.clicked) {
         }
         if (i_Result.doubleClicked) {
-          i_AssetType->open(i_FileId);
+          i_AssetType->open_asset_file(i_FileId);
         }
         if (i_Result.rightClicked) {
           Util::AssetManager::Bundle i_Bundle;
@@ -319,13 +319,25 @@ namespace Low {
         return;
       }
 
-      ImGui::BeginChild("Categories",
-                        ImVec2(200, ImGui::GetContentRegionAvail().y),
-                        true, 0);
+      ImGui::PushStyleColor(
+          ImGuiCol_ChildBg,
+          ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
+      ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 6.0f);
+      ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,
+                          ImVec2(8.0f, 10.0f));
+      ImGui::BeginChild(
+          "Categories", ImVec2(200, ImGui::GetContentRegionAvail().y),
+          false, ImGuiWindowFlags_AlwaysUseWindowPadding);
+      ImGui::PopStyleVar(2);
+      ImGui::PopStyleColor();
 
       {
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
+                            ImVec2(8.0f, 5.0f));
         render_directory_list(get_asset_data_directory_id(), "Game",
                               true);
+        ImGui::PopStyleVar(2);
       }
 
       ImGui::EndChild();
@@ -364,77 +376,113 @@ namespace Low {
 
         const Gui::Theme &l_Theme = Gui::theme_get_current();
 
+        const float l_PadX = 10.0f;
+        const float l_CrumbHeight = 26.0f;
+        const float l_CrumbPadX = 8.0f;
+        const float l_ChevronWidth = 18.0f;
+
+        ImGui::PushStyleColor(
+            ImGuiCol_ChildBg,
+            ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 6.0f);
+        ImGui::BeginChild(
+            "Toolbar",
+            ImVec2(ImGui::GetContentRegionAvail().x, l_ToolbarHeight),
+            false,
+            ImGuiWindowFlags_NoScrollbar |
+                ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor();
+
         ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
-        ImVec2 l_Cursor = ImGui::GetCursorScreenPos();
-        ImRect l_Rect(l_Cursor,
-                      {l_Cursor.x + ImGui::GetContentRegionAvail().x,
-                       l_Cursor.y + l_ToolbarHeight});
+        const ImVec2 l_Origin = ImGui::GetWindowPos();
+        const float l_Width = ImGui::GetWindowSize().x;
+        const float l_CrumbY =
+            l_Origin.y + (l_ToolbarHeight - l_CrumbHeight) * 0.5f;
 
-        l_DrawList->AddRectFilled(
-            l_Rect.Min, l_Rect.Max,
-            ImGui::GetColorU32(ImGuiCol_FrameBg));
+        // Filter button, right aligned and vertically centered
+        {
+          // Mirrors the size computation in Gui::Button
+          const ImVec2 l_FilterLabelSize =
+              ImGui::CalcTextSize("Filter");
+          const float l_FilterWidth =
+              15.0f + l_FilterLabelSize.x + 7.0f + 20.0f;
+          const float l_FilterHeight =
+              LOW_MATH_MAX(15.0f, l_FilterLabelSize.y) + 10.0f;
 
-        ImGui::BeginChild("Toolbar",
-                          ImVec2(ImGui::GetContentRegionAvail().x,
-                                 l_ToolbarHeight));
+          ImGui::SetCursorPos(
+              ImVec2(l_Width - l_FilterWidth - l_PadX,
+                     (l_ToolbarHeight - l_FilterHeight) * 0.5f));
+          if (Gui::Button("Filter", false, ICON_LC_FILTER)) {
+            ImGui::OpenPopup("Filterpopup");
+          }
+        }
 
         if (ImGui::BeginPopup("Filterpopup")) {
           Gui::Checkbox("Show directories", &m_ShowDirectories);
           ImGui::EndPopup();
         }
 
-        l_DrawList = ImGui::GetWindowDrawList();
-        ImGui::Dummy(ImVec2(0, 2));
+        // Breadcrumbs
+        {
+          float i_X = l_Origin.x + l_PadX;
+          const float l_TextOffsetY =
+              (l_CrumbHeight - ImGui::GetTextLineHeight()) * 0.5f;
 
-        ImGui::Dummy(ImVec2(2, 0));
-        ImGui::SameLine();
+          for (int i = l_Breadcrumbs.size() - 1; i >= 0; --i) {
+            const bool i_Last = i == 0;
+            const char *i_Label = l_Breadcrumbs[i].label.c_str();
 
-        if (Gui::Button("Filter", false, ICON_LC_FILTER)) {
-          ImGui::OpenPopup("Filterpopup");
+            const ImVec2 i_TextSize = ImGui::CalcTextSize(i_Label);
+            const ImVec2 i_Size(i_TextSize.x + l_CrumbPadX * 2.0f,
+                                l_CrumbHeight);
+
+            ImGui::SetCursorScreenPos(ImVec2(i_X, l_CrumbY));
+            ImGui::PushID(i);
+            ImGui::InvisibleButton("crumb", i_Size);
+            ImGui::PopID();
+
+            const bool i_Hovered = ImGui::IsItemHovered();
+            const bool i_Held = ImGui::IsItemActive();
+            if (ImGui::IsItemClicked()) {
+              m_SelectedDirectory = l_Breadcrumbs[i].directory_id;
+            }
+            if (i_Hovered) {
+              ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            }
+
+            if (i_Hovered || i_Held) {
+              l_DrawList->AddRectFilled(
+                  ImVec2(i_X, l_CrumbY),
+                  ImVec2(i_X + i_Size.x, l_CrumbY + i_Size.y),
+                  Gui::color_to_imcolor(i_Held ? l_Theme.buttonActive
+                                               : l_Theme.buttonHover),
+                  4.0f);
+            }
+
+            l_DrawList->AddText(
+                ImVec2(i_X + l_CrumbPadX, l_CrumbY + l_TextOffsetY),
+                Gui::color_to_imcolor((i_Last || i_Hovered)
+                                          ? l_Theme.text
+                                          : l_Theme.subtext),
+                i_Label);
+
+            i_X += i_Size.x;
+
+            if (!i_Last) {
+              const ImVec2 i_ChevronSize =
+                  ImGui::CalcTextSize(ICON_LC_CHEVRON_RIGHT);
+              l_DrawList->AddText(
+                  ImVec2(
+                      i_X + (l_ChevronWidth - i_ChevronSize.x) * 0.5f,
+                      l_CrumbY +
+                          (l_CrumbHeight - i_ChevronSize.y) * 0.5f),
+                  Gui::color_to_imcolor(l_Theme.textDisabled),
+                  ICON_LC_CHEVRON_RIGHT);
+              i_X += l_ChevronWidth;
+            }
+          }
         }
-
-        ImGui::SameLine();
-        ImGui::BeginGroup();
-
-        ImGui::Dummy(ImVec2(0, 1));
-
-        for (int i = l_Breadcrumbs.size() - 1; i >= 0; --i) {
-          const bool i_Last = i == 0;
-
-          Math::Color i_TextColor =
-              i_Last ? l_Theme.text : l_Theme.subtext;
-
-          const ImVec2 i_Cursor = ImGui::GetCursorScreenPos();
-
-          const ImVec2 i_TextSize =
-              ImGui::CalcTextSize(l_Breadcrumbs[i].label.c_str());
-
-          ImGui::InvisibleButton(l_Breadcrumbs[i].label.c_str(),
-                                 i_TextSize);
-          const bool i_Hovered = ImGui::IsItemHovered();
-          if (ImGui::IsItemClicked()) {
-            m_SelectedDirectory = l_Breadcrumbs[i].directory_id;
-          }
-
-          l_DrawList->AddText(i_Cursor,
-                              Gui::color_to_imcolor(i_TextColor),
-                              l_Breadcrumbs[i].label.c_str());
-          if (i_Hovered) {
-            const float y = i_Cursor.y + i_TextSize.y + 1.0f;
-            l_DrawList->AddLine(ImVec2(i_Cursor.x, y),
-                                ImVec2(i_Cursor.x + i_TextSize.x, y),
-                                Gui::color_to_imcolor(i_TextColor),
-                                1.0f);
-          }
-
-          if (!i_Last) {
-            ImGui::SameLine();
-            ImGui::Text("/");
-            ImGui::SameLine();
-          }
-        }
-
-        ImGui::EndGroup();
 
         ImGui::EndChild();
       }

@@ -332,29 +332,13 @@ namespace Low {
       return l_Accepted;
     }
 
-    AssetCardResult asset_card(const AssetFileId p_Id)
-    {
-      AssetFile l_AssetFile;
-      if (!find_asset_file(p_Id, l_AssetFile)) {
-        AssetCardResult l_Result;
-        return l_Result;
-      }
-      return asset_card(l_AssetFile);
-    }
-
     const ImVec2 g_AssetCardSize(140, 180);
 
-    AssetCardResult asset_card(const AssetFile &p_AssetFile)
+    static AssetCardResult
+    draw_asset_card(const AssetTypeMetadata &p_AssetType,
+                    Renderer::EditorImage p_Image, const char *p_Name)
     {
       AssetCardResult result{};
-
-      const AssetTypeMetadata *l_AssetType =
-          find_asset_type(p_AssetFile.asset_type_identifier);
-      if (!l_AssetType) {
-        return result;
-      }
-
-      ImGui::PushID(p_AssetFile.id);
 
       const float l_Rounding = 6.0f;
 
@@ -385,7 +369,7 @@ namespace Low {
         // Parameters (tweak as you like)
         const float stripe_h = 8.0f; // thickness of the stripe
         const ImU32 stripe_col =
-            Gui::color_to_imcolor(l_AssetType->get_color());
+            Gui::color_to_imcolor(p_AssetType.get_color());
 
         // Stripe rect (bottom of the card)
         ImVec2 stripe_min(pos.x, card_max.y - stripe_h);
@@ -412,8 +396,7 @@ namespace Low {
           ImVec2(pos.x + g_AssetCardSize.x, pos.y + thumb_h);
       ImVec2 img_max = ImVec2(pos.x + thumb_h, pos.y + thumb_h);
 
-      Renderer::EditorImage l_EditorImage =
-          l_AssetType->get_editor_image(p_AssetFile.id);
+      Renderer::EditorImage l_EditorImage = p_Image;
 
       const float l_FallbackSize = thumb_h * 0.7f;
 
@@ -457,7 +440,6 @@ namespace Low {
       // Filename
       float text_y = thumb_max.y + l_Padding.y;
       {
-        const char *name_str = p_AssetFile.display_name.c_str();
         ImVec2 name_pos =
             ImVec2(pos.x + l_Padding.x, thumb_max.y + l_Padding.y);
 
@@ -476,16 +458,15 @@ namespace Low {
             name_pos,          // top-left pos
             clip_max,          // max pos (text won't go beyond)
             clip_max.x,        // ellipsis max x
-            name_str, nullptr, // text
+            p_Name, nullptr,   // text
             nullptr            // wrap width
         );
       }
 
       {
-        const char *type_str = Util::StringHelper::to_upper(
-                                   l_AssetType->get_display_name())
-                                   .c_str();
-        ImVec2 type_size = ImGui::CalcTextSize(type_str);
+        const Util::String type_str = Util::StringHelper::to_upper(
+            p_AssetType.get_display_name());
+        ImVec2 type_size = ImGui::CalcTextSize(type_str.c_str());
         ImVec2 type_pos(pos.x + l_Padding.x,
                         card_max.y - style.FramePadding.y -
                             type_size.y - 6.0f);
@@ -493,13 +474,119 @@ namespace Low {
         l_Color.w = 0.3f;
         ImGui::PushFont(
             Gui::Fonts::UI(14, Gui::Fonts::Weight::Light));
-        dl->AddText(type_pos, ImColor(l_Color), type_str);
+        dl->AddText(type_pos, ImColor(l_Color), type_str.c_str());
         ImGui::PopFont();
       }
 
+      return result;
+    }
+
+    AssetCardResult asset_card(const AssetFileId p_Id)
+    {
+      AssetFile l_AssetFile;
+      if (!find_asset_file(p_Id, l_AssetFile)) {
+        AssetCardResult l_Result;
+        return l_Result;
+      }
+      return asset_card(l_AssetFile);
+    }
+
+    AssetCardResult asset_card(const AssetFile &p_AssetFile)
+    {
+      const AssetTypeMetadata *l_AssetType =
+          find_asset_type(p_AssetFile.asset_type_identifier);
+      if (!l_AssetType) {
+        return {};
+      }
+
+      ImGui::PushID(p_AssetFile.id);
+      const AssetCardResult l_Result = draw_asset_card(
+          *l_AssetType,
+          l_AssetType->get_editor_image_for_asset_file(
+              p_AssetFile.id),
+          p_AssetFile.display_name.c_str());
       ImGui::PopID();
 
-      return result;
+      return l_Result;
+    }
+
+    AssetCardResult asset_row(const AssetTypeMetadata &p_AssetType,
+                              Util::Handle p_Handle,
+                              const char *p_Name)
+    {
+      AssetCardResult l_Result{};
+
+      const float l_Height = 32.0f;
+      const float l_Rounding = 6.0f;
+      const float l_Padding = 10.0f;
+      const float l_SwatchSize = 10.0f;
+
+      ImGui::PushID((int)p_Handle.get_index());
+
+      const ImVec2 l_Size(
+          LOW_MATH_MAX(ImGui::GetContentRegionAvail().x, 1.0f),
+          l_Height);
+      const ImVec2 l_Min = ImGui::GetCursorScreenPos();
+      const ImVec2 l_Max = l_Min + l_Size;
+
+      ImGui::InvisibleButton("asset_row_btn", l_Size);
+      l_Result.hovered = ImGui::IsItemHovered();
+      l_Result.clicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
+      l_Result.doubleClicked =
+          l_Result.hovered &&
+          ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+      l_Result.rightClicked =
+          ImGui::IsItemClicked(ImGuiMouseButton_Right);
+
+      ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
+
+      l_DrawList->AddRectFilled(
+          l_Min, l_Max,
+          ImGui::GetColorU32(l_Result.hovered ? ImGuiCol_HeaderHovered
+                                              : ImGuiCol_FrameBg),
+          l_Rounding);
+      l_DrawList->AddRect(l_Min, l_Max,
+                          ImGui::GetColorU32(ImGuiCol_Border),
+                          l_Rounding);
+
+      const ImVec2 l_SwatchMin(
+          l_Min.x + l_Padding,
+          l_Min.y + (l_Height - l_SwatchSize) * 0.5f);
+      l_DrawList->AddRectFilled(
+          l_SwatchMin,
+          l_SwatchMin + ImVec2(l_SwatchSize, l_SwatchSize),
+          Gui::color_to_imcolor(p_AssetType.get_color()), 2.0f);
+
+      const ImVec2 l_TextMin(
+          l_SwatchMin.x + l_SwatchSize + l_Padding,
+          l_Min.y + (l_Height - ImGui::GetTextLineHeight()) * 0.5f);
+      const ImVec2 l_TextMax(l_Max.x - l_Padding,
+                             l_TextMin.y +
+                                 ImGui::GetTextLineHeight());
+      ImGui::RenderTextEllipsis(l_DrawList, l_TextMin, l_TextMax,
+                                l_TextMax.x, p_Name, nullptr,
+                                nullptr);
+
+      ImGui::PopID();
+
+      return l_Result;
+    }
+
+    AssetCardResult
+    asset_element(const AssetTypeMetadata &p_AssetType,
+                  Util::Handle p_Handle, const char *p_Name)
+    {
+      if (!p_AssetType.provides_editor_image()) {
+        return asset_row(p_AssetType, p_Handle, p_Name);
+      }
+
+      ImGui::PushID((int)p_Handle.get_index());
+      const AssetCardResult l_Result = draw_asset_card(
+          p_AssetType,
+          p_AssetType.get_editor_image_for_handle(p_Handle), p_Name);
+      ImGui::PopID();
+
+      return l_Result;
     }
 
     AssetCardResult folder_card(const AssetDirectoryId p_Id)
@@ -529,47 +616,52 @@ namespace Low {
       const Gui::Theme &l_Theme = Gui::theme_get_current();
       ImDrawList *l_DrawList = ImGui::GetWindowDrawList();
 
-      // Draw the icon inside the upper portion of the card's hit area.
       ImFont *l_IconFont = Gui::Fonts::UI(40);
-      const float l_IconSize = 96.0f;
+      const float l_IconSize = 80.0f;
       const ImVec2 l_IconExtent = l_IconFont->CalcTextSizeA(
           l_IconSize, std::numeric_limits<float>::max(), 0.0f,
-          ICON_LC_FOLDER);
+          ICON_CI_FOLDER);
       const ImVec2 l_IconPos(
           l_Pos.x + (g_AssetCardSize.x - l_IconExtent.x) * 0.5f,
-          l_Pos.y + (132.0f - l_IconExtent.y) * 0.5f);
-      l_DrawList->AddText(l_IconFont, l_IconSize, l_IconPos,
-                          Gui::color_to_imcolor(l_Theme.text),
-                          ICON_LC_FOLDER);
+          l_Pos.y + (172.0f - l_IconExtent.y) * 0.5f);
+      l_DrawList->AddText(
+          l_IconFont, l_IconSize, l_IconPos,
+          Gui::color_to_imcolor(
+              l_Result.hovered ? l_Theme.text : l_Theme.textDisabled),
+          ICON_CI_FOLDER);
 
-      const ImVec2 l_PillMin(l_Pos.x + 8.0f, l_Pos.y + 118.0f);
+      const float l_PillHeight = 30.0f;
+      const ImVec2 l_PillMin(l_Pos.x + 8.0f,
+                             l_Pos.y + g_AssetCardSize.y - 24.0f -
+                                 l_PillHeight);
       const ImVec2 l_PillMax(l_Pos.x + g_AssetCardSize.x - 8.0f,
-                             l_PillMin.y + 30.0f);
+                             l_PillMin.y + l_PillHeight);
       const ImU32 l_PillColor = Gui::color_to_imcolor(
-          l_Result.hovered ? l_Theme.buttonHover : l_Theme.button);
+          l_Result.hovered ? l_Theme.headerHover : l_Theme.input);
       l_DrawList->AddRectFilled(l_PillMin, l_PillMax, l_PillColor,
-                                15.0f);
+                                6.0f);
 
       ImGui::PushFont(Gui::Fonts::UI(17));
       const char *l_Name = p_Directory.display_name.c_str();
       const ImVec2 l_NameSize = ImGui::CalcTextSize(l_Name);
-      const ImVec2 l_TextMin(l_PillMin.x + 8.0f,
-                             l_PillMin.y +
-                                 (30.0f - ImGui::GetTextLineHeight()) *
-                                     0.5f);
+      const ImVec2 l_TextMin(
+          l_PillMin.x + 8.0f,
+          l_PillMin.y +
+              (l_PillHeight - ImGui::GetTextLineHeight()) * 0.5f);
       const ImVec2 l_TextMax(l_PillMax.x - 8.0f,
-                             l_TextMin.y + ImGui::GetTextLineHeight());
+                             l_TextMin.y +
+                                 ImGui::GetTextLineHeight());
       const float l_TextWidth = l_TextMax.x - l_TextMin.x;
       const ImVec2 l_TextPos(
-          l_TextMin.x +
-              (l_NameSize.x < l_TextWidth
-                   ? (l_TextWidth - l_NameSize.x) * 0.5f
-                   : 0.0f),
+          l_TextMin.x + (l_NameSize.x < l_TextWidth
+                             ? (l_TextWidth - l_NameSize.x) * 0.5f
+                             : 0.0f),
           l_TextMin.y);
       ImGui::PushStyleColor(ImGuiCol_Text,
                             Gui::color_to_imvec4(l_Theme.text));
       ImGui::RenderTextEllipsis(l_DrawList, l_TextPos, l_TextMax,
-                                l_TextMax.x, l_Name, nullptr, nullptr);
+                                l_TextMax.x, l_Name, nullptr,
+                                nullptr);
       ImGui::PopStyleColor();
       ImGui::PopFont();
 

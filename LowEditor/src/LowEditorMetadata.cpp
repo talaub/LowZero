@@ -1,6 +1,7 @@
 #include "LowEditorMetadata.h"
 
 #include "LowEditor.h"
+#include "LowEditorAssets.h"
 #include "LowEditorInternal.h"
 #include "LowGuiThemes.h"
 #include "LowRendererEditorImage.h"
@@ -80,9 +81,29 @@ namespace Low {
       g_AssetMetadata[p_Metadata->get_identifier()] = p_Metadata;
     }
 
-    Renderer::EditorImage AssetTypeMetadata::get_editor_image(
+    Renderer::EditorImage
+    AssetTypeMetadata::get_editor_image_for_asset_file(
         const AssetFileId p_FileId) const
     {
+      AssetFile l_AssetFile;
+      if (!find_asset_file(p_FileId, l_AssetFile)) {
+        return get_editor_image_for_handle(Util::Handle::DEAD);
+      }
+
+      Util::AssetManager::Bundle l_Bundle;
+      if (!Util::AssetManager::find_bundle_by_id(
+              l_AssetFile.bundle_id, l_Bundle)) {
+        return get_editor_image_for_handle(Util::Handle::DEAD);
+      }
+
+      return get_editor_image_for_handle(l_Bundle.handle);
+    }
+
+    Renderer::EditorImage
+    AssetTypeMetadata::get_editor_image_for_handle(
+        Util::Handle p_Handle) const
+    {
+      // PERF: Maybe cache?
       return Renderer::EditorImage::find_by_name(N(filetype_file));
     }
 
@@ -96,7 +117,24 @@ namespace Low {
       return "File";
     }
 
-    bool AssetTypeMetadata::open(const AssetFileId p_FileId) const
+    bool AssetTypeMetadata::belongs_to(const u16 p_TypeId) const
+    {
+      return false;
+    }
+
+    bool AssetTypeMetadata::open_handle(Util::Handle p_Handle) const
+    {
+      if (!p_Handle.generic_alive_check()) {
+        return false;
+      }
+
+      open_widget_for_handle(p_Handle);
+
+      return true;
+    }
+
+    bool AssetTypeMetadata::open_asset_file(
+        const AssetFileId p_FileId) const
     {
       AssetFile l_AssetFile;
       const bool l_Found = find_asset_file(p_FileId, l_AssetFile);
@@ -114,12 +152,11 @@ namespace Low {
         return false;
       }
 
-      if (!l_Bundle.handle.generic_alive_check()) {
-        return false;
-      }
+      return open_handle(l_Bundle.handle);
+    }
 
-      open_widget_for_handle(l_Bundle.handle);
-
+    bool AssetTypeMetadata::provides_editor_image() const
+    {
       return true;
     }
 
@@ -143,6 +180,20 @@ namespace Low {
       }
 
       return l_Bundle.handle;
+    }
+
+    Util::Identifier find_asset_type_for_typeid(const u16 p_TypeId)
+    {
+      for (const auto [i_Identifier, i_AssetTypeMetadata] :
+           g_AssetMetadata) {
+        const bool i_BelongsTo =
+            i_AssetTypeMetadata->belongs_to(p_TypeId);
+
+        if (i_BelongsTo) {
+          return i_Identifier;
+        }
+      }
+      return Util::Identifier();
     }
 
     Util::Identifier find_matching_asset_type(
@@ -173,5 +224,28 @@ namespace Low {
 
       return l_Pos->second;
     }
+
+    Renderer::EditorImage
+    get_editor_image_for_handle(Util::Handle p_Handle)
+    {
+      Util::Identifier l_AssetTypeIdentifier =
+          find_asset_type_for_typeid(p_Handle.get_type());
+
+      if (!l_AssetTypeIdentifier.is_valid()) {
+        // PERF: cache this and not search it every frame
+        return Renderer::EditorImage::find_by_name(N(filetype_file));
+      }
+
+      const AssetTypeMetadata *l_AssetType =
+          find_asset_type(l_AssetTypeIdentifier);
+
+      if (!l_AssetType) {
+        // PERF: cache this and not search it every frame
+        return Renderer::EditorImage::find_by_name(N(filetype_file));
+      }
+
+      return l_AssetType->get_editor_image_for_handle(p_Handle);
+    }
+
   } // namespace Editor
 } // namespace Low

@@ -2,9 +2,12 @@
 
 #include "LowMath.h"
 #include "LowUtilAssert.h"
+#include "LowUtilLogger.h"
 #include "LowUtilYaml.h"
 #include "LowUtilVariant.h"
 #include "LowUtilHandle.h"
+
+#include <filesystem>
 
 namespace Low {
   namespace Util {
@@ -142,6 +145,12 @@ namespace Low {
 
       void write_yaml_file(const char *p_Path, Node &p_Node)
       {
+        const std::filesystem::path l_ParentPath =
+            std::filesystem::path(p_Path).parent_path();
+        if (!l_ParentPath.empty()) {
+          std::filesystem::create_directories(l_ParentPath);
+        }
+
         Yaml::Node l_YamlNode;
         l_YamlNode = p_Node;
         Yaml::write_file(p_Path, l_YamlNode);
@@ -241,22 +250,24 @@ namespace Low {
           p_Node["value"] = p_Variant.as_string();
         } else if (p_Variant.get_type() == VariantType::EnumValue) {
           p_Node["type"] = "Enum";
-          const TypeIdentifier l_Identifier = p_Variant.get_identity();
+          const TypeIdentifier l_Identifier =
+              p_Variant.get_identity();
           if (static_cast<u64>(l_Identifier) != 0) {
             p_Node["identifier"] =
                 l_Identifier.operator String().c_str();
-            p_Node["value"] =
-                get_enum_info(l_Identifier)
-                    .entry_name(
-                        static_cast<u8>(p_Variant.get_enum_value()))
-                    .c_str();
+            p_Node["value"] = get_enum_info(l_Identifier)
+                                  .entry_name(static_cast<u8>(
+                                      p_Variant.get_enum_value()))
+                                  .c_str();
           } else {
             p_Node["value"] = p_Variant.get_enum_value();
           }
         } else if (p_Variant.get_type() == VariantType::StructValue) {
-          const TypeIdentifier l_Identifier = p_Variant.get_identity();
+          const TypeIdentifier l_Identifier =
+              p_Variant.get_identity();
           p_Node["type"] = "Struct";
-          p_Node["identifier"] = l_Identifier.operator String().c_str();
+          p_Node["identifier"] =
+              l_Identifier.operator String().c_str();
           get_struct_info(l_Identifier)
               .serialize(p_Node["value"], p_Variant.get_data());
         } else if (p_Variant.get_type() == VariantType::ListValue) {

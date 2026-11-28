@@ -31,7 +31,8 @@ namespace Low {
     bool LOW_GUI_API SearchField(Util::String p_Label,
                                  char *p_SearchString, int p_Length,
                                  ImVec2 p_IconOffset = ImVec2(0.0f,
-                                                              0.0f));
+                                                              0.0f),
+                                 float p_Width = 0.0f);
 
     bool LOW_GUI_API Checkbox(const char *label, bool *v,
                               float p_Scale = 1.0f);
