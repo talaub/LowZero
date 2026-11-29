@@ -1,3 +1,4 @@
+#include "LowCoreScripting.h"
 #include "LowUtilFileSystem.h"
 #include <iostream>
 
@@ -355,6 +356,9 @@ int run_low(bool p_IsHost, Low::Util::String p_ProjectPath)
 
   Lowder::Splash::set_status("Setting up scene...");
   setup_scene();
+
+  Lowder::Splash::set_status("Loading scripts...");
+  Low::Core::Scripting::initialize();
 
   Lowder::Splash::set_status("Initializing editor...");
   Low::Editor::initialize();

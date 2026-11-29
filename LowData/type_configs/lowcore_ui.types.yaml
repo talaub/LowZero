@@ -79,6 +79,8 @@ types:
     name_editable: true
     scripting_expose: true
     unique_id: true
+    asset:
+      manual_registration: true
     properties:
       state:
         type: Low::Core::UI::LoadState

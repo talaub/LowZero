@@ -10,6 +10,7 @@
 #include "LowUtilHashing.h"
 #include "LowUtilSerialization.h"
 #include "LowUtilObserverManager.h"
+#include "LowUtilAssetManager.h"
 
 // LOW_CODEGEN:BEGIN:CUSTOM:SOURCE_CODE
 
@@ -966,6 +967,7 @@ namespace Low {
         }
         ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER,
                                                           l_TypeInfo);
+
         // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
 
         {

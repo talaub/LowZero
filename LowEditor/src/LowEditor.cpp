@@ -1127,6 +1127,10 @@ namespace Low {
       if (p_Node["saveable"]) {
         p_Metadata.saveable = p_Node["saveable"].as<bool>();
       }
+      if (p_Node["no_asset_delete"]) {
+        p_Metadata.no_asset_delete =
+            p_Node["no_asset_delete"].as<bool>();
+      }
       p_Metadata.hasIcon = false;
       if (p_Node["icon"]) {
         p_Metadata.hasIcon = true;
@@ -1463,6 +1467,25 @@ namespace Low {
         if (Util::Handle::is_registered_type(i_Metadata.identifier)) {
           i_Metadata.typeId =
               Util::Handle::type_id(i_Metadata.identifier);
+        }
+
+        i_Metadata.isAsset = false;
+        if (i_TypeNode["asset"]) {
+          i_Metadata.isAsset = true;
+
+          Util::Serial::Node &i_AssetNode = i_TypeNode["asset"];
+
+          if (i_AssetNode["split"]) {
+            i_Metadata.asset.split = i_AssetNode["split"].as<bool>();
+          }
+          if (i_AssetNode["suffix"]) {
+            i_Metadata.asset.suffix =
+                i_AssetNode["suffix"].as<Util::String>();
+          }
+          if (i_AssetNode["path"]) {
+            i_Metadata.asset.path =
+                i_AssetNode["path"].as<Util::String>();
+          }
         }
 
         i_Metadata.namespaces = l_Namespaces;

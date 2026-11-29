@@ -11,6 +11,7 @@
 #include "LowUtilAssetManager.h"
 #include "LowUtilContainers.h"
 #include "LowUtilHandle.h"
+#include "LowUtilLogger.h"
 #include "imgui.h"
 
 #include "LowUtilHashing.h"

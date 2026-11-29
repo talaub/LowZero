@@ -63,6 +63,18 @@ namespace Low {
       if (p_Message == WM_NCCALCSIZE &&
           g_MainWindow.customDecorations &&
           p_Hwnd == static_cast<HWND>(g_MainWindow.nativeHandle)) {
+        if (IsZoomed(p_Hwnd)) {
+          // rgrc[0] comes first, so this is valid for both wParam values
+          RECT *l_Rect = reinterpret_cast<RECT *>(p_LParam);
+
+          MONITORINFO l_MonitorInfo{};
+          l_MonitorInfo.cbSize = sizeof(MONITORINFO);
+          if (GetMonitorInfo(
+                  MonitorFromRect(l_Rect, MONITOR_DEFAULTTONEAREST),
+                  &l_MonitorInfo)) {
+            *l_Rect = l_MonitorInfo.rcWork;
+          }
+        }
         return 0;
       }
 
@@ -84,10 +96,13 @@ namespace Low {
           return HTCLIENT;
         }
 
-        const bool l_Left = l_Point.x < l_Border;
-        const bool l_Right = l_Point.x >= l_Width - l_Border;
-        const bool l_Top = l_Point.y < l_Border;
-        const bool l_Bottom = l_Point.y >= l_Height - l_Border;
+        const bool l_Resizable = !IsZoomed(p_Hwnd);
+        const bool l_Left = l_Resizable && l_Point.x < l_Border;
+        const bool l_Right =
+            l_Resizable && l_Point.x >= l_Width - l_Border;
+        const bool l_Top = l_Resizable && l_Point.y < l_Border;
+        const bool l_Bottom =
+            l_Resizable && l_Point.y >= l_Height - l_Border;
 
         if (l_Left && l_Top) {
           return HTTOPLEFT;
@@ -200,10 +215,14 @@ namespace Low {
         return SDL_HITTEST_NORMAL;
       }
 
-      const bool l_Left = p_Area->x < l_Border;
-      const bool l_Right = p_Area->x >= l_Width - l_Border;
-      const bool l_Top = p_Area->y < l_Border;
-      const bool l_Bottom = p_Area->y >= l_Height - l_Border;
+      const bool l_Resizable =
+          (SDL_GetWindowFlags(p_Window) & SDL_WINDOW_MAXIMIZED) == 0;
+      const bool l_Left = l_Resizable && p_Area->x < l_Border;
+      const bool l_Right =
+          l_Resizable && p_Area->x >= l_Width - l_Border;
+      const bool l_Top = l_Resizable && p_Area->y < l_Border;
+      const bool l_Bottom =
+          l_Resizable && p_Area->y >= l_Height - l_Border;
 
       if (l_Left && l_Top) {
         return SDL_HITTEST_RESIZE_TOPLEFT;

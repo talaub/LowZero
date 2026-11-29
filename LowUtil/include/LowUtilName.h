@@ -37,7 +37,7 @@ namespace Low {
       static const char *debug_string_or_null(uint32_t p_Index);
       static const char *debug_string(uint32_t p_Index);
 
-      static Name from_string(String p_String);
+      static Name from_string(const String &p_String);
 
       uint32_t m_Index;
     };

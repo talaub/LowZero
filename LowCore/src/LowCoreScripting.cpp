@@ -18,6 +18,7 @@ void register_lowcore_scripting();
 #include "LowUtilSerialization.h"
 #include "LowUtilString.h"
 #include "LowCoreScriptingSerializer.h"
+#include "LowCoreGameplaySystemScripting.h"
 
 #include <angelscript.h>
 #include <imgui.h>
@@ -846,7 +847,8 @@ namespace Low {
           const DelegateType l_Element =
               delegate_type_from_type_id(l_Info->GetSubTypeId());
           if (l_Element.is_valid() &&
-              l_Element.container == Util::RTTI::ContainerType::NONE) {
+              l_Element.container ==
+                  Util::RTTI::ContainerType::NONE) {
             l_Type = l_Element;
             l_Type.container = Util::RTTI::ContainerType::LIST;
           }
@@ -1880,7 +1882,8 @@ namespace Low {
         LOW_ASSERT(r >= 0, "Failed to reset namespace");
       }
 
-      void register_handle_type(const HandleTypeInfo &p_HandleTypeInfo)
+      void
+      register_handle_type(const HandleTypeInfo &p_HandleTypeInfo)
       {
         g_RegisteredHandleTypes.push_back(p_HandleTypeInfo);
       }
@@ -1890,9 +1893,10 @@ namespace Low {
         return g_RegisteredHandleTypes;
       }
 
-      bool find_registered_handle_type(
-          const Util::String &p_Namespace, const Util::String &p_Name,
-          Util::TypeIdentifier &p_Identifier)
+      bool
+      find_registered_handle_type(const Util::String &p_Namespace,
+                                  const Util::String &p_Name,
+                                  Util::TypeIdentifier &p_Identifier)
       {
         for (const HandleTypeInfo &i_Info : g_RegisteredHandleTypes) {
           if (i_Info.bind_namespace == p_Namespace &&
@@ -1979,6 +1983,14 @@ namespace Low {
       register_scripting_callback(Util::Function<void()> p_Callback)
       {
         g_ScriptingCallbacks.push_back(p_Callback);
+      }
+
+      void initialize()
+      {
+        GameplaySystemScripting::initialize();
+
+        ScriptAsset::initialize();
+        Scripting::initialize_as();
       }
     } // namespace Scripting
   }   // namespace Core

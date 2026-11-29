@@ -483,6 +483,7 @@ namespace Low {
       }
       ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER,
                                                         l_TypeInfo);
+
       // LOW_CODEGEN:BEGIN:CUSTOM:POSTINITIALIZE
 
       Util::AssetManager::AssetTypeBuilder l_Builder(N(Region),

@@ -12,6 +12,8 @@ types:
     no_auto_deserialize: true
     reference_counted: true
     unique_id: true
+    asset:
+      manual_registration: true
     properties:
       resource:
         type: Low::Renderer::MeshResource
@@ -250,6 +252,8 @@ types:
     unique_id: true
     no_auto_serialize: true
     no_auto_deserialize: true
+    asset:
+      manual_registration: true
     properties:
       gpu:
         type: GpuTexture
@@ -365,6 +369,8 @@ types:
     unique_id: true
     no_auto_serialize: true
     no_auto_deserialize: true
+    asset:
+      manual_registration: true
     properties:
       texture:
         type: Low::Renderer::Texture
@@ -501,6 +507,8 @@ types:
     private_make: true
     unique_id: true
     reference_counted: true
+    asset:
+      manual_registration: true
     dirty_flags:
       dirty:
         no_data: true
@@ -739,6 +747,8 @@ types:
 
   Model:
     unique_id: true
+    asset:
+      manual_registration: true
     properties:
       resource:
         type: Low::Renderer::ModelResource
@@ -790,6 +800,8 @@ types:
     scripting_expose: true
     unique_id: true
     reference_counted: true
+    asset:
+      manual_registration: true
     properties:
       state:
         type: Low::Renderer::SkeletonState
@@ -863,6 +875,8 @@ types:
     unique_id: true
     reference_counted: true
     scripting_expose: false
+    asset:
+      manual_registration: true
     properties:
       state:
         type: Low::Renderer::AnimationClipState

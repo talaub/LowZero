@@ -131,11 +131,6 @@ namespace Low {
         }
 
         if (l_FirstRun) {
-          GameplaySystemScripting::initialize();
-
-          ScriptAsset::initialize();
-          Scripting::initialize_as();
-
           load_gamemodes();
         }
 

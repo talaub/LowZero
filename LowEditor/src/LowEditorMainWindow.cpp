@@ -1,6 +1,7 @@
 #include "LowEditorMainWindow.h"
 #include "LowEditorThemeWidget.h"
 #include "LowEditorUiWidgetEditor.h"
+#include "LowUtilLogger.h"
 #include "LowUtilVersion.h"
 
 #include <iostream>
@@ -986,7 +987,8 @@ namespace Low {
       if (p_Info.added > 0) {
         ImGui::SameLine(0.0f, 8.0f);
         ImGui::PushStyleColor(
-            ImGuiCol_Text, Gui::color_to_imvec4(Gui::theme_get_current().add));
+            ImGuiCol_Text,
+            Gui::color_to_imvec4(Gui::theme_get_current().add));
         ImGui::Text(ICON_LC_FILE_PLUS " %u", p_Info.added);
         ImGui::PopStyleColor();
       }
@@ -1069,8 +1071,8 @@ namespace Low {
 
         ImGui::TextUnformatted(i_Job.label.c_str());
         if (!i_Job.detail.empty()) {
-          ImGui::PushStyleColor(ImGuiCol_Text,
-                                Gui::color_to_imvec4(l_Theme.subtext));
+          ImGui::PushStyleColor(
+              ImGuiCol_Text, Gui::color_to_imvec4(l_Theme.subtext));
           ImGui::TextUnformatted(i_Job.detail.c_str());
           ImGui::PopStyleColor();
         }
@@ -1158,8 +1160,8 @@ namespace Low {
                          Math::Color(0.0f, 0.7f, 0.73f, 1.0f));
             ImGui::SameLine(0.0f, 6.0f);
             ImGui::PushStyleColor(
-                ImGuiCol_Text,
-                Gui::color_to_imvec4(Gui::theme_get_current().subtext));
+                ImGuiCol_Text, Gui::color_to_imvec4(
+                                   Gui::theme_get_current().subtext));
             ImGui::TextUnformatted(l_JobText.c_str());
             ImGui::PopStyleColor();
           }
@@ -1322,6 +1324,17 @@ namespace Low {
           }
           register_editor_widget(
               i_Path, new TypeManagerWidget(it.second.typeId));
+        }
+        if (it.second.isAsset && !it.second.editor.no_asset_delete) {
+          Util::StringBuilder i_DeleteActionName;
+          i_DeleteActionName.append(it.second.module)
+              .append("_")
+              .append(it.second.name)
+              .append("_delete");
+          Low::Editor::TypeEditor::register_action(
+              it.second.typeId,
+              Low::Editor::TypeAction::init_delete_action(
+                  Util::Name::from_string(i_DeleteActionName.get())));
         }
       }
 
@@ -1508,5 +1521,5 @@ namespace Low {
       }
 
     } // namespace Helper
-  } // namespace Editor
+  }   // namespace Editor
 } // namespace Low

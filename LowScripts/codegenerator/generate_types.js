@@ -1261,6 +1261,9 @@ function generate_source(p_Type) {
   t += include("LowUtilHashing.h", n);
   t += include("LowUtilSerialization.h", n);
   t += include("LowUtilObserverManager.h", n);
+  if (p_Type.asset) {
+    t += include("LowUtilAssetManager.h", n);
+  }
   t += empty();
   if (p_Type.component) {
     t += include(`LowCorePrefabInstance.h`);
@@ -1928,7 +1931,7 @@ function generate_source(p_Type) {
     `ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER, l_TypeInfo);`,
   );
   t += empty();
-  if (p_Type.asset) {
+  if (p_Type.asset && !p_Type.asset.manual_registration) {
     t += line("{");
     t += generate_asset_registration(p_Type, l_OldCode, {});
     t += line("}");

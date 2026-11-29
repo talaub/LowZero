@@ -67,9 +67,17 @@ namespace Low {
       bool manager;
       bool saveable;
       bool hasIcon;
+      bool no_asset_delete = false;
       Util::Name iconName;
       Util::String icon;
       Util::String managerWidgetPath;
+    };
+
+    struct AssetBlockMetadata
+    {
+      bool split = false;
+      Util::String suffix = "";
+      Util::String path = "";
     };
 
     struct LOW_EDITOR_API TypeMetadata
@@ -95,6 +103,8 @@ namespace Low {
       Util::List<FunctionMetadata> functions;
       bool hasTypeInfo;
       bool hasUniqueId;
+      bool isAsset;
+      AssetBlockMetadata asset;
 
       u64 get_unique_id(Util::Handle p_Handle);
 

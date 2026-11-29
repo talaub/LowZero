@@ -138,6 +138,8 @@ namespace Low {
         VisualScriptTypeInfo visual_script_info;
       };
 
+      void LOW_CORE_API initialize();
+
       void LOW_CORE_API initialize_as();
       void LOW_CORE_API cleanup_as();
       void LOW_CORE_API test_as();
@@ -242,9 +244,10 @@ namespace Low {
             nullptr};
 
         return call_function_get_return_internal(
-            p_Module, p_Declaration, p_ReturnValue, sizeof(ReturnType),
-            l_ReturnKind, Detail::ScriptArgTraits<ReturnType>::key(),
-            l_Args, l_TypeKeys, sizeof...(TArgs));
+            p_Module, p_Declaration, p_ReturnValue,
+            sizeof(ReturnType), l_ReturnKind,
+            Detail::ScriptArgTraits<ReturnType>::key(), l_Args,
+            l_TypeKeys, sizeof...(TArgs));
       }
 
       template <typename TReturn, typename... TArgs>
@@ -305,9 +308,10 @@ namespace Low {
       LOW_CORE_API
       const Util::List<HandleTypeInfo> &get_registered_handle_types();
       LOW_CORE_API
-      bool find_registered_handle_type(
-          const Util::String &p_Namespace, const Util::String &p_Name,
-          Util::TypeIdentifier &p_Identifier);
+      bool
+      find_registered_handle_type(const Util::String &p_Namespace,
+                                  const Util::String &p_Name,
+                                  Util::TypeIdentifier &p_Identifier);
 
       LOW_CORE_API
       DelegateType delegate_type_from_type_id(const int p_TypeId);
