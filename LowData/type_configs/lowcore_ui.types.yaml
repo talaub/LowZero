@@ -18,6 +18,8 @@ types:
         type: ControllerType
         private_setter: true
         no_ref: true
+      bound_gameplay_systems:
+        type: Low::Util::Map<Util::Name, Util::Name>
     functions:
       make_code:
         static: true
@@ -60,13 +62,28 @@ types:
     no_auto_serialize: true
     no_auto_deserialize: true
     no_auto_duplicate: true
+    scripting_expose: true
     properties:
       value:
+        expose_scripting: false
         type: ControllerInstanceValue
       controller:
+        expose_scripting: false
         type: uint64_t
     functions:
       handle_click:
+        return_type: void
+        parameters:
+          - name: element
+            type: Low::Core::UI::Element
+            handle: true
+      handle_mouse_enter:
+        return_type: void
+        parameters:
+          - name: element
+            type: Low::Core::UI::Element
+            handle: true
+      handle_mouse_exit:
         return_type: void
         parameters:
           - name: element
@@ -79,6 +96,7 @@ types:
     name_editable: true
     scripting_expose: true
     unique_id: true
+    scripting_namespace: UI
     asset:
       manual_registration: true
     properties:
@@ -145,6 +163,14 @@ types:
         parameters:
           - name: canvas
             type: Low::Renderer::UiCanvas
+            handle: true
+      spawn_on_screen:
+        return_type: WidgetInstance
+        return_handle: true
+        expose_scripting: true
+        parameters:
+          - name: screen
+            type: Low::Core::UI::Screen
             handle: true
       spawn_element:
         return_type: Low::Core::UI::Element
@@ -245,8 +271,10 @@ types:
     no_auto_deserialize: true
     no_auto_duplicate: true
     scripting_expose: true
+    scripting_namespace: UI
     properties:
       root:
+        expose_scripting: true
         type: Low::Core::UI::Element
         handle: true
       elements:
@@ -278,6 +306,8 @@ types:
     name_editable: true
     no_auto_duplicate: true
     scripting_expose: true
+    scripting_namespace: UI
+    private_make: true
     header_imports:
       - LowMath.h
     source_imports:
@@ -316,7 +346,22 @@ types:
         type: Low::Renderer::UiCanvas
         handle: true
         editor_editable: true
+      render_view:
+        type: Low::Renderer::RenderView
+        hande: true
+        private_setter: true
     functions:
+      make:
+        return_type: Low::Core::UI::Screen
+        custom_marker: make_from_renderview
+        return_handle: true
+        static: true
+        parameters:
+          - name: name
+            type: Low::Util::Name
+          - name: renderView
+            type: Low::Renderer::RenderView
+            handle: true
       make_from_widget_asset:
         return_type: Low::Core::UI::Screen
         return_handle: true
@@ -326,6 +371,9 @@ types:
             type: Low::Util::Name
           - name: widgetAsset
             type: Low::Core::UI::WidgetAsset
+            handle: true
+          - name: renderView
+            type: Low::Renderer::RenderView
             handle: true
       add_element:
         return_type: void

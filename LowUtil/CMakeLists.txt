@@ -52,7 +52,7 @@ set_target_properties(LowUtil PROPERTIES OUTPUT_NAME "lowutil")
 source_group("Header Files" FILES ${INCLUDES})
 
 target_compile_definitions(LowUtil PRIVATE
-  LOW_MODULE_NAME="lowutil"
+  LOW_MODULE_NAME=lowutil
   lowutil_EXPORTS
   LOW_ENGINE_SOURCE_ROOT="${LOW_SOURCE_PATH}"
   LOW_COLOR_LOG

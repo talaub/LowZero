@@ -9,31 +9,34 @@
 #include <stdint.h>
 #include <string>
 
+#define LOW_STR_INNER(x) #x
+#define LOW_STR(x) LOW_STR_INNER(x)
+
 #define LOW_LOG_DEBUG                                                \
   Low::Util::Log::begin_log(Low::Util::Log::LogLevel::DEBUG,         \
-                            LOW_MODULE_NAME)
+                            LOW_STR(LOW_MODULE_NAME))
 #define LOW_LOG_INFO                                                 \
   Low::Util::Log::begin_log(Low::Util::Log::LogLevel::INFO,          \
-                            LOW_MODULE_NAME)
+                            LOW_STR(LOW_MODULE_NAME))
 #define LOW_LOG_WARN                                                 \
   Low::Util::Log::begin_log(Low::Util::Log::LogLevel::WARN,          \
-                            LOW_MODULE_NAME)
+                            LOW_STR(LOW_MODULE_NAME))
 #define LOW_LOG_ERROR                                                \
   Low::Util::Log::begin_log(Low::Util::Log::LogLevel::ERROR,         \
-                            LOW_MODULE_NAME)
+                            LOW_STR(LOW_MODULE_NAME))
 #define LOW_LOG_PROFILE                                              \
   Low::Util::Log::begin_log(Low::Util::Log::LogLevel::PROFILE,       \
-                            LOW_MODULE_NAME)
+                            LOW_STR(LOW_MODULE_NAME))
 #define LOW_LOG_FATAL                                                \
   Low::Util::Log::begin_log(Low::Util::Log::LogLevel::FATAL,         \
-                            LOW_MODULE_NAME)
+                            LOW_STR(LOW_MODULE_NAME))
 #define LOW_LOG_TRACE                                                \
   Low::Util::Log::begin_log(Low::Util::Log::LogLevel::TRACE,         \
-                            LOW_MODULE_NAME)
+                            LOW_STR(LOW_MODULE_NAME))
 
 #define LOW_LOG_ERR                                                  \
   Low::Util::Log::begin_log(Low::Util::Log::LogLevel::ERR,           \
-                            LOW_MODULE_NAME)
+                            LOW_STR(LOW_MODULE_NAME))
 
 #define LOW_LOG_END Low::Util::Log::LogLineEnd::LINE_END
 

@@ -107,6 +107,8 @@ namespace Low {
                                             l_Handle);
             p_Element.get_display().observe(N(absolute_pixel_scale),
                                             l_Handle);
+            p_Element.get_display().observe(N(absolute_zoom),
+                                            l_Handle);
           } else {
             LOW_LOG_WARN << "Added text UI component to an element "
                             "without display."
@@ -871,6 +873,9 @@ namespace Low {
           if (p_Observable == N(absolute_pixel_scale)) {
             mark_format_dirty();
           }
+          if (p_Observable == N(absolute_zoom)) {
+            mark_align_dirty();
+          }
           // LOW_CODEGEN::END::CUSTOM:NOTIFY
         }
 
@@ -1319,7 +1324,8 @@ namespace Low {
           u32 l_SlotIndex = 0;
           bool l_FoundIndex = false;
 
-          for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+          for (; !l_FoundIndex &&
+                 l_PageIndex < static_cast<u32>(ms_Pages.size());
                ++l_PageIndex) {
             for (l_SlotIndex = 0;
                  l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -1359,7 +1365,7 @@ namespace Low {
           ms_Pages.push_back(l_Page);
 
           ms_Capacity = l_Capacity + l_Page->size;
-          return ms_Pages.size() - 1;
+          return static_cast<u32>(ms_Pages.size() - 1);
         }
 
         bool Text::get_page_for_index(const u32 p_Index,

@@ -11,30 +11,30 @@ namespace Low {
   namespace Util {
     struct Name;
 
-    struct LOW_EXPORT StringBuilder
+    struct StringBuilder
     {
-      StringBuilder()
+      LOW_EXPORT StringBuilder()
       {
       }
-      StringBuilder(Util::StringView p_S)
+      LOW_EXPORT StringBuilder(Util::StringView p_S)
       {
         m_String = p_S;
       }
-      StringBuilder &append(String p_String);
-      StringBuilder &append(const char *p_String);
-      StringBuilder &append(float p_Float);
-      StringBuilder &append(uint32_t p_Content);
-      StringBuilder &append(int p_Content);
-      StringBuilder &append(uint64_t p_Content);
-      StringBuilder &append(uint8_t p_Content);
-      StringBuilder &append(Name p_Content);
-      StringBuilder &append(const char p_Content);
+      LOW_EXPORT StringBuilder &append(String p_String);
+      LOW_EXPORT StringBuilder &append(const char *p_String);
+      LOW_EXPORT StringBuilder &append(float p_Float);
+      LOW_EXPORT StringBuilder &append(uint32_t p_Content);
+      LOW_EXPORT StringBuilder &append(int p_Content);
+      LOW_EXPORT StringBuilder &append(uint64_t p_Content);
+      LOW_EXPORT StringBuilder &append(uint8_t p_Content);
+      LOW_EXPORT StringBuilder &append(Name p_Content);
+      LOW_EXPORT StringBuilder &append(const char p_Content);
 
-      StringBuilder &endl();
+      LOW_EXPORT StringBuilder &endl();
 
-      int size() const;
-      String get() const;
-      void reset();
+      LOW_EXPORT int size() const;
+      LOW_EXPORT String get() const;
+      LOW_EXPORT void reset();
 
     private:
       String m_String;
@@ -67,15 +67,16 @@ namespace Low {
       }
     } // namespace StringHelper
 
-    struct LOW_EXPORT FilePathDescriptor
+    struct FilePathDescriptor
     {
       String full_path;
       String extension;
       String subtype;
       String base_name_no_ext;
 
-      void fill_from_string(const String &p_Path);
-      static FilePathDescriptor from_string(const String &p_Path);
+      LOW_EXPORT void fill_from_string(const String &p_Path);
+      LOW_EXPORT static FilePathDescriptor
+      from_string(const String &p_Path);
     };
 
     namespace PathHelper {

@@ -2,6 +2,7 @@
 
 #include "LowCoreGameMode.h"
 #include "LowCoreGameplaySystem.h"
+#include "LowEditor.h"
 #include "LowEditorGui.h"
 #include "LowEditorPropertyEditors.h"
 #include "LowEditorBase.h"
@@ -25,12 +26,13 @@ namespace Low {
       for (const auto &[i_Name, i_PropertyType] :
            l_System.get_exposed_variables()) {
         show_line(
-            i_Name.c_str(),
+            prettify_name(i_Name).c_str(),
             [i_Name, &p_Storage, i_PropertyType]() -> bool {
               Util::Variant i_VarValue;
               i_VarValue.set_type(Util::property_type_to_variant_type(
                   (Util::RTTI::PropertyType::Enum)i_PropertyType));
-              if (i_VarValue.get_type() == Util::VariantType::String) {
+              if (i_VarValue.get_type() ==
+                  Util::VariantType::String) {
                 Util::String i_Str = "";
                 i_VarValue = i_Str;
               }
@@ -111,9 +113,9 @@ namespace Low {
            it != l_GameMode.get_systems().end();) {
         bool i_Delete = false;
         if (Gui::CollapsibleHeader(it->system.get_name().c_str(),
-                                   nullptr, Gui::theme_get_current().debug,
-                                   LOW_GUI_ICON_DELETE,
-                                   &i_Delete)) {
+                                   nullptr,
+                                   Gui::theme_get_current().debug,
+                                   LOW_GUI_ICON_DELETE, &i_Delete)) {
           render_storage(*it);
         }
         if (i_Delete) {

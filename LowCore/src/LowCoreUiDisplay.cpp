@@ -64,6 +64,7 @@ namespace Low {
 
           ACCESSOR_TYPE_SOA(l_Handle, Display, rotation, float) =
               0.0f;
+          ACCESSOR_TYPE_SOA(l_Handle, Display, zoom, float) = 0.0f;
           new (ACCESSOR_TYPE_SOA_PTR(l_Handle, Display, parent,
                                      Display)) Display();
           new (ACCESSOR_TYPE_SOA_PTR(l_Handle, Display, children,
@@ -71,6 +72,8 @@ namespace Low {
               Low::Util::List<uint64_t>();
           ACCESSOR_TYPE_SOA(l_Handle, Display, absolute_rotation,
                             float) = 0.0f;
+          ACCESSOR_TYPE_SOA(l_Handle, Display, absolute_zoom, float) =
+              0.0f;
           new (ACCESSOR_TYPE_SOA_PTR(l_Handle, Display, world_matrix,
                                      Low::Math::Matrix4x4))
               Low::Math::Matrix4x4();
@@ -94,6 +97,7 @@ namespace Low {
                                         l_Handle.get_id());
 
           // LOW_CODEGEN:BEGIN:CUSTOM:MAKE
+          l_Handle.zoom(1.0f);
           l_Handle.mark_dirty();
           // LOW_CODEGEN::END::CUSTOM:MAKE
 
@@ -325,6 +329,39 @@ namespace Low {
             // End property: layer
           }
           {
+            // Property: zoom
+            Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+            l_PropertyInfo.name = N(zoom);
+            l_PropertyInfo.editorProperty = true;
+            l_PropertyInfo.dataOffset = offsetof(Display::Data, zoom);
+            l_PropertyInfo.size = sizeof(Display::Data::zoom);
+            l_PropertyInfo.containerType =
+                Low::Util::RTTI::ContainerType::NONE;
+            l_PropertyInfo.type =
+                Low::Util::RTTI::PropertyType::FLOAT;
+            l_PropertyInfo.handleType = 0;
+            l_PropertyInfo.get_return =
+                [](Low::Util::Handle p_Handle) -> void const * {
+              Display l_Handle = p_Handle.get_id();
+              l_Handle.zoom();
+              return (void *)&ACCESSOR_TYPE_SOA(p_Handle, Display,
+                                                zoom, float);
+            };
+            l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                    const void *p_Data) -> void {
+              Display l_Handle = p_Handle.get_id();
+              l_Handle.zoom(*(float *)p_Data);
+            };
+            l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                    void *p_Data) {
+              Display l_Handle = p_Handle.get_id();
+              *((float *)p_Data) = l_Handle.zoom();
+            };
+            l_TypeInfo.properties[l_PropertyInfo.name] =
+                l_PropertyInfo;
+            // End property: zoom
+          }
+          {
             // Property: parent
             Low::Util::RTTI::PropertyInfo l_PropertyInfo;
             l_PropertyInfo.name = N(parent);
@@ -521,6 +558,38 @@ namespace Low {
             l_TypeInfo.properties[l_PropertyInfo.name] =
                 l_PropertyInfo;
             // End property: absolute_layer
+          }
+          {
+            // Property: absolute_zoom
+            Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+            l_PropertyInfo.name = N(absolute_zoom);
+            l_PropertyInfo.editorProperty = false;
+            l_PropertyInfo.dataOffset =
+                offsetof(Display::Data, absolute_zoom);
+            l_PropertyInfo.size =
+                sizeof(Display::Data::absolute_zoom);
+            l_PropertyInfo.containerType =
+                Low::Util::RTTI::ContainerType::NONE;
+            l_PropertyInfo.type =
+                Low::Util::RTTI::PropertyType::FLOAT;
+            l_PropertyInfo.handleType = 0;
+            l_PropertyInfo.get_return =
+                [](Low::Util::Handle p_Handle) -> void const * {
+              Display l_Handle = p_Handle.get_id();
+              l_Handle.get_absolute_zoom();
+              return (void *)&ACCESSOR_TYPE_SOA(p_Handle, Display,
+                                                absolute_zoom, float);
+            };
+            l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                    const void *p_Data) -> void {};
+            l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                    void *p_Data) {
+              Display l_Handle = p_Handle.get_id();
+              *((float *)p_Data) = l_Handle.get_absolute_zoom();
+            };
+            l_TypeInfo.properties[l_PropertyInfo.name] =
+                l_PropertyInfo;
+            // End property: absolute_zoom
           }
           {
             // Property: world_matrix
@@ -793,6 +862,7 @@ namespace Low {
           l_Handle.rotation(rotation());
           l_Handle.pixel_scale(pixel_scale());
           l_Handle.layer(layer());
+          l_Handle.zoom(zoom());
           l_Handle.set_dirty(is_dirty());
 
           // LOW_CODEGEN:BEGIN:CUSTOM:DUPLICATE
@@ -826,6 +896,7 @@ namespace Low {
           p_Node["rotation"] = rotation();
           p_Node["pixel_scale"] = pixel_scale();
           p_Node["layer"] = layer();
+          p_Node["zoom"] = zoom();
           p_Node["_unique_id"] = Low::Util::U64Id{get_unique_id()};
 
           // LOW_CODEGEN:BEGIN:CUSTOM:SERIALIZER
@@ -872,6 +943,9 @@ namespace Low {
           }
           if (p_Node["layer"]) {
             l_Handle.layer(p_Node["layer"].as<uint32_t>());
+          }
+          if (p_Node["zoom"]) {
+            l_Handle.zoom(p_Node["zoom"].as<float>());
           }
           if (p_Node["unique_id"]) {
             l_Handle.set_unique_id(
@@ -1123,6 +1197,36 @@ namespace Low {
           }
         }
 
+        float Display::zoom() const
+        {
+          _LOW_ASSERT(is_alive());
+
+          // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_zoom
+          // LOW_CODEGEN::END::CUSTOM:GETTER_zoom
+
+          return TYPE_SOA(Display, zoom, float);
+        }
+        void Display::zoom(float p_Value)
+        {
+          _LOW_ASSERT(is_alive());
+
+          // LOW_CODEGEN:BEGIN:CUSTOM:PRESETTER_zoom
+          // LOW_CODEGEN::END::CUSTOM:PRESETTER_zoom
+
+          if (zoom() != p_Value) {
+            // Set dirty flags
+            mark_dirty();
+
+            // Set new value
+            TYPE_SOA(Display, zoom, float) = p_Value;
+
+            // LOW_CODEGEN:BEGIN:CUSTOM:SETTER_zoom
+            // LOW_CODEGEN::END::CUSTOM:SETTER_zoom
+
+            broadcast_observable(N(zoom));
+          }
+        }
+
         Display Display::get_parent() const
         {
           _LOW_ASSERT(is_alive());
@@ -1350,6 +1454,32 @@ namespace Low {
           broadcast_observable(N(absolute_layer));
         }
 
+        float Display::get_absolute_zoom()
+        {
+          _LOW_ASSERT(is_alive());
+
+          // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_absolute_zoom
+          recalculate_world_transform();
+          // LOW_CODEGEN::END::CUSTOM:GETTER_absolute_zoom
+
+          return TYPE_SOA(Display, absolute_zoom, float);
+        }
+        void Display::set_absolute_zoom(float p_Value)
+        {
+          _LOW_ASSERT(is_alive());
+
+          // LOW_CODEGEN:BEGIN:CUSTOM:PRESETTER_absolute_zoom
+          // LOW_CODEGEN::END::CUSTOM:PRESETTER_absolute_zoom
+
+          // Set new value
+          TYPE_SOA(Display, absolute_zoom, float) = p_Value;
+
+          // LOW_CODEGEN:BEGIN:CUSTOM:SETTER_absolute_zoom
+          // LOW_CODEGEN::END::CUSTOM:SETTER_absolute_zoom
+
+          broadcast_observable(N(absolute_zoom));
+        }
+
         Low::Math::Matrix4x4 &Display::get_world_matrix()
         {
           _LOW_ASSERT(is_alive());
@@ -1507,17 +1637,10 @@ namespace Low {
           Math::Vector2 l_Position = pixel_position();
           float l_Rotation = rotation();
           Math::Vector2 l_Scale = pixel_scale();
+          float l_Zoom = zoom();
           uint32_t l_Layer = layer();
 
           Screen l_Screen = l_Element.get_cached_screen();
-          if (l_Screen.is_alive()) {
-            // Local offsets and sizes use unzoomed pixels. Apply
-            // zoom once per element, before parent composition.
-            const float l_Zoom = l_Screen.zoom();
-            l_Position *= l_Zoom;
-            l_Scale *= l_Zoom;
-          }
-
           Display l_Parent = get_parent();
 
           Low::Math::Matrix4x4 l_LocalMatrix(1.0f);
@@ -1531,6 +1654,13 @@ namespace Low {
                 l_Parent.get_absolute_pixel_position();
             float l_ParentRotation = l_Parent.get_absolute_rotation();
             uint32_t l_ParentLayer = l_Parent.get_absolute_layer();
+            const float l_ParentZoom = l_Parent.get_absolute_zoom();
+
+            // The parent's zoom scales this display's local offset.
+            // This display's zoom scales its size and descendants,
+            // but does not move the display itself.
+            l_Position *= l_ParentZoom;
+            l_Zoom *= l_ParentZoom;
 
             const float l_ParentRadians =
                 glm::radians(l_ParentRotation);
@@ -1547,14 +1677,18 @@ namespace Low {
             l_Layer += l_ParentLayer;
           } else {
             if (l_Screen.is_alive()) {
+              l_Position *= l_Screen.zoom();
+              l_Zoom *= l_Screen.zoom();
               l_Position += l_Screen.pixel_position();
             }
           }
 
+          l_Scale *= l_Zoom;
           set_absolute_pixel_position(l_Position);
           set_absolute_rotation(l_Rotation);
           set_absolute_pixel_scale(l_Scale);
           set_absolute_layer(l_Layer);
+          set_absolute_zoom(l_Zoom);
 
           l_LocalMatrix = glm::translate(
               l_LocalMatrix,
@@ -1587,29 +1721,17 @@ namespace Low {
         {
           // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_point_is_in_bounding_box
 
-          const Math::Vector2 l_Center =
-              get_absolute_pixel_position();
-          const Math::Vector2 l_HalfExtents(
+          Math::Box2D l_Box;
+          l_Box.center = get_absolute_pixel_position();
+          l_Box.rotationRadians =
+              glm::radians(get_absolute_rotation());
+          l_Box.halfExtents = Math::Vector2(
               Low::Math::Util::abs(get_absolute_pixel_scale().x) *
                   0.5f,
               Low::Math::Util::abs(get_absolute_pixel_scale().y) *
                   0.5f);
-          const Math::Vector2 l_Min = l_Center - l_HalfExtents;
-          const Math::Vector2 l_Max = l_Center + l_HalfExtents;
 
-          if (p_Point.x < l_Min.x || p_Point.y < l_Min.y) {
-            return false;
-          }
-
-          if (p_Point.x > l_Max.x) {
-            return false;
-          }
-
-          if (p_Point.y > l_Max.y) {
-            return false;
-          }
-
-          return true;
+          return Math::is_in_bounding_box(l_Box, p_Point);
           // LOW_CODEGEN::END::CUSTOM:FUNCTION_point_is_in_bounding_box
         }
 
@@ -1621,7 +1743,8 @@ namespace Low {
           u32 l_SlotIndex = 0;
           bool l_FoundIndex = false;
 
-          for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+          for (; !l_FoundIndex &&
+                 l_PageIndex < static_cast<u32>(ms_Pages.size());
                ++l_PageIndex) {
             for (l_SlotIndex = 0;
                  l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -1661,7 +1784,7 @@ namespace Low {
           ms_Pages.push_back(l_Page);
 
           ms_Capacity = l_Capacity + l_Page->size;
-          return ms_Pages.size() - 1;
+          return static_cast<u32>(ms_Pages.size() - 1);
         }
 
         bool Display::get_page_for_index(const u32 p_Index,

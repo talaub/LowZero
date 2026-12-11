@@ -65,6 +65,9 @@ namespace Low {
         new (ACCESSOR_TYPE_SOA_PTR(l_Handle, Screen, canvas,
                                    Low::Renderer::UiCanvas))
             Low::Renderer::UiCanvas();
+        new (ACCESSOR_TYPE_SOA_PTR(l_Handle, Screen, render_view,
+                                   Low::Renderer::RenderView))
+            Low::Renderer::RenderView();
         ACCESSOR_TYPE_SOA(l_Handle, Screen, dirty, bool) = false;
         ACCESSOR_TYPE_SOA(l_Handle, Screen, name, Low::Util::Name) =
             Low::Util::Name(0u);
@@ -103,6 +106,8 @@ namespace Low {
               i_Element.destroy_with_hierarchy();
             }
           }
+
+          get_render_view().remove_ui_canvas(get_canvas());
 
           get_canvas().destroy();
           // LOW_CODEGEN::END::CUSTOM:DESTROY
@@ -342,6 +347,38 @@ namespace Low {
           // End property: canvas
         }
         {
+          // Property: render_view
+          Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+          l_PropertyInfo.name = N(render_view);
+          l_PropertyInfo.editorProperty = false;
+          l_PropertyInfo.dataOffset =
+              offsetof(Screen::Data, render_view);
+          l_PropertyInfo.size = sizeof(Screen::Data::render_view);
+          l_PropertyInfo.containerType =
+              Low::Util::RTTI::ContainerType::NONE;
+          l_PropertyInfo.type =
+              Low::Util::RTTI::PropertyType::UNKNOWN;
+          l_PropertyInfo.handleType = 0;
+          l_PropertyInfo.get_return =
+              [](Low::Util::Handle p_Handle) -> void const * {
+            Screen l_Handle = p_Handle.get_id();
+            l_Handle.get_render_view();
+            return (void *)&ACCESSOR_TYPE_SOA(
+                p_Handle, Screen, render_view,
+                Low::Renderer::RenderView);
+          };
+          l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                  const void *p_Data) -> void {};
+          l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                  void *p_Data) {
+            Screen l_Handle = p_Handle.get_id();
+            *((Low::Renderer::RenderView *)p_Data) =
+                l_Handle.get_render_view();
+          };
+          l_TypeInfo.properties[l_PropertyInfo.name] = l_PropertyInfo;
+          // End property: render_view
+        }
+        {
           // Property: unique_id
           Low::Util::RTTI::PropertyInfo l_PropertyInfo;
           l_PropertyInfo.name = N(unique_id);
@@ -434,6 +471,33 @@ namespace Low {
           // End property: name
         }
         {
+          // Function: make
+          Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+          l_FunctionInfo.name = N(make);
+          l_FunctionInfo.type = Low::Util::RTTI::PropertyType::HANDLE;
+          l_FunctionInfo.handleType =
+              Low::Core::UI::Screen::type_id();
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_Name);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::NAME;
+            l_ParameterInfo.handleType = 0;
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_RenderView);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::HANDLE;
+            l_ParameterInfo.handleType =
+                Low::Renderer::RenderView::type_id();
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+          // End function: make
+        }
+        {
           // Function: make_from_widget_asset
           Low::Util::RTTI::FunctionInfo l_FunctionInfo;
           l_FunctionInfo.name = N(make_from_widget_asset);
@@ -455,6 +519,15 @@ namespace Low {
                 Low::Util::RTTI::PropertyType::HANDLE;
             l_ParameterInfo.handleType =
                 Low::Core::UI::WidgetAsset::type_id();
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_RenderView);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::HANDLE;
+            l_ParameterInfo.handleType =
+                Low::Renderer::RenderView::type_id();
             l_FunctionInfo.parameters.push_back(l_ParameterInfo);
           }
           l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
@@ -660,6 +733,8 @@ namespace Low {
           l_Handle.set_canvas(Low::Renderer::UiCanvas::deserialize(
                                   p_Node["canvas"], l_Handle.get_id())
                                   .get_id());
+        }
+        if (p_Node["render_view"]) {
         }
         if (p_Node["unique_id"]) {
           l_Handle.set_unique_id(
@@ -889,6 +964,33 @@ namespace Low {
         broadcast_observable(N(canvas));
       }
 
+      Low::Renderer::RenderView &Screen::get_render_view() const
+      {
+        _LOW_ASSERT(is_alive());
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_render_view
+        // LOW_CODEGEN::END::CUSTOM:GETTER_render_view
+
+        return TYPE_SOA(Screen, render_view,
+                        Low::Renderer::RenderView);
+      }
+      void Screen::set_render_view(Low::Renderer::RenderView &p_Value)
+      {
+        _LOW_ASSERT(is_alive());
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:PRESETTER_render_view
+        // LOW_CODEGEN::END::CUSTOM:PRESETTER_render_view
+
+        // Set new value
+        TYPE_SOA(Screen, render_view, Low::Renderer::RenderView) =
+            p_Value;
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:SETTER_render_view
+        // LOW_CODEGEN::END::CUSTOM:SETTER_render_view
+
+        broadcast_observable(N(render_view));
+      }
+
       Low::Util::UniqueId Screen::get_unique_id() const
       {
         _LOW_ASSERT(is_alive());
@@ -988,12 +1090,27 @@ namespace Low {
         broadcast_observable(N(name));
       }
 
+      Low::Core::UI::Screen
+      Screen::make(Low::Util::Name p_Name,
+                   Low::Renderer::RenderView p_RenderView)
+      {
+        // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_make_from_renderview
+        Screen l_Screen = make(p_Name);
+        l_Screen.set_render_view(p_RenderView);
+
+        p_RenderView.add_ui_canvas(l_Screen.get_canvas());
+
+        return l_Screen;
+        // LOW_CODEGEN::END::CUSTOM:FUNCTION_make_from_renderview
+      }
+
       Low::Core::UI::Screen Screen::make_from_widget_asset(
           Low::Util::Name p_Name,
-          Low::Core::UI::WidgetAsset p_WidgetAsset)
+          Low::Core::UI::WidgetAsset p_WidgetAsset,
+          Low::Renderer::RenderView p_RenderView)
       {
         // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_make_from_widget_asset
-        Screen l_Screen = make(p_Name);
+        Screen l_Screen = make(p_Name, p_RenderView);
         WidgetInstance l_Instance =
             p_WidgetAsset.spawn_instance(l_Screen.get_canvas());
 
@@ -1024,7 +1141,8 @@ namespace Low {
         u32 l_SlotIndex = 0;
         bool l_FoundIndex = false;
 
-        for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+        for (; !l_FoundIndex &&
+               l_PageIndex < static_cast<u32>(ms_Pages.size());
              ++l_PageIndex) {
           for (l_SlotIndex = 0;
                l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -1064,7 +1182,7 @@ namespace Low {
         ms_Pages.push_back(l_Page);
 
         ms_Capacity = l_Capacity + l_Page->size;
-        return ms_Pages.size() - 1;
+        return static_cast<u32>(ms_Pages.size() - 1);
       }
 
       bool Screen::get_page_for_index(const u32 p_Index,

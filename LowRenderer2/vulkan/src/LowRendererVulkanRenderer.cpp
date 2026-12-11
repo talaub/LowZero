@@ -2049,10 +2049,14 @@ namespace Low {
                 p_RenderView.get_dimensions();
 
             Math::Matrix4x4 l_ViewMatrix(1.0f);
+            const Math::Vector3 l_Mid(l_Dimensions.x * 0.5f,
+                                      l_Dimensions.y * 0.5f, 0.0f);
+            l_ViewMatrix = glm::translate(l_ViewMatrix, l_Mid);
             l_ViewMatrix = glm::scale(
                 l_ViewMatrix, Math::Vector3(l_Zoom, l_Zoom, 1.0f));
             l_ViewMatrix = glm::translate(
-                l_ViewMatrix, Math::Vector3(-l_Panning, 0.0f));
+                l_ViewMatrix,
+                -l_Mid - Math::Vector3(l_Panning, 0.0f));
 
             Math::Matrix4x4 l_ProjectionMatrix =
                 glm::ortho(0.0f, (float)l_Dimensions.x,
@@ -3447,5 +3451,5 @@ namespace Low {
         return true;
       }
     } // namespace Vulkan
-  } // namespace Renderer
+  }   // namespace Renderer
 } // namespace Low

@@ -67,8 +67,7 @@ function generate_module_dll_api(p_Module) {
   let t = "";
   t += `#ifndef ${p_Module.project_name.toUpperCase()}_${p_Module.name.toUpperCase()}_EXPORT_H\n`;
   t += `#define ${p_Module.project_name.toUpperCase()}_${p_Module.name.toUpperCase()}_EXPORT_H\n\n`;
-  t +=
-    "// THIS FILE HAS BEEN GENERATED AUTOMATICALLY BY THE LOWENGINE BUILD SYSTEM\n\n";
+  t += "// THIS FILE HAS BEEN GENERATED AUTOMATICALLY BY THE LOWENGINE BUILD SYSTEM\n\n";
 
   t += `#ifdef ${p_Module.static_marker}\n`;
   t += `#define ${p_Module.api_macro}\n`;
@@ -158,8 +157,7 @@ function generate_module_info_source(p_Module, p_ProjectConfig) {
     "0.0.0";
 
   let t = "";
-  t +=
-    "// THIS FILE HAS BEEN GENERATED AUTOMATICALLY BY THE LOWENGINE BUILD SYSTEM\n\n";
+  t += "// THIS FILE HAS BEEN GENERATED AUTOMATICALLY BY THE LOWENGINE BUILD SYSTEM\n\n";
   t += `#include "${path.basename(p_Module.api_header_path)}"\n\n`;
   t += '#include "LowUtilModuleInfo.h"\n';
   t += '#include "LowUtilVersion.h"\n\n';
@@ -186,8 +184,7 @@ function generate_module_info_source(p_Module, p_ProjectConfig) {
 function generate_module_cmake(p_Module, p_ProjectModuleNames) {
   output_debug("Generating module CMakeLists.txt");
   let t = "";
-  t +=
-    "# THIS FILE HAS BEEN GENERATED AUTOMATICALLY BY THE LOWENGINE BUILD SYSTEM\n\n";
+  t += "# THIS FILE HAS BEEN GENERATED AUTOMATICALLY BY THE LOWENGINE BUILD SYSTEM\n\n";
 
   t += `project(${p_Module.name})\n\n`;
 
@@ -200,7 +197,7 @@ function generate_module_cmake(p_Module, p_ProjectModuleNames) {
 
   t += 'source_group("Header Files" FILES ${INCLUDES})\n\n';
 
-  t += `target_compile_definitions(${p_Module.name} PRIVATE\n  ${p_Module.exports_marker}\n  LOW_MODULE_NAME="${p_Module.name}"\n)\n\n`;
+  t += `target_compile_definitions(${p_Module.name} PRIVATE\n  ${p_Module.exports_marker}\n  LOW_MODULE_NAME=${p_Module.name}\n)\n\n`;
 
   t +=
     `target_include_directories(${p_Module.name} PUBLIC` +
@@ -239,16 +236,12 @@ function generate_module_cmake(p_Module, p_ProjectModuleNames) {
   }
 
   t += `set_source_files_properties("${to_cmake_path(p_Module.module_info_source_path)}" PROPERTIES\n`;
-  t +=
-    '  COMPILE_DEFINITIONS "LOW_PROJECT_BUILD_ID=\\"${LOW_PROJECT_BUILD_ID}\\""\n';
+  t += '  COMPILE_DEFINITIONS "LOW_PROJECT_BUILD_ID=\\"${LOW_PROJECT_BUILD_ID}\\""\n';
   t += ")\n\n";
 
   // Only project modules produce a lensdb. Relies on the root CMakeLists
   // adding modules in dependency order so LOW_LENSDB_<dep> is already set.
-  const l_ProjectDependencies = get_project_dependencies(
-    p_Module,
-    p_ProjectModuleNames,
-  );
+  const l_ProjectDependencies = get_project_dependencies(p_Module, p_ProjectModuleNames);
 
   t += `low_lens_generate(${p_Module.name} ${p_Module.name} \${LOW_PROJECT_ROOT}/modules/${p_Module.name}/include\n`;
   t += '  UPSTREAM_DB "${LOW_LENSDB_LowCore}"\n';
@@ -282,9 +275,7 @@ function get_project_dependencies(p_Module, p_ProjectModuleNames) {
     return [];
   }
 
-  return p_Module.public_dependencies.filter((i_Entry) =>
-    p_ProjectModuleNames.includes(i_Entry),
-  );
+  return p_Module.public_dependencies.filter((i_Entry) => p_ProjectModuleNames.includes(i_Entry));
 }
 
 // Orders modules so every module comes after the project modules it depends
@@ -305,10 +296,7 @@ function sort_modules_by_dependencies(p_Modules) {
     }
 
     l_Visiting.add(p_Module.name);
-    for (const i_Dependency of get_project_dependencies(
-      p_Module,
-      l_ModuleNames,
-    )) {
+    for (const i_Dependency of get_project_dependencies(p_Module, l_ModuleNames)) {
       visit(p_Modules.find((i_Module) => i_Module.name === i_Dependency));
     }
     l_Visiting.delete(p_Module.name);
@@ -326,8 +314,7 @@ function sort_modules_by_dependencies(p_Modules) {
 
 function generate_root_cmake(p_ProjectConfig) {
   let t = "";
-  t +=
-    "# THIS FILE HAS BEEN GENERATED AUTOMATICALLY BY THE LOWENGINE BUILD SYSTEM\n\n";
+  t += "# THIS FILE HAS BEEN GENERATED AUTOMATICALLY BY THE LOWENGINE BUILD SYSTEM\n\n";
   t += `project(${p_ProjectConfig.name})\n\n`;
   t += `cmake_minimum_required(VERSION 3.10)\n\n`;
   //t += `set(CMAKE_CONFIGURATION_TYPES "Debug" "Release" "RelWithDebInfo")\n`;
@@ -344,14 +331,10 @@ function generate_root_cmake(p_ProjectConfig) {
 
   // Engine and project modules inherit these through directory scope, so
   // lowder, all engine DLLs and the module DLLs end up next to each other
-  t +=
-    'set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${LOW_PROJECT_ROOT}/.low/bin/$<CONFIG>")\n';
-  t +=
-    'set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/lib")\n';
-  t +=
-    'set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/lib")\n';
-  t +=
-    'set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/pdb")\n\n';
+  t += 'set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${LOW_PROJECT_ROOT}/.low/bin/$<CONFIG>")\n';
+  t += 'set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/lib")\n';
+  t += 'set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/lib")\n';
+  t += 'set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/pdb")\n\n';
 
   t += 'set(CMAKE_DEBUG_POSTFIX "")\n\n';
 
@@ -409,17 +392,11 @@ function build_project(p_Arguments) {
   output_detail(l_FullProjectPath);
 
   const l_ProjectConfig = load_project_info(l_FullProjectPath);
-  l_ProjectConfig.root =
-    normalize_string_path_and_make_absolute(l_FullProjectPath);
-  l_ProjectConfig.modules = sort_modules_by_dependencies(
-    l_ProjectConfig.modules,
-  );
-  const l_ProjectModuleNames = l_ProjectConfig.modules.map(
-    (i_Module) => i_Module.name,
-  );
+  l_ProjectConfig.root = normalize_string_path_and_make_absolute(l_FullProjectPath);
+  l_ProjectConfig.modules = sort_modules_by_dependencies(l_ProjectConfig.modules);
+  const l_ProjectModuleNames = l_ProjectConfig.modules.map((i_Module) => i_Module.name);
 
-  const l_BuildId =
-    p_Arguments.buildId ?? get_project_build_id(l_ProjectConfig);
+  const l_BuildId = p_Arguments.buildId ?? get_project_build_id(l_ProjectConfig);
 
   const l_BuildDir = to_cmake_path(
     path.resolve(l_FullProjectPath, p_Arguments.buildDir ?? ".low/build"),

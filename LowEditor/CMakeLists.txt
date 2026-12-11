@@ -63,7 +63,7 @@ set_property(TARGET LowEditor PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${APP_OUTP
 target_compile_definitions(LowEditor PRIVATE
   loweditor_EXPORTS
   flode_EXPORTS
-  LOW_MODULE_NAME="lowed"
+  LOW_MODULE_NAME=lowed
 )
 
 include_directories(

@@ -9,16 +9,19 @@
 #include "LowUtilLogger.h"
 #include "SDL_events.h"
 #include "SDL_keyboard.h"
+#include "SDL_mouse.h"
 #include "SDL_video.h"
 
 namespace Low {
   namespace Core {
     namespace Input {
-      Util::Map<Util::MouseButton, bool> g_MouseSavedState;
+      Util::Map<MouseButton, bool> g_MouseSavedState;
       Util::Map<Util::KeyboardButton, bool> g_KeyboardSavedState;
 
       // HACK: Remove hardcode test stuff
       bool g_Clicked = false;
+      // HACK: Remove hardcode test stuff
+      bool g_RightClicked = false;
 
       Math::Vector2 g_MousePosition;
 
@@ -102,14 +105,17 @@ namespace Low {
         // return Renderer::get_window().keyboard_button_up(p_Button);
       }
 
-      bool mouse_button_down(Util::MouseButton p_Button)
+      bool mouse_button_down(MouseButton p_Button)
       {
         // FIX: It's hard coded to left
+        if (p_Button == MouseButton::Right) {
+          return g_RightClicked;
+        }
         return g_Clicked;
         // return Renderer::get_window().mouse_button_down(p_Button);
       }
 
-      bool mouse_button_up(Util::MouseButton p_Button)
+      bool mouse_button_up(MouseButton p_Button)
       {
         // FIX: Fix
         return false;
@@ -170,8 +176,7 @@ namespace Low {
         Math::Vector2 l_MousePosition;
         mouse_position(l_MousePosition);
 
-        if (l_MousePosition.x < 0.0f ||
-            l_MousePosition.y < 0.0f ||
+        if (l_MousePosition.x < 0.0f || l_MousePosition.y < 0.0f ||
             l_MousePosition.x > (float)l_Dimensions.x ||
             l_MousePosition.y > (float)l_Dimensions.y) {
           return false;
@@ -186,9 +191,8 @@ namespace Low {
 
         const float l_Aspect =
             (float)l_Dimensions.x / (float)l_Dimensions.y;
-        const float l_HalfFovTan =
-            glm::tan(glm::radians(l_RenderView.get_camera_fov()) *
-                     0.5f);
+        const float l_HalfFovTan = glm::tan(
+            glm::radians(l_RenderView.get_camera_fov()) * 0.5f);
 
         Math::Vector3 l_Forward = l_RenderView.get_camera_direction();
         if (glm::dot(l_Forward, l_Forward) < LOW_MATH_EPSILON) {
@@ -196,16 +200,15 @@ namespace Low {
         } else {
           l_Forward = Math::VectorUtil::normalize(l_Forward);
         }
-        Math::Vector3 l_Right =
-            glm::cross(l_Forward, LOW_VECTOR3_UP);
+        Math::Vector3 l_Right = glm::cross(l_Forward, LOW_VECTOR3_UP);
         if (glm::dot(l_Right, l_Right) < LOW_MATH_EPSILON) {
           l_Right = LOW_VECTOR3_RIGHT;
         } else {
           l_Right = Math::VectorUtil::normalize(l_Right);
         }
 
-        const Math::Vector3 l_Up =
-            Math::VectorUtil::normalize(glm::cross(l_Right, l_Forward));
+        const Math::Vector3 l_Up = Math::VectorUtil::normalize(
+            glm::cross(l_Right, l_Forward));
 
         *p_Origin = l_RenderView.get_camera_position();
         *p_Direction = Math::VectorUtil::normalize(
@@ -217,10 +220,10 @@ namespace Low {
 
       void late_tick(float p_Delta)
       {
-        g_MouseSavedState[Util::MouseButton::LEFT] =
-            mouse_button_down(Util::MouseButton::LEFT);
-        g_MouseSavedState[Util::MouseButton::RIGHT] =
-            mouse_button_down(Util::MouseButton::RIGHT);
+        g_MouseSavedState[MouseButton::Left] =
+            mouse_button_down(MouseButton::Left);
+        g_MouseSavedState[MouseButton::Right] =
+            mouse_button_down(MouseButton::Right);
 
         int l_MouseX, l_MouseY;
         SDL_GetMouseState(&l_MouseX, &l_MouseY);
@@ -231,10 +234,18 @@ namespace Low {
       static bool process_events(const SDL_Event *p_Event)
       {
         if (p_Event->type == SDL_MOUSEBUTTONDOWN) {
-          g_Clicked = true;
+          if (p_Event->button.button == SDL_BUTTON_RIGHT) {
+            g_RightClicked = true;
+          } else {
+            g_Clicked = true;
+          }
         }
         if (p_Event->type == SDL_MOUSEBUTTONUP) {
-          g_Clicked = false;
+          if (p_Event->button.button == SDL_BUTTON_RIGHT) {
+            g_RightClicked = false;
+          } else {
+            g_Clicked = false;
+          }
         }
         return true;
       }
@@ -249,5 +260,5 @@ namespace Low {
       {
       }
     } // namespace Input
-  } // namespace Core
+  }   // namespace Core
 } // namespace Low

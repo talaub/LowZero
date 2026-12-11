@@ -126,5 +126,26 @@ namespace Low {
       }
 
     } // namespace Util
-  } // namespace Math
+
+    bool is_in_bounding_box(const Box2D &p_Box,
+                            const Vector2 p_Position)
+    {
+      const Vector2 l_Center = p_Box.center;
+      const Vector2 l_HalfExtents = p_Box.halfExtents;
+      Vector2 l_LocalPoint = p_Position - l_Center;
+      const float l_Radians = p_Box.rotationRadians;
+      if (l_Radians != 0.0f) {
+        const float l_Cos = glm::cos(l_Radians);
+        const float l_Sin = glm::sin(l_Radians);
+        l_LocalPoint = Vector2(
+            l_Cos * l_LocalPoint.x + l_Sin * l_LocalPoint.y,
+            -l_Sin * l_LocalPoint.x + l_Cos * l_LocalPoint.y);
+      }
+
+      return l_LocalPoint.x >= -l_HalfExtents.x &&
+             l_LocalPoint.x <= l_HalfExtents.x &&
+             l_LocalPoint.y >= -l_HalfExtents.y &&
+             l_LocalPoint.y <= l_HalfExtents.y;
+    }
+  }   // namespace Math
 } // namespace Low

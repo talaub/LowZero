@@ -42,6 +42,7 @@ namespace Low {
     LOW_CORE_API Util::FileSystem::WatchHandle
     get_filesystem_watcher(uint16_t p_Type);
 
-    [[nodiscard]] float LOW_CORE_API get_delta_time();
+    [[nodiscard]] LOW_CORE_API float get_delta_time();
+
   } // namespace Core
 } // namespace Low

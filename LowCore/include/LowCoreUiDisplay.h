@@ -32,10 +32,12 @@ namespace Low {
           static u16 ms_TypeId;
 
         public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
           static Low::Util::List<Low::Util::Instances::Page *>
               ms_Pages;
-
           static Low::Util::List<Display> ms_LivingInstances;
+#pragma warning(pop)
 
           const static Low::Util::TypeIdentifier IDENTIFIER;
 
@@ -152,6 +154,9 @@ namespace Low {
           uint32_t layer() const;
           void layer(uint32_t p_Value);
 
+          float zoom() const;
+          void zoom(float p_Value);
+
           Display get_parent() const;
           void set_parent(Display p_Value);
 
@@ -164,6 +169,8 @@ namespace Low {
           Low::Math::Vector2 get_absolute_pixel_scale();
 
           uint32_t get_absolute_layer();
+
+          float get_absolute_zoom();
 
           Low::Math::Matrix4x4 &get_world_matrix();
 
@@ -201,6 +208,7 @@ namespace Low {
           void set_absolute_pixel_scale_x(float p_Value);
           void set_absolute_pixel_scale_y(float p_Value);
           void set_absolute_layer(uint32_t p_Value);
+          void set_absolute_zoom(float p_Value);
           void set_world_matrix(Low::Math::Matrix4x4 &p_Value);
           void set_unique_id(Low::Util::UniqueId p_Value);
 
@@ -217,12 +225,14 @@ namespace Low {
           float rotation;
           Low::Math::Vector2 pixel_scale;
           uint32_t layer;
+          float zoom;
           Display parent;
           Low::Util::List<uint64_t> children;
           Low::Math::Vector2 absolute_pixel_position;
           float absolute_rotation;
           Low::Math::Vector2 absolute_pixel_scale;
           uint32_t absolute_layer;
+          float absolute_zoom;
           Low::Math::Matrix4x4 world_matrix;
           Low::Core::UI::Element element;
           Low::Util::UniqueId unique_id;

@@ -39,9 +39,11 @@ namespace Low {
         static u16 ms_TypeId;
 
       public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
         static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
         static Low::Util::List<Function> ms_LivingInstances;
+#pragma warning(pop)
 
         const static Low::Util::TypeIdentifier IDENTIFIER;
 

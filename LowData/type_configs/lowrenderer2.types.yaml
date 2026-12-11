@@ -390,6 +390,12 @@ types:
           - name: canvas
             type: Low::Renderer::UiCanvas
             handle: true
+      remove_ui_canvas:
+        return_type: void
+        parameters:
+          - name: canvas
+            type: Low::Renderer::UiCanvas
+            handle: true
       add_debug_geometry:
         return_type: void
         parameters:

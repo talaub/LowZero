@@ -22,6 +22,7 @@ namespace Low {
         int index;
         Util::Name name;
         u32 property_type;
+        Util::String type_string;
         Util::List<Util::Serial::Node> annotations;
 
         const Util::Serial::Node *
@@ -84,9 +85,11 @@ namespace Low {
         static u16 ms_TypeId;
 
       public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
         static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
         static Low::Util::List<Class> ms_LivingInstances;
+#pragma warning(pop)
 
         const static Low::Util::TypeIdentifier IDENTIFIER;
 

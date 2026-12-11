@@ -14,6 +14,7 @@
 // LOW_CODEGEN:BEGIN:CUSTOM:SOURCE_CODE
 
 #include "LowRendererUiCanvas.h"
+#include "LowRendererVulkan.h"
 // LOW_CODEGEN::END::CUSTOM:SOURCE_CODE
 
 namespace Low {
@@ -91,7 +92,14 @@ namespace Low {
 
       {
         // LOW_CODEGEN:BEGIN:CUSTOM:DESTROY
-
+        if (is_uploaded()) {
+          // TODO: This is a rather hacky fix, because we have to do
+          // it directly on a vulkan backend buffer. ideally vulkan
+          // handles that internally (we just notify our slot being
+          // deleted)
+          Vulkan::Global::get_ui_drawcommand_buffer().free(get_slot(),
+                                                           1);
+        }
         // LOW_CODEGEN::END::CUSTOM:DESTROY
       }
 
@@ -1494,7 +1502,8 @@ namespace Low {
       u32 l_SlotIndex = 0;
       bool l_FoundIndex = false;
 
-      for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+      for (; !l_FoundIndex &&
+             l_PageIndex < static_cast<u32>(ms_Pages.size());
            ++l_PageIndex) {
         for (l_SlotIndex = 0;
              l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -1532,7 +1541,7 @@ namespace Low {
       ms_Pages.push_back(l_Page);
 
       ms_Capacity = l_Capacity + l_Page->size;
-      return ms_Pages.size() - 1;
+      return static_cast<u32>(ms_Pages.size() - 1);
     }
 
     bool UiDrawCommand::get_page_for_index(const u32 p_Index,

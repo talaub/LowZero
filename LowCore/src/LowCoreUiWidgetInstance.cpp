@@ -871,12 +871,17 @@ namespace Low {
         Scripting::ClassInstance l_ClassInstance =
             l_ControllerInstance.get_value().script.instance;
 
-        for (const BindingDescription &i_Binding :
-             l_Asset.get_bindings()) {
+        for (auto it = l_Asset.get_bindings().begin();
+             it != l_Asset.get_bindings().end();) {
+          const BindingDescription &i_Binding = *it;
 
           Element i_Element =
               find_element_by_local_id(i_Binding.local_id);
-          _LOW_ASSERT(i_Element.is_alive());
+
+          if (!i_Element.is_alive()) {
+            it = l_Asset.get_bindings().erase(it);
+            continue;
+          }
 
           const u16 i_ComponentTypeId =
               Util::Handle::type_id(i_Binding.componentType);
@@ -927,6 +932,8 @@ namespace Low {
               i_PropertyInfo.set(i_ComponentHandle, l_Buffer);
             }
           }
+
+          ++it;
         }
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_evaluate_bindings
       }
@@ -939,7 +946,8 @@ namespace Low {
         u32 l_SlotIndex = 0;
         bool l_FoundIndex = false;
 
-        for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+        for (; !l_FoundIndex &&
+               l_PageIndex < static_cast<u32>(ms_Pages.size());
              ++l_PageIndex) {
           for (l_SlotIndex = 0;
                l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -979,7 +987,7 @@ namespace Low {
         ms_Pages.push_back(l_Page);
 
         ms_Capacity = l_Capacity + l_Page->size;
-        return ms_Pages.size() - 1;
+        return static_cast<u32>(ms_Pages.size() - 1);
       }
 
       bool WidgetInstance::get_page_for_index(const u32 p_Index,

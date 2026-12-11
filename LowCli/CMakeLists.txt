@@ -17,7 +17,7 @@ target_link_libraries(LowCli PRIVATE
 )
 
 target_compile_definitions(LowCli PRIVATE
-  LOW_MODULE_NAME="low"
+  LOW_MODULE_NAME=low
 )
 
 install(TARGETS LowCli RUNTIME DESTINATION bin COMPONENT tools)

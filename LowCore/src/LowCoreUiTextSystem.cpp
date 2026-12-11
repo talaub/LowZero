@@ -134,7 +134,8 @@ namespace Low {
                 Math::Vector2(0.0f, 1.0f), l_RotationRadians);
 
             const Util::String &l_String = p_Text.get_text();
-            const float l_TextSize = p_Text.get_size();
+            const float l_Zoom = l_Display.get_absolute_zoom();
+            const float l_TextSize = p_Text.get_size() * l_Zoom;
 
             // These are already in the same normalized space as:
             // - glyph bearing
@@ -172,7 +173,7 @@ namespace Low {
                     l_Font.find_glyph(i_Char);
 
                 const float i_GlyphWidth =
-                    calculate_glyph_width(p_Text, i_Glyph);
+                    calculate_glyph_width(p_Text, i_Glyph) * l_Zoom;
 
                 // Space has no visible quad, but still advances the
                 // pen.
@@ -236,8 +237,9 @@ namespace Low {
             Element l_Element = p_Text.get_element();
             Component::Display l_Display = l_Element.get_display();
 
-            const float l_MaxWidth =
-                l_Display.get_absolute_pixel_scale().x;
+            // Both the text and its display width receive the same
+            // zoom, so wrap using their unzoomed local values.
+            const float l_MaxWidth = l_Display.pixel_scale().x;
 
             const Util::String &l_String = p_Text.get_text();
 

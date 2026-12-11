@@ -18,7 +18,7 @@ void register_lowcore_scripting();
 #include "LowUtilSerialization.h"
 #include "LowUtilString.h"
 #include "LowCoreScriptingSerializer.h"
-#include "LowCoreGameplaySystemScripting.h"
+#include "LowCoreScriptingClasses.h"
 
 #include <angelscript.h>
 #include <imgui.h>
@@ -975,15 +975,20 @@ namespace Low {
 
           for (int j = 0; j < i_Type->GetPropertyCount(); ++j) {
             const char *i_PropNameString = nullptr;
+            int i_PropTypeId = 0;
 
-            i_Type->GetProperty(j, &i_PropNameString);
+            i_Type->GetProperty(j, &i_PropNameString, &i_PropTypeId);
+
+            const Util::String i_TypeDef =
+                i_Type->GetPropertyDeclaration(j);
+            const Util::String i_TypeString =
+                g_Engine->GetTypeDeclaration(i_PropTypeId);
 
             const u32 i_PropertyType =
-                (u32)property_type_from_declaration(
-                    i_Type->GetPropertyDeclaration(j));
+                (u32)property_type_from_declaration(i_TypeDef);
 
             ClassMemberField i_Field{j, LOW_NAME(i_PropNameString),
-                                     i_PropertyType};
+                                     i_PropertyType, i_TypeString};
 
             auto i_Metadata = p_Builder.GetMetadataForTypeProperty(
                 i_Type->GetTypeId(), j);
@@ -1314,9 +1319,9 @@ namespace Low {
             i_Definition.register_types(g_Engine);
           }
         }
+        register_interfaces(g_Engine);
         expose_types(g_Engine);
         expose_late(g_Engine);
-        register_interfaces(g_Engine);
 
         LOW_ASSERT(init_modules(),
                    "Failed to initialize AngelScript modules.");
@@ -1988,6 +1993,7 @@ namespace Low {
       void initialize()
       {
         GameplaySystemScripting::initialize();
+        UiControllerScripting::initialize();
 
         ScriptAsset::initialize();
         Scripting::initialize_as();

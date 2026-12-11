@@ -14,6 +14,7 @@
 #include "LowCorePhysicsWorld.h"
 #include "LowCoreScriptModule.h"
 #include "LowCoreScriptAsset.h"
+#include "LowCoreUiControllerInstance.h"
 #include "LowCoreUiWidgetAsset.h"
 #include "LowCoreUiWidgetInstance.h"
 #include "LowCoreUiScreen.h"
@@ -21,6 +22,7 @@
 #include "LowCoreUiDisplay.h"
 #include "LowCoreUiLayout.h"
 #include "LowCoreUiText.h"
+#include "LowRendererTexture.h"
 #include "LowRendererSkeleton.h"
 
 // --------------------------
@@ -53,6 +55,11 @@ LowCore_Clip_destruct(Low::Core::Animation::Clip *p_Memory)
 {
   using namespace Low::Core::Animation;
   p_Memory->~Clip();
+}
+static bool LowCore_Clip_equals(const Low::Core::Animation::Clip &p_A,
+                                const Low::Core::Animation::Clip &p_B)
+{
+  return p_A == p_B;
 }
 static Low::Core::Animation::Clip
 LowCore_Clip_genfindbyname(Low::Util::Name p_Name)
@@ -105,10 +112,6 @@ static void register_LowCore_Clip(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Animation::Clip::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Clip(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "AnimationClip", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Clip_default_construct),
@@ -136,18 +139,56 @@ static void expose_LowCore_Clip(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Animation::Clip.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "AnimationClip", "bool opEquals(const AnimationClip& in) const",
+      asFUNCTION(LowCore_Clip_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Animation::Clip.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "AnimationClip", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Clip_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Core::Animation::Clip.");
+}
+static void expose_LowCore_Clip(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "AnimationClip", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Animation::Clip, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Animation::Clip.");
+  r = p_Engine->RegisterObjectMethod(
+      "AnimationClip", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Animation::Clip, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Core::Animation::Clip.");
+  r = p_Engine->RegisterObjectMethod(
+      "AnimationClip", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Animation::Clip, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Animation::Clip.");
+  r = p_Engine->RegisterObjectMethod(
+      "AnimationClip", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Animation::Clip, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose type getter for Low::Core::Animation::Clip.");
+  r = p_Engine->RegisterObjectMethod(
+      "AnimationClip", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Animation::Clip, get_generation, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Animation::Clip.");
   r = p_Engine->RegisterObjectMethod(
       "AnimationClip", "void destroy()",
@@ -251,6 +292,11 @@ LowCore_Pose_destruct(Low::Core::Animation::Pose *p_Memory)
   using namespace Low::Core::Animation;
   p_Memory->~Pose();
 }
+static bool LowCore_Pose_equals(const Low::Core::Animation::Pose &p_A,
+                                const Low::Core::Animation::Pose &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::Animation::Pose
 LowCore_Pose_genmake(Low::Util::Name p_Name)
 {
@@ -323,10 +369,6 @@ static void register_LowCore_Pose(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Animation::Pose::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Pose(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Pose", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Pose_default_construct),
@@ -352,18 +394,56 @@ static void expose_LowCore_Pose(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Animation::Pose.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Pose", "bool opEquals(const Pose& in) const",
+      asFUNCTION(LowCore_Pose_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Animation::Pose.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Pose", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Pose_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Core::Animation::Pose.");
+}
+static void expose_LowCore_Pose(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Pose", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Animation::Pose, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Animation::Pose.");
+  r = p_Engine->RegisterObjectMethod(
+      "Pose", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Animation::Pose, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Core::Animation::Pose.");
+  r = p_Engine->RegisterObjectMethod(
+      "Pose", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Animation::Pose, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Animation::Pose.");
+  r = p_Engine->RegisterObjectMethod(
+      "Pose", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Animation::Pose, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose type getter for Low::Core::Animation::Pose.");
+  r = p_Engine->RegisterObjectMethod(
+      "Pose", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Animation::Pose, get_generation, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Animation::Pose.");
   r = p_Engine->RegisterObjectMethod(
       "Pose", "void destroy()",
@@ -473,6 +553,11 @@ static void LowCore_Region_destruct(Low::Core::Region *p_Memory)
   using namespace Low::Core;
   p_Memory->~Region();
 }
+static bool LowCore_Region_equals(const Low::Core::Region &p_A,
+                                  const Low::Core::Region &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::Region
 LowCore_Region_genmake(Low::Util::Name p_Name)
 {
@@ -507,10 +592,6 @@ static void register_LowCore_Region(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.bind_namespace = "";
   l_HandleTypeInfo.identifier = Low::Core::Region::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Region(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Region", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Region_default_construct),
@@ -540,11 +621,22 @@ static void expose_LowCore_Region(asIScriptEngine *p_Engine)
       r >= 0,
       "Failed to expose assignment operator of Low::Core::Region.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Region", "bool opEquals(const Region& in) const",
+      asFUNCTION(LowCore_Region_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose equality operator of Low::Core::Region.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Region", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Region_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0,
              "Failed to expose destructor of Low::Core::Region.");
+}
+static void expose_LowCore_Region(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Region", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Region, is_alive, () const, bool),
@@ -552,6 +644,31 @@ static void expose_LowCore_Region(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose is_alive getter for Low::Core::Region.");
+  r = p_Engine->RegisterObjectMethod(
+      "Region", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Region, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose id getter for Low::Core::Region.");
+  r = p_Engine->RegisterObjectMethod(
+      "Region", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Region, get_index, () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose index getter for Low::Core::Region.");
+  r = p_Engine->RegisterObjectMethod(
+      "Region", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Region, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose type getter for Low::Core::Region.");
+  r = p_Engine->RegisterObjectMethod(
+      "Region", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Region, get_generation, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose generation getter for Low::Core::Region.");
   r = p_Engine->RegisterObjectMethod(
       "Region", "void destroy()",
       asMETHODPR(Low::Core::Region, destroy, (), void),
@@ -626,6 +743,11 @@ static void LowCore_Entity_destruct(Low::Core::Entity *p_Memory)
   using namespace Low::Core;
   p_Memory->~Entity();
 }
+static bool LowCore_Entity_equals(const Low::Core::Entity &p_A,
+                                  const Low::Core::Entity &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::Entity
 LowCore_Entity_genmake(Low::Util::Name p_Name)
 {
@@ -689,10 +811,6 @@ static void register_LowCore_Entity(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.bind_namespace = "";
   l_HandleTypeInfo.identifier = Low::Core::Entity::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Entity(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Entity", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Entity_default_construct),
@@ -722,11 +840,22 @@ static void expose_LowCore_Entity(asIScriptEngine *p_Engine)
       r >= 0,
       "Failed to expose assignment operator of Low::Core::Entity.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Entity", "bool opEquals(const Entity& in) const",
+      asFUNCTION(LowCore_Entity_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose equality operator of Low::Core::Entity.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Entity", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Entity_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0,
              "Failed to expose destructor of Low::Core::Entity.");
+}
+static void expose_LowCore_Entity(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Entity", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Entity, is_alive, () const, bool),
@@ -734,6 +863,31 @@ static void expose_LowCore_Entity(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose is_alive getter for Low::Core::Entity.");
+  r = p_Engine->RegisterObjectMethod(
+      "Entity", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Entity, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose id getter for Low::Core::Entity.");
+  r = p_Engine->RegisterObjectMethod(
+      "Entity", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Entity, get_index, () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose index getter for Low::Core::Entity.");
+  r = p_Engine->RegisterObjectMethod(
+      "Entity", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Entity, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose type getter for Low::Core::Entity.");
+  r = p_Engine->RegisterObjectMethod(
+      "Entity", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Entity, get_generation, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose generation getter for Low::Core::Entity.");
   r = p_Engine->RegisterObjectMethod(
       "Entity", "void destroy()",
       asMETHODPR(Low::Core::Entity, destroy, (), void),
@@ -849,6 +1003,11 @@ static void LowCore_GameMode_destruct(Low::Core::GameMode *p_Memory)
   using namespace Low::Core;
   p_Memory->~GameMode();
 }
+static bool LowCore_GameMode_equals(const Low::Core::GameMode &p_A,
+                                    const Low::Core::GameMode &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::GameMode
 LowCore_GameMode_genmake(Low::Util::Name p_Name)
 {
@@ -882,10 +1041,6 @@ static void register_LowCore_GameMode(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.bind_namespace = "";
   l_HandleTypeInfo.identifier = Low::Core::GameMode::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_GameMode(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "GameMode", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_GameMode_default_construct),
@@ -917,11 +1072,22 @@ static void expose_LowCore_GameMode(asIScriptEngine *p_Engine)
       r >= 0,
       "Failed to expose assignment operator of Low::Core::GameMode.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "GameMode", "bool opEquals(const GameMode& in) const",
+      asFUNCTION(LowCore_GameMode_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose equality operator of Low::Core::GameMode.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "GameMode", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_GameMode_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0,
              "Failed to expose destructor of Low::Core::GameMode.");
+}
+static void expose_LowCore_GameMode(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "GameMode", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::GameMode, is_alive, () const, bool),
@@ -929,6 +1095,32 @@ static void expose_LowCore_GameMode(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose is_alive getter for Low::Core::GameMode.");
+  r = p_Engine->RegisterObjectMethod(
+      "GameMode", "u64 get_id() const property",
+      asMETHODPR(Low::Core::GameMode, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose id getter for Low::Core::GameMode.");
+  r = p_Engine->RegisterObjectMethod(
+      "GameMode", "u32 get_index() const property",
+      asMETHODPR(Low::Core::GameMode, get_index, () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose index getter for Low::Core::GameMode.");
+  r = p_Engine->RegisterObjectMethod(
+      "GameMode", "u16 get_type() const property",
+      asMETHODPR(Low::Core::GameMode, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose type getter for Low::Core::GameMode.");
+  r = p_Engine->RegisterObjectMethod(
+      "GameMode", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::GameMode, get_generation, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose generation getter for Low::Core::GameMode.");
   r = p_Engine->RegisterObjectMethod(
       "GameMode", "void destroy()",
       asMETHODPR(Low::Core::GameMode, destroy, (), void),
@@ -1003,6 +1195,12 @@ LowCore_Transform_destruct(Low::Core::Component::Transform *p_Memory)
   using namespace Low::Core::Component;
   p_Memory->~Transform();
 }
+static bool
+LowCore_Transform_equals(const Low::Core::Component::Transform &p_A,
+                         const Low::Core::Component::Transform &p_B)
+{
+  return p_A == p_B;
+}
 static u32 LowCore_Transform_living_count()
 {
   return Low::Core::Component::Transform::living_count();
@@ -1030,10 +1228,6 @@ static void register_LowCore_Transform(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Component::Transform::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Transform(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Transform", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Transform_default_construct),
@@ -1061,17 +1255,55 @@ static void expose_LowCore_Transform(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Component::Transform.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Transform", "bool opEquals(const Transform& in) const",
+      asFUNCTION(LowCore_Transform_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Component::Transform.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Transform", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Transform_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0, "Failed to expose destructor of "
                      "Low::Core::Component::Transform.");
+}
+static void expose_LowCore_Transform(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Transform", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Component::Transform, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Component::Transform.");
+  r = p_Engine->RegisterObjectMethod(
+      "Transform", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Component::Transform, get_id, () const,
+                 u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::Component::Transform.");
+  r = p_Engine->RegisterObjectMethod(
+      "Transform", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Component::Transform, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Component::Transform.");
+  r = p_Engine->RegisterObjectMethod(
+      "Transform", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Component::Transform, get_type, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::Component::Transform.");
+  r = p_Engine->RegisterObjectMethod(
+      "Transform", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Component::Transform, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Component::Transform.");
   r = p_Engine->RegisterObjectMethod(
       "Transform", "void destroy()",
@@ -1223,6 +1455,12 @@ static void LowCore_MeshRenderer_destruct(
   using namespace Low::Core::Component;
   p_Memory->~MeshRenderer();
 }
+static bool LowCore_MeshRenderer_equals(
+    const Low::Core::Component::MeshRenderer &p_A,
+    const Low::Core::Component::MeshRenderer &p_B)
+{
+  return p_A == p_B;
+}
 static u32 LowCore_MeshRenderer_living_count()
 {
   return Low::Core::Component::MeshRenderer::living_count();
@@ -1249,10 +1487,6 @@ static void register_LowCore_MeshRenderer(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Component::MeshRenderer::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_MeshRenderer(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "MeshRenderer", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_MeshRenderer_default_construct),
@@ -1282,18 +1516,56 @@ static void expose_LowCore_MeshRenderer(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Component::MeshRenderer.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "bool opEquals(const MeshRenderer& in) const",
+      asFUNCTION(LowCore_MeshRenderer_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Component::MeshRenderer.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "MeshRenderer", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_MeshRenderer_destruct),
       asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0, "Failed to expose destructor of "
                      "Low::Core::Component::MeshRenderer.");
+}
+static void expose_LowCore_MeshRenderer(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "MeshRenderer", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Component::MeshRenderer, is_alive,
                  () const, bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Component::MeshRenderer, get_id, () const,
+                 u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Component::MeshRenderer, get_index,
+                 () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Component::MeshRenderer, get_type,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::Component::MeshRenderer.");
+  r = p_Engine->RegisterObjectMethod(
+      "MeshRenderer", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Component::MeshRenderer, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Component::MeshRenderer.");
   r = p_Engine->RegisterObjectMethod(
       "MeshRenderer", "void destroy()",
@@ -1378,6 +1650,12 @@ LowCore_Animator_destruct(Low::Core::Component::Animator *p_Memory)
   using namespace Low::Core::Component;
   p_Memory->~Animator();
 }
+static bool
+LowCore_Animator_equals(const Low::Core::Component::Animator &p_A,
+                        const Low::Core::Component::Animator &p_B)
+{
+  return p_A == p_B;
+}
 static u32 LowCore_Animator_living_count()
 {
   return Low::Core::Component::Animator::living_count();
@@ -1403,10 +1681,6 @@ static void register_LowCore_Animator(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Component::Animator::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Animator(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Animator", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Animator_default_construct),
@@ -1434,17 +1708,55 @@ static void expose_LowCore_Animator(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Component::Animator.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Animator", "bool opEquals(const Animator& in) const",
+      asFUNCTION(LowCore_Animator_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Component::Animator.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Animator", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Animator_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0, "Failed to expose destructor of "
                      "Low::Core::Component::Animator.");
+}
+static void expose_LowCore_Animator(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Animator", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Component::Animator, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Component::Animator.");
+  r = p_Engine->RegisterObjectMethod(
+      "Animator", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Component::Animator, get_id, () const,
+                 u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::Component::Animator.");
+  r = p_Engine->RegisterObjectMethod(
+      "Animator", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Component::Animator, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Component::Animator.");
+  r = p_Engine->RegisterObjectMethod(
+      "Animator", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Component::Animator, get_type, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::Component::Animator.");
+  r = p_Engine->RegisterObjectMethod(
+      "Animator", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Component::Animator, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Component::Animator.");
   r = p_Engine->RegisterObjectMethod(
       "Animator", "void destroy()",
@@ -1572,6 +1884,12 @@ static void LowCore_CharacterController_destruct(
   using namespace Low::Core::Component;
   p_Memory->~CharacterController();
 }
+static bool LowCore_CharacterController_equals(
+    const Low::Core::Component::CharacterController &p_A,
+    const Low::Core::Component::CharacterController &p_B)
+{
+  return p_A == p_B;
+}
 static u32 LowCore_CharacterController_living_count()
 {
   return Low::Core::Component::CharacterController::living_count();
@@ -1617,11 +1935,6 @@ register_LowCore_CharacterController(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Component::CharacterController::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void
-expose_LowCore_CharacterController(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "CharacterController", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_CharacterController_default_construct),
@@ -1652,18 +1965,59 @@ expose_LowCore_CharacterController(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Component::CharacterController.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "CharacterController",
+      "bool opEquals(const CharacterController& in) const",
+      asFUNCTION(LowCore_CharacterController_equals),
+      asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Component::CharacterController.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "CharacterController", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_CharacterController_destruct),
       asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0, "Failed to expose destructor of "
                      "Low::Core::Component::CharacterController.");
+}
+static void
+expose_LowCore_CharacterController(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "CharacterController", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Component::CharacterController, is_alive,
                  () const, bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Component::CharacterController.");
+  r = p_Engine->RegisterObjectMethod(
+      "CharacterController", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Component::CharacterController, get_id,
+                 () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::Component::CharacterController.");
+  r = p_Engine->RegisterObjectMethod(
+      "CharacterController", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Component::CharacterController, get_index,
+                 () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Component::CharacterController.");
+  r = p_Engine->RegisterObjectMethod(
+      "CharacterController", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Component::CharacterController, get_type,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::Component::CharacterController.");
+  r = p_Engine->RegisterObjectMethod(
+      "CharacterController", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Component::CharacterController,
+                 get_generation, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Component::CharacterController.");
   r = p_Engine->RegisterObjectMethod(
       "CharacterController", "void destroy()",
@@ -1857,6 +2211,12 @@ LowCore_Camera_destruct(Low::Core::Component::Camera *p_Memory)
   using namespace Low::Core::Component;
   p_Memory->~Camera();
 }
+static bool
+LowCore_Camera_equals(const Low::Core::Component::Camera &p_A,
+                      const Low::Core::Component::Camera &p_B)
+{
+  return p_A == p_B;
+}
 static u32 LowCore_Camera_living_count()
 {
   return Low::Core::Component::Camera::living_count();
@@ -1883,10 +2243,6 @@ static void register_LowCore_Camera(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Component::Camera::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Camera(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Camera", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Camera_default_construct),
@@ -1913,18 +2269,56 @@ static void expose_LowCore_Camera(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Component::Camera.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Camera", "bool opEquals(const Camera& in) const",
+      asFUNCTION(LowCore_Camera_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Component::Camera.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Camera", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Camera_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Core::Component::Camera.");
+}
+static void expose_LowCore_Camera(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Camera", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Component::Camera, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Component::Camera.");
+  r = p_Engine->RegisterObjectMethod(
+      "Camera", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Component::Camera, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Core::Component::Camera.");
+  r = p_Engine->RegisterObjectMethod(
+      "Camera", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Component::Camera, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Component::Camera.");
+  r = p_Engine->RegisterObjectMethod(
+      "Camera", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Component::Camera, get_type, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::Component::Camera.");
+  r = p_Engine->RegisterObjectMethod(
+      "Camera", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Component::Camera, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Component::Camera.");
   r = p_Engine->RegisterObjectMethod(
       "Camera", "void destroy()",
@@ -2016,6 +2410,11 @@ LowCore_World_destruct(Low::Core::Physics::World *p_Memory)
   using namespace Low::Core::Physics;
   p_Memory->~World();
 }
+static bool LowCore_World_equals(const Low::Core::Physics::World &p_A,
+                                 const Low::Core::Physics::World &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::Physics::World
 LowCore_World_genmake(Low::Util::Name p_Name)
 {
@@ -2050,10 +2449,6 @@ static void register_LowCore_World(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.bind_namespace = "";
   l_HandleTypeInfo.identifier = Low::Core::Physics::World::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_World(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "PhysicsWorld", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_World_default_construct),
@@ -2081,17 +2476,55 @@ static void expose_LowCore_World(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Physics::World.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "PhysicsWorld", "bool opEquals(const PhysicsWorld& in) const",
+      asFUNCTION(LowCore_World_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Physics::World.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "PhysicsWorld", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_World_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Core::Physics::World.");
+}
+static void expose_LowCore_World(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "PhysicsWorld", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Physics::World, is_alive, () const, bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Physics::World.");
+  r = p_Engine->RegisterObjectMethod(
+      "PhysicsWorld", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Physics::World, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Core::Physics::World.");
+  r = p_Engine->RegisterObjectMethod(
+      "PhysicsWorld", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Physics::World, get_index, () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose index getter for Low::Core::Physics::World.");
+  r = p_Engine->RegisterObjectMethod(
+      "PhysicsWorld", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Physics::World, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose type getter for Low::Core::Physics::World.");
+  r = p_Engine->RegisterObjectMethod(
+      "PhysicsWorld", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Physics::World, get_generation, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Physics::World.");
   r = p_Engine->RegisterObjectMethod(
       "PhysicsWorld", "void destroy()",
@@ -2171,6 +2604,12 @@ LowCore_Module_destruct(Low::Core::Scripting::Module *p_Memory)
   using namespace Low::Core::Scripting;
   p_Memory->~Module();
 }
+static bool
+LowCore_Module_equals(const Low::Core::Scripting::Module &p_A,
+                      const Low::Core::Scripting::Module &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::Scripting::Module
 LowCore_Module_genmake(Low::Util::Name p_Name)
 {
@@ -2207,10 +2646,6 @@ static void register_LowCore_Module(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Scripting::Module::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Module(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Module", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Module_default_construct),
@@ -2237,18 +2672,56 @@ static void expose_LowCore_Module(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Scripting::Module.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Module", "bool opEquals(const Module& in) const",
+      asFUNCTION(LowCore_Module_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Scripting::Module.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Module", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Module_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Core::Scripting::Module.");
+}
+static void expose_LowCore_Module(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Module", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Scripting::Module, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Scripting::Module.");
+  r = p_Engine->RegisterObjectMethod(
+      "Module", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Scripting::Module, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Core::Scripting::Module.");
+  r = p_Engine->RegisterObjectMethod(
+      "Module", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Scripting::Module, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Scripting::Module.");
+  r = p_Engine->RegisterObjectMethod(
+      "Module", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Scripting::Module, get_type, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::Scripting::Module.");
+  r = p_Engine->RegisterObjectMethod(
+      "Module", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Scripting::Module, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Scripting::Module.");
   r = p_Engine->RegisterObjectMethod(
       "Module", "void destroy()",
@@ -2330,6 +2803,12 @@ LowCore_Asset_destruct(Low::Core::Scripting::Asset *p_Memory)
   using namespace Low::Core::Scripting;
   p_Memory->~Asset();
 }
+static bool
+LowCore_Asset_equals(const Low::Core::Scripting::Asset &p_A,
+                     const Low::Core::Scripting::Asset &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::Scripting::Asset
 LowCore_Asset_genmake(Low::Util::Name p_Name)
 {
@@ -2366,10 +2845,6 @@ static void register_LowCore_Asset(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::Scripting::Asset::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Asset(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Asset", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Asset_default_construct),
@@ -2395,18 +2870,56 @@ static void expose_LowCore_Asset(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::Scripting::Asset.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Asset", "bool opEquals(const Asset& in) const",
+      asFUNCTION(LowCore_Asset_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::Scripting::Asset.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Asset", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Asset_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Core::Scripting::Asset.");
+}
+static void expose_LowCore_Asset(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Asset", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::Scripting::Asset, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::Scripting::Asset.");
+  r = p_Engine->RegisterObjectMethod(
+      "Asset", "u64 get_id() const property",
+      asMETHODPR(Low::Core::Scripting::Asset, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Core::Scripting::Asset.");
+  r = p_Engine->RegisterObjectMethod(
+      "Asset", "u32 get_index() const property",
+      asMETHODPR(Low::Core::Scripting::Asset, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::Scripting::Asset.");
+  r = p_Engine->RegisterObjectMethod(
+      "Asset", "u16 get_type() const property",
+      asMETHODPR(Low::Core::Scripting::Asset, get_type, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::Scripting::Asset.");
+  r = p_Engine->RegisterObjectMethod(
+      "Asset", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::Scripting::Asset, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::Scripting::Asset.");
   r = p_Engine->RegisterObjectMethod(
       "Asset", "void destroy()",
@@ -2458,6 +2971,211 @@ static void expose_LowCore_Asset(asIScriptEngine *p_Engine)
 }
 
 // --------------------------
+static void LowCore_ControllerInstance_default_construct(
+    Low::Core::UI::ControllerInstance *p_Memory)
+{
+  new (p_Memory) Low::Core::UI::ControllerInstance;
+}
+static void LowCore_ControllerInstance_id_construct(
+    u64 p_Id, Low::Core::UI::ControllerInstance *p_Memory)
+{
+  new (p_Memory) Low::Core::UI::ControllerInstance(p_Id);
+}
+static void LowCore_ControllerInstance_copy_construct(
+    const Low::Core::UI::ControllerInstance &p_Other,
+    Low::Core::UI::ControllerInstance *p_Memory)
+{
+  new (p_Memory) Low::Core::UI::ControllerInstance(p_Other);
+}
+static Low::Core::UI::ControllerInstance &
+LowCore_ControllerInstance_assign(
+    const Low::Core::UI::ControllerInstance &p_Other,
+    Low::Core::UI::ControllerInstance *p_Self)
+{
+  *p_Self = p_Other;
+  return *p_Self;
+}
+static void LowCore_ControllerInstance_destruct(
+    Low::Core::UI::ControllerInstance *p_Memory)
+{
+  using namespace Low::Core::UI;
+  p_Memory->~ControllerInstance();
+}
+static bool LowCore_ControllerInstance_equals(
+    const Low::Core::UI::ControllerInstance &p_A,
+    const Low::Core::UI::ControllerInstance &p_B)
+{
+  return p_A == p_B;
+}
+static Low::Core::UI::ControllerInstance
+LowCore_ControllerInstance_genmake(Low::Util::Name p_Name)
+{
+  return Low::Core::UI::ControllerInstance::make(p_Name);
+}
+static Low::Core::UI::ControllerInstance
+LowCore_ControllerInstance_genfindbyname(Low::Util::Name p_Name)
+{
+  return Low::Core::UI::ControllerInstance::find_by_name(p_Name);
+}
+static u32 LowCore_ControllerInstance_living_count()
+{
+  return Low::Core::UI::ControllerInstance::living_count();
+}
+static u16 LowCore_ControllerInstance_type_id()
+{
+  return Low::Core::UI::ControllerInstance::type_id();
+}
+// LOW_CODEGEN:BEGIN:CUSTOM:LOWCORE:CONTROLLERINSTANCE:HELPERS
+// LOW_CODEGEN::END::CUSTOM:LOWCORE:CONTROLLERINSTANCE:HELPERS
+
+static void
+register_LowCore_ControllerInstance(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->RegisterObjectType(
+      "ControllerInstance", sizeof(Low::Core::UI::ControllerInstance),
+      asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose Low::Core::UI::ControllerInstance type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("ControllerInstance");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier =
+      Low::Core::UI::ControllerInstance::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
+  r = p_Engine->RegisterObjectBehaviour(
+      "ControllerInstance", asBEHAVE_CONSTRUCT, "void f()",
+      asFUNCTION(LowCore_ControllerInstance_default_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose default constructor of "
+                     "Low::Core::UI::ControllerInstance.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "ControllerInstance", asBEHAVE_CONSTRUCT, "void f(u64 id)",
+      asFUNCTION(LowCore_ControllerInstance_id_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose id constructor of "
+                     "Low::Core::UI::ControllerInstance.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "ControllerInstance", asBEHAVE_CONSTRUCT,
+      "void f(const ControllerInstance& in)",
+      asFUNCTION(LowCore_ControllerInstance_copy_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose copy constructor of "
+                     "Low::Core::UI::ControllerInstance.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance",
+      "ControllerInstance& opAssign(const ControllerInstance& in)",
+      asFUNCTION(LowCore_ControllerInstance_assign),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
+                     "Low::Core::UI::ControllerInstance.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance",
+      "bool opEquals(const ControllerInstance& in) const",
+      asFUNCTION(LowCore_ControllerInstance_equals),
+      asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::UI::ControllerInstance.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "ControllerInstance", asBEHAVE_DESTRUCT, "void f()",
+      asFUNCTION(LowCore_ControllerInstance_destruct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose destructor of "
+                     "Low::Core::UI::ControllerInstance.");
+}
+static void
+expose_LowCore_ControllerInstance(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance", "bool get_is_alive() const property",
+      asMETHODPR(Low::Core::UI::ControllerInstance, is_alive,
+                 () const, bool),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance", "u64 get_id() const property",
+      asMETHODPR(Low::Core::UI::ControllerInstance, get_id, () const,
+                 u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance", "u32 get_index() const property",
+      asMETHODPR(Low::Core::UI::ControllerInstance, get_index,
+                 () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance", "u16 get_type() const property",
+      asMETHODPR(Low::Core::UI::ControllerInstance, get_type,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::UI::ControllerInstance, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance", "void destroy()",
+      asMETHODPR(Low::Core::UI::ControllerInstance, destroy, (),
+                 void),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose destroy for "
+                     "Low::Core::UI::ControllerInstance.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance", "Name get_name() const property",
+      asMETHOD(Low::Core::UI::ControllerInstance, get_name),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property getter for name of "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "ControllerInstance", "void set_name(Name) property",
+      asMETHODPR(Low::Core::UI::ControllerInstance, set_name,
+                 (Low::Util::Name), void),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property setter for name of "
+                     "Low::Core::UI::ControllerInstance.");
+
+  r = p_Engine->SetDefaultNamespace("ControllerInstance");
+  LOW_ASSERT(r >= 0, "Failed to set namespace for "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterGlobalFunction(
+      "u16 get_TYPE_ID() property",
+      asFUNCTION(LowCore_ControllerInstance_type_id), asCALL_CDECL);
+  LOW_ASSERT(r >= 0, "Failed to expose TYPE_ID for "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterGlobalFunction(
+      "ControllerInstance make(Name)",
+      asFUNCTION(LowCore_ControllerInstance_genmake), asCALL_CDECL);
+  LOW_ASSERT(r >= 0, "Failed to expose generic make function for "
+                     "Low::Core::UI::ControllerInstance.");
+  r = p_Engine->RegisterGlobalFunction(
+      "ControllerInstance find_by_name(Name)",
+      asFUNCTION(LowCore_ControllerInstance_genfindbyname),
+      asCALL_CDECL);
+  LOW_ASSERT(r >= 0, "Failed to expose generic find by name function "
+                     "for Low::Core::UI::ControllerInstance.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(r >= 0, "Failed to reset default namespace.");
+  // LOW_CODEGEN:BEGIN:CUSTOM:LOWCORE:CONTROLLERINSTANCE:EXPOSE
+  // LOW_CODEGEN::END::CUSTOM:LOWCORE:CONTROLLERINSTANCE:EXPOSE
+}
+
+// --------------------------
 static void LowCore_WidgetAsset_default_construct(
     Low::Core::UI::WidgetAsset *p_Memory)
 {
@@ -2488,6 +3206,12 @@ LowCore_WidgetAsset_destruct(Low::Core::UI::WidgetAsset *p_Memory)
   using namespace Low::Core::UI;
   p_Memory->~WidgetAsset();
 }
+static bool
+LowCore_WidgetAsset_equals(const Low::Core::UI::WidgetAsset &p_A,
+                           const Low::Core::UI::WidgetAsset &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::UI::WidgetAsset
 LowCore_WidgetAsset_genmake(Low::Util::Name p_Name)
 {
@@ -2506,6 +3230,12 @@ static u16 LowCore_WidgetAsset_type_id()
 {
   return Low::Core::UI::WidgetAsset::type_id();
 }
+static Low::Core::UI::WidgetInstance
+LowCore_WidgetAsset_func_spawn_on_screen(
+    Low::Core::UI::WidgetAsset p_This, Low::Core::UI::Screen p_Screen)
+{
+  return p_This.spawn_on_screen(p_Screen);
+}
 // LOW_CODEGEN:BEGIN:CUSTOM:LOWCORE:WIDGETASSET:HELPERS
 
 // LOW_CODEGEN::END::CUSTOM:LOWCORE:WIDGETASSET:HELPERS
@@ -2513,6 +3243,10 @@ static u16 LowCore_WidgetAsset_type_id()
 static void register_LowCore_WidgetAsset(asIScriptEngine *p_Engine)
 {
   int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to set namespace for type Low::Core::UI::WidgetAsset.");
   r = p_Engine->RegisterObjectType(
       "WidgetAsset", sizeof(Low::Core::UI::WidgetAsset),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
@@ -2520,14 +3254,10 @@ static void register_LowCore_WidgetAsset(asIScriptEngine *p_Engine)
              "Failed to expose Low::Core::UI::WidgetAsset type.");
   Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
   l_HandleTypeInfo.bind_name = LOW_NAME("WidgetAsset");
-  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.bind_namespace = "UI";
   l_HandleTypeInfo.identifier =
       Low::Core::UI::WidgetAsset::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_WidgetAsset(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "WidgetAsset", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_WidgetAsset_default_construct),
@@ -2556,18 +3286,64 @@ static void expose_LowCore_WidgetAsset(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::UI::WidgetAsset.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetAsset", "bool opEquals(const WidgetAsset& in) const",
+      asFUNCTION(LowCore_WidgetAsset_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::UI::WidgetAsset.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "WidgetAsset", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_WidgetAsset_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Core::UI::WidgetAsset.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to reset namespace after Low::Core::UI::WidgetAsset.");
+}
+static void expose_LowCore_WidgetAsset(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to set namespace for type Low::Core::UI::WidgetAsset.");
   r = p_Engine->RegisterObjectMethod(
       "WidgetAsset", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::UI::WidgetAsset, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::UI::WidgetAsset.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetAsset", "u64 get_id() const property",
+      asMETHODPR(Low::Core::UI::WidgetAsset, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Core::UI::WidgetAsset.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetAsset", "u32 get_index() const property",
+      asMETHODPR(Low::Core::UI::WidgetAsset, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::UI::WidgetAsset.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetAsset", "u16 get_type() const property",
+      asMETHODPR(Low::Core::UI::WidgetAsset, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose type getter for Low::Core::UI::WidgetAsset.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetAsset", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::UI::WidgetAsset, get_generation, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::UI::WidgetAsset.");
   r = p_Engine->RegisterObjectMethod(
       "WidgetAsset", "void destroy()",
@@ -2590,11 +3366,20 @@ static void expose_LowCore_WidgetAsset(asIScriptEngine *p_Engine)
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose property setter for name of "
                      "Low::Core::UI::WidgetAsset.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetAsset",
+      "UI::WidgetInstance spawn_on_screen(UI::Screen) ",
+      asFUNCTION(LowCore_WidgetAsset_func_spawn_on_screen),
+      asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose function spawn_on_screen of "
+                     "Low::Core::UI::WidgetAsset.");
 
-  r = p_Engine->SetDefaultNamespace("WidgetAsset");
+  r = p_Engine->SetDefaultNamespace("");
   LOW_ASSERT(
       r >= 0,
-      "Failed to set namespace for Low::Core::UI::WidgetAsset.");
+      "Failed to reset namespace after Low::Core::UI::WidgetAsset.");
+
+  r = p_Engine->SetDefaultNamespace("UI::WidgetAsset");
   r = p_Engine->RegisterGlobalFunction(
       "u16 get_TYPE_ID() property",
       asFUNCTION(LowCore_WidgetAsset_type_id), asCALL_CDECL);
@@ -2648,6 +3433,12 @@ static void LowCore_WidgetInstance_destruct(
   using namespace Low::Core::UI;
   p_Memory->~WidgetInstance();
 }
+static bool LowCore_WidgetInstance_equals(
+    const Low::Core::UI::WidgetInstance &p_A,
+    const Low::Core::UI::WidgetInstance &p_B)
+{
+  return p_A == p_B;
+}
 static Low::Core::UI::WidgetInstance
 LowCore_WidgetInstance_genmake(Low::Util::Name p_Name)
 {
@@ -2667,12 +3458,59 @@ static u16 LowCore_WidgetInstance_type_id()
   return Low::Core::UI::WidgetInstance::type_id();
 }
 // LOW_CODEGEN:BEGIN:CUSTOM:LOWCORE:WIDGETINSTANCE:HELPERS
+static void LowCore_WidgetInstance_get_script_controller(
+    asIScriptGeneric *p_Generic)
+{
+  auto *l_WidgetInstance =
+      static_cast<Low::Core::UI::WidgetInstance *>(
+          p_Generic->GetObject());
+  if (!l_WidgetInstance || !l_WidgetInstance->is_alive()) {
+    p_Generic->SetReturnAddress(nullptr);
+    return;
+  }
 
+  Low::Core::UI::ControllerInstance l_ControllerInstance =
+      l_WidgetInstance->get_controller_instance();
+  if (!l_ControllerInstance.is_alive()) {
+    p_Generic->SetReturnAddress(nullptr);
+    return;
+  }
+
+  Low::Core::UI::Controller l_Controller =
+      l_ControllerInstance.get_controller();
+  if (!l_Controller.is_alive() ||
+      !l_Controller.is_script_controller()) {
+    p_Generic->SetReturnAddress(nullptr);
+    return;
+  }
+
+  Low::Core::Scripting::ClassInstance l_ClassInstance =
+      l_ControllerInstance.get_value().script.instance;
+  if (!l_ClassInstance.is_alive()) {
+    p_Generic->SetReturnAddress(nullptr);
+    return;
+  }
+
+  auto *l_Object =
+      reinterpret_cast<asIScriptObject *>(l_ClassInstance.get_ptr());
+  asITypeInfo *l_Interface =
+      p_Generic->GetEngine()->GetTypeInfoByName("UiController");
+  void *l_Result = nullptr;
+  if (l_Object && l_Interface) {
+    p_Generic->GetEngine()->RefCastObject(
+        l_Object, l_Object->GetObjectType(), l_Interface, &l_Result);
+  }
+  // RefCastObject retains the returned handle for AngelScript.
+  p_Generic->SetReturnAddress(l_Result);
+}
 // LOW_CODEGEN::END::CUSTOM:LOWCORE:WIDGETINSTANCE:HELPERS
 
 static void register_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
 {
   int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(r >= 0, "Failed to set namespace for type "
+                     "Low::Core::UI::WidgetInstance.");
   r = p_Engine->RegisterObjectType(
       "WidgetInstance", sizeof(Low::Core::UI::WidgetInstance),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
@@ -2680,14 +3518,10 @@ static void register_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
              "Failed to expose Low::Core::UI::WidgetInstance type.");
   Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
   l_HandleTypeInfo.bind_name = LOW_NAME("WidgetInstance");
-  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.bind_namespace = "UI";
   l_HandleTypeInfo.identifier =
       Low::Core::UI::WidgetInstance::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "WidgetInstance", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_WidgetInstance_default_construct),
@@ -2718,11 +3552,29 @@ static void expose_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::UI::WidgetInstance.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetInstance",
+      "bool opEquals(const WidgetInstance& in) const",
+      asFUNCTION(LowCore_WidgetInstance_equals),
+      asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::UI::WidgetInstance.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "WidgetInstance", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_WidgetInstance_destruct),
       asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0, "Failed to expose destructor of "
+                     "Low::Core::UI::WidgetInstance.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(r >= 0, "Failed to reset namespace after "
+                     "Low::Core::UI::WidgetInstance.");
+}
+static void expose_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(r >= 0, "Failed to set namespace for type "
                      "Low::Core::UI::WidgetInstance.");
   r = p_Engine->RegisterObjectMethod(
       "WidgetInstance", "bool get_is_alive() const property",
@@ -2732,12 +3584,53 @@ static void expose_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
                      "Low::Core::UI::WidgetInstance.");
   r = p_Engine->RegisterObjectMethod(
+      "WidgetInstance", "u64 get_id() const property",
+      asMETHODPR(Low::Core::UI::WidgetInstance, get_id, () const,
+                 u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::UI::WidgetInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetInstance", "u32 get_index() const property",
+      asMETHODPR(Low::Core::UI::WidgetInstance, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::UI::WidgetInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetInstance", "u16 get_type() const property",
+      asMETHODPR(Low::Core::UI::WidgetInstance, get_type, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::UI::WidgetInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetInstance", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::UI::WidgetInstance, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
+                     "Low::Core::UI::WidgetInstance.");
+  r = p_Engine->RegisterObjectMethod(
       "WidgetInstance", "void destroy()",
       asMETHODPR(Low::Core::UI::WidgetInstance, destroy, (), void),
       asCALL_THISCALL);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destroy for Low::Core::UI::WidgetInstance.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetInstance", "UI::Element get_root() const property",
+      asMETHOD(Low::Core::UI::WidgetInstance, get_root),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property getter for root of "
+                     "Low::Core::UI::WidgetInstance.");
+  r = p_Engine->RegisterObjectMethod(
+      "WidgetInstance", "void set_root(UI::Element) property",
+      asMETHOD(Low::Core::UI::WidgetInstance, set_root),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property setter for root of "
+                     "Low::Core::UI::WidgetInstance.");
 
   r = p_Engine->RegisterObjectMethod(
       "WidgetInstance", "Name get_name() const property",
@@ -2753,10 +3646,11 @@ static void expose_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose property setter for name of "
                      "Low::Core::UI::WidgetInstance.");
 
-  r = p_Engine->SetDefaultNamespace("WidgetInstance");
-  LOW_ASSERT(
-      r >= 0,
-      "Failed to set namespace for Low::Core::UI::WidgetInstance.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(r >= 0, "Failed to reset namespace after "
+                     "Low::Core::UI::WidgetInstance.");
+
+  r = p_Engine->SetDefaultNamespace("UI::WidgetInstance");
   r = p_Engine->RegisterGlobalFunction(
       "u16 get_TYPE_ID() property",
       asFUNCTION(LowCore_WidgetInstance_type_id), asCALL_CDECL);
@@ -2776,7 +3670,13 @@ static void expose_LowCore_WidgetInstance(asIScriptEngine *p_Engine)
   r = p_Engine->SetDefaultNamespace("");
   LOW_ASSERT(r >= 0, "Failed to reset default namespace.");
   // LOW_CODEGEN:BEGIN:CUSTOM:LOWCORE:WIDGETINSTANCE:EXPOSE
-
+  r = p_Engine->RegisterObjectMethod(
+      "UI::WidgetInstance",
+      "UiController@ get_script_controller() const property",
+      asFUNCTION(LowCore_WidgetInstance_get_script_controller),
+      asCALL_GENERIC);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose WidgetInstance::script_controller");
   // LOW_CODEGEN::END::CUSTOM:LOWCORE:WIDGETINSTANCE:EXPOSE
 }
 
@@ -2809,10 +3709,10 @@ static void LowCore_Screen_destruct(Low::Core::UI::Screen *p_Memory)
   using namespace Low::Core::UI;
   p_Memory->~Screen();
 }
-static Low::Core::UI::Screen
-LowCore_Screen_genmake(Low::Util::Name p_Name)
+static bool LowCore_Screen_equals(const Low::Core::UI::Screen &p_A,
+                                  const Low::Core::UI::Screen &p_B)
 {
-  return Low::Core::UI::Screen::make(p_Name);
+  return p_A == p_B;
 }
 static Low::Core::UI::Screen
 LowCore_Screen_genfindbyname(Low::Util::Name p_Name)
@@ -2833,19 +3733,19 @@ static u16 LowCore_Screen_type_id()
 static void register_LowCore_Screen(asIScriptEngine *p_Engine)
 {
   int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to set namespace for type Low::Core::UI::Screen.");
   r = p_Engine->RegisterObjectType(
       "Screen", sizeof(Low::Core::UI::Screen),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
   LOW_ASSERT(r >= 0, "Failed to expose Low::Core::UI::Screen type.");
   Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
   l_HandleTypeInfo.bind_name = LOW_NAME("Screen");
-  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.bind_namespace = "UI";
   l_HandleTypeInfo.identifier = Low::Core::UI::Screen::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Screen(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Screen", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Screen_default_construct),
@@ -2874,11 +3774,30 @@ static void expose_LowCore_Screen(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::UI::Screen.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Screen", "bool opEquals(const Screen& in) const",
+      asFUNCTION(LowCore_Screen_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose equality operator of Low::Core::UI::Screen.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Screen", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Screen_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0,
              "Failed to expose destructor of Low::Core::UI::Screen.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to reset namespace after Low::Core::UI::Screen.");
+}
+static void expose_LowCore_Screen(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to set namespace for type Low::Core::UI::Screen.");
   r = p_Engine->RegisterObjectMethod(
       "Screen", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::UI::Screen, is_alive, () const, bool),
@@ -2886,6 +3805,33 @@ static void expose_LowCore_Screen(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose is_alive getter for Low::Core::UI::Screen.");
+  r = p_Engine->RegisterObjectMethod(
+      "Screen", "u64 get_id() const property",
+      asMETHODPR(Low::Core::UI::Screen, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose id getter for Low::Core::UI::Screen.");
+  r = p_Engine->RegisterObjectMethod(
+      "Screen", "u32 get_index() const property",
+      asMETHODPR(Low::Core::UI::Screen, get_index, () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose index getter for Low::Core::UI::Screen.");
+  r = p_Engine->RegisterObjectMethod(
+      "Screen", "u16 get_type() const property",
+      asMETHODPR(Low::Core::UI::Screen, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose type getter for Low::Core::UI::Screen.");
+  r = p_Engine->RegisterObjectMethod(
+      "Screen", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::UI::Screen, get_generation, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
+                     "Low::Core::UI::Screen.");
   r = p_Engine->RegisterObjectMethod(
       "Screen", "void destroy()",
       asMETHODPR(Low::Core::UI::Screen, destroy, (), void),
@@ -2949,19 +3895,17 @@ static void expose_LowCore_Screen(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose property setter for name of "
                      "Low::Core::UI::Screen.");
 
-  r = p_Engine->SetDefaultNamespace("Screen");
-  LOW_ASSERT(r >= 0,
-             "Failed to set namespace for Low::Core::UI::Screen.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to reset namespace after Low::Core::UI::Screen.");
+
+  r = p_Engine->SetDefaultNamespace("UI::Screen");
   r = p_Engine->RegisterGlobalFunction(
       "u16 get_TYPE_ID() property",
       asFUNCTION(LowCore_Screen_type_id), asCALL_CDECL);
   LOW_ASSERT(r >= 0,
              "Failed to expose TYPE_ID for Low::Core::UI::Screen.");
-  r = p_Engine->RegisterGlobalFunction(
-      "Screen make(Name)", asFUNCTION(LowCore_Screen_genmake),
-      asCALL_CDECL);
-  LOW_ASSERT(r >= 0, "Failed to expose generic make function for "
-                     "Low::Core::UI::Screen.");
   r = p_Engine->RegisterGlobalFunction(
       "Screen find_by_name(Name)",
       asFUNCTION(LowCore_Screen_genfindbyname), asCALL_CDECL);
@@ -3002,6 +3946,11 @@ static void LowCore_Element_destruct(Low::Core::UI::Element *p_Memory)
 {
   using namespace Low::Core::UI;
   p_Memory->~Element();
+}
+static bool LowCore_Element_equals(const Low::Core::UI::Element &p_A,
+                                   const Low::Core::UI::Element &p_B)
+{
+  return p_A == p_B;
 }
 static Low::Core::UI::Element
 LowCore_Element_genfindbyname(Low::Util::Name p_Name)
@@ -3065,18 +4014,6 @@ static void register_LowCore_Element(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.bind_namespace = "UI";
   l_HandleTypeInfo.identifier = Low::Core::UI::Element::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-  r = p_Engine->SetDefaultNamespace("");
-  LOW_ASSERT(
-      r >= 0,
-      "Failed to reset namespace after Low::Core::UI::Element.");
-}
-static void expose_LowCore_Element(asIScriptEngine *p_Engine)
-{
-  int r = 0;
-  r = p_Engine->SetDefaultNamespace("UI");
-  LOW_ASSERT(
-      r >= 0,
-      "Failed to set namespace for type Low::Core::UI::Element.");
   r = p_Engine->RegisterObjectBehaviour(
       "Element", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Element_default_construct),
@@ -3105,12 +4042,30 @@ static void expose_LowCore_Element(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::UI::Element.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Element", "bool opEquals(const Element& in) const",
+      asFUNCTION(LowCore_Element_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::UI::Element.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Element", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Element_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Core::UI::Element.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to reset namespace after Low::Core::UI::Element.");
+}
+static void expose_LowCore_Element(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to set namespace for type Low::Core::UI::Element.");
   r = p_Engine->RegisterObjectMethod(
       "Element", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::UI::Element, is_alive, () const, bool),
@@ -3118,6 +4073,34 @@ static void expose_LowCore_Element(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose is_alive getter for Low::Core::UI::Element.");
+  r = p_Engine->RegisterObjectMethod(
+      "Element", "u64 get_id() const property",
+      asMETHODPR(Low::Core::UI::Element, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Core::UI::Element.");
+  r = p_Engine->RegisterObjectMethod(
+      "Element", "u32 get_index() const property",
+      asMETHODPR(Low::Core::UI::Element, get_index, () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose index getter for Low::Core::UI::Element.");
+  r = p_Engine->RegisterObjectMethod(
+      "Element", "u16 get_type() const property",
+      asMETHODPR(Low::Core::UI::Element, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose type getter for Low::Core::UI::Element.");
+  r = p_Engine->RegisterObjectMethod(
+      "Element", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::UI::Element, get_generation, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
+                     "Low::Core::UI::Element.");
   r = p_Engine->RegisterObjectMethod(
       "Element", "void destroy()",
       asMETHODPR(Low::Core::UI::Element, destroy, (), void),
@@ -3190,7 +4173,7 @@ static void expose_LowCore_Element(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose function has_component of "
                      "Low::Core::UI::Element.");
   r = p_Engine->RegisterObjectMethod(
-      "Element", "Display get_display() ",
+      "Element", "UI::Display get_display() ",
       asFUNCTION(LowCore_Element_func_get_display),
       asCALL_CDECL_OBJFIRST);
   LOW_ASSERT(r >= 0, "Failed to expose function get_display of "
@@ -3250,6 +4233,12 @@ LowCore_Display_destruct(Low::Core::UI::Component::Display *p_Memory)
   using namespace Low::Core::UI::Component;
   p_Memory->~Display();
 }
+static bool
+LowCore_Display_equals(const Low::Core::UI::Component::Display &p_A,
+                       const Low::Core::UI::Component::Display &p_B)
+{
+  return p_A == p_B;
+}
 static u32 LowCore_Display_living_count()
 {
   return Low::Core::UI::Component::Display::living_count();
@@ -3265,6 +4254,9 @@ static u16 LowCore_Display_type_id()
 static void register_LowCore_Display(asIScriptEngine *p_Engine)
 {
   int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(r >= 0, "Failed to set namespace for type "
+                     "Low::Core::UI::Component::Display.");
   r = p_Engine->RegisterObjectType(
       "Display", sizeof(Low::Core::UI::Component::Display),
       asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
@@ -3273,14 +4265,10 @@ static void register_LowCore_Display(asIScriptEngine *p_Engine)
       "Failed to expose Low::Core::UI::Component::Display type.");
   Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
   l_HandleTypeInfo.bind_name = LOW_NAME("Display");
-  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.bind_namespace = "UI";
   l_HandleTypeInfo.identifier =
       Low::Core::UI::Component::Display::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Display(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Display", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Display_default_construct),
@@ -3307,10 +4295,26 @@ static void expose_LowCore_Display(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::UI::Component::Display.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Display", "bool opEquals(const Display& in) const",
+      asFUNCTION(LowCore_Display_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::UI::Component::Display.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Display", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Display_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0, "Failed to expose destructor of "
+                     "Low::Core::UI::Component::Display.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(r >= 0, "Failed to reset namespace after "
+                     "Low::Core::UI::Component::Display.");
+}
+static void expose_LowCore_Display(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->SetDefaultNamespace("UI");
+  LOW_ASSERT(r >= 0, "Failed to set namespace for type "
                      "Low::Core::UI::Component::Display.");
   r = p_Engine->RegisterObjectMethod(
       "Display", "bool get_is_alive() const property",
@@ -3318,6 +4322,34 @@ static void expose_LowCore_Display(asIScriptEngine *p_Engine)
                  () const, bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::UI::Component::Display.");
+  r = p_Engine->RegisterObjectMethod(
+      "Display", "u64 get_id() const property",
+      asMETHODPR(Low::Core::UI::Component::Display, get_id, () const,
+                 u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::UI::Component::Display.");
+  r = p_Engine->RegisterObjectMethod(
+      "Display", "u32 get_index() const property",
+      asMETHODPR(Low::Core::UI::Component::Display, get_index,
+                 () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::UI::Component::Display.");
+  r = p_Engine->RegisterObjectMethod(
+      "Display", "u16 get_type() const property",
+      asMETHODPR(Low::Core::UI::Component::Display, get_type,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::UI::Component::Display.");
+  r = p_Engine->RegisterObjectMethod(
+      "Display", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::UI::Component::Display, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::UI::Component::Display.");
   r = p_Engine->RegisterObjectMethod(
       "Display", "void destroy()",
@@ -3392,13 +4424,28 @@ static void expose_LowCore_Display(asIScriptEngine *p_Engine)
                      "Low::Core::UI::Component::Display.");
 
   r = p_Engine->RegisterObjectMethod(
-      "Display", "Display get_parent() const property",
+      "Display", "float get_zoom() const property",
+      asMETHODPR(Low::Core::UI::Component::Display, zoom, () const,
+                 float),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property getter for zoom of "
+                     "Low::Core::UI::Component::Display.");
+  r = p_Engine->RegisterObjectMethod(
+      "Display", "void set_zoom(float) property",
+      asMETHODPR(Low::Core::UI::Component::Display, zoom, (float),
+                 void),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property setter for zoom of "
+                     "Low::Core::UI::Component::Display.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "Display", "UI::Display get_parent() const property",
       asMETHOD(Low::Core::UI::Component::Display, get_parent),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose property getter for parent of "
                      "Low::Core::UI::Component::Display.");
   r = p_Engine->RegisterObjectMethod(
-      "Display", "void set_parent(Display) property",
+      "Display", "void set_parent(UI::Display) property",
       asMETHOD(Low::Core::UI::Component::Display, set_parent),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose property setter for parent of "
@@ -3443,6 +4490,14 @@ static void expose_LowCore_Display(asIScriptEngine *p_Engine)
              "Low::Core::UI::Component::Display.");
 
   r = p_Engine->RegisterObjectMethod(
+      "Display", "float get_absolute_zoom() const property",
+      asMETHOD(Low::Core::UI::Component::Display, get_absolute_zoom),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose property getter for absolute_zoom of "
+             "Low::Core::UI::Component::Display.");
+
+  r = p_Engine->RegisterObjectMethod(
       "Display", "UI::Element get_element() const property",
       asMETHOD(Low::Core::UI::Component::Display, get_element),
       asCALL_THISCALL);
@@ -3455,9 +4510,11 @@ static void expose_LowCore_Display(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose property setter for element "
                      "of Low::Core::UI::Component::Display.");
 
-  r = p_Engine->SetDefaultNamespace("Display");
-  LOW_ASSERT(r >= 0, "Failed to set namespace for "
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(r >= 0, "Failed to reset namespace after "
                      "Low::Core::UI::Component::Display.");
+
+  r = p_Engine->SetDefaultNamespace("UI::Display");
   r = p_Engine->RegisterGlobalFunction(
       "u16 get_TYPE_ID() property",
       asFUNCTION(LowCore_Display_type_id), asCALL_CDECL);
@@ -3500,6 +4557,12 @@ LowCore_Layout_destruct(Low::Core::UI::Component::Layout *p_Memory)
   using namespace Low::Core::UI::Component;
   p_Memory->~Layout();
 }
+static bool
+LowCore_Layout_equals(const Low::Core::UI::Component::Layout &p_A,
+                      const Low::Core::UI::Component::Layout &p_B)
+{
+  return p_A == p_B;
+}
 static u32 LowCore_Layout_living_count()
 {
   return Low::Core::UI::Component::Layout::living_count();
@@ -3526,10 +4589,6 @@ static void register_LowCore_Layout(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::UI::Component::Layout::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Layout(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Layout", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Layout_default_construct),
@@ -3556,17 +4615,55 @@ static void expose_LowCore_Layout(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::UI::Component::Layout.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Layout", "bool opEquals(const Layout& in) const",
+      asFUNCTION(LowCore_Layout_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::UI::Component::Layout.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Layout", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Layout_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0, "Failed to expose destructor of "
                      "Low::Core::UI::Component::Layout.");
+}
+static void expose_LowCore_Layout(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Layout", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::UI::Component::Layout, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::UI::Component::Layout.");
+  r = p_Engine->RegisterObjectMethod(
+      "Layout", "u64 get_id() const property",
+      asMETHODPR(Low::Core::UI::Component::Layout, get_id, () const,
+                 u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::UI::Component::Layout.");
+  r = p_Engine->RegisterObjectMethod(
+      "Layout", "u32 get_index() const property",
+      asMETHODPR(Low::Core::UI::Component::Layout, get_index,
+                 () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::UI::Component::Layout.");
+  r = p_Engine->RegisterObjectMethod(
+      "Layout", "u16 get_type() const property",
+      asMETHODPR(Low::Core::UI::Component::Layout, get_type, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::UI::Component::Layout.");
+  r = p_Engine->RegisterObjectMethod(
+      "Layout", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::UI::Component::Layout, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::UI::Component::Layout.");
   r = p_Engine->RegisterObjectMethod(
       "Layout", "void destroy()",
@@ -3789,6 +4886,12 @@ LowCore_Text_destruct(Low::Core::UI::Component::Text *p_Memory)
   using namespace Low::Core::UI::Component;
   p_Memory->~Text();
 }
+static bool
+LowCore_Text_equals(const Low::Core::UI::Component::Text &p_A,
+                    const Low::Core::UI::Component::Text &p_B)
+{
+  return p_A == p_B;
+}
 static u32 LowCore_Text_living_count()
 {
   return Low::Core::UI::Component::Text::living_count();
@@ -3827,10 +4930,6 @@ static void register_LowCore_Text(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.identifier =
       Low::Core::UI::Component::Text::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowCore_Text(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Text", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowCore_Text_default_construct),
@@ -3856,17 +4955,55 @@ static void expose_LowCore_Text(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Core::UI::Component::Text.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Text", "bool opEquals(const Text& in) const",
+      asFUNCTION(LowCore_Text_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Core::UI::Component::Text.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Text", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowCore_Text_destruct), asCALL_CDECL_OBJLAST);
   LOW_ASSERT(r >= 0, "Failed to expose destructor of "
                      "Low::Core::UI::Component::Text.");
+}
+static void expose_LowCore_Text(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Text", "bool get_is_alive() const property",
       asMETHODPR(Low::Core::UI::Component::Text, is_alive, () const,
                  bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Core::UI::Component::Text.");
+  r = p_Engine->RegisterObjectMethod(
+      "Text", "u64 get_id() const property",
+      asMETHODPR(Low::Core::UI::Component::Text, get_id, () const,
+                 u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose id getter for "
+                     "Low::Core::UI::Component::Text.");
+  r = p_Engine->RegisterObjectMethod(
+      "Text", "u32 get_index() const property",
+      asMETHODPR(Low::Core::UI::Component::Text, get_index, () const,
+                 u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose index getter for "
+                     "Low::Core::UI::Component::Text.");
+  r = p_Engine->RegisterObjectMethod(
+      "Text", "u16 get_type() const property",
+      asMETHODPR(Low::Core::UI::Component::Text, get_type, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose type getter for "
+                     "Low::Core::UI::Component::Text.");
+  r = p_Engine->RegisterObjectMethod(
+      "Text", "u16 get_generation() const property",
+      asMETHODPR(Low::Core::UI::Component::Text, get_generation,
+                 () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Core::UI::Component::Text.");
   r = p_Engine->RegisterObjectMethod(
       "Text", "void destroy()",
@@ -3969,6 +5106,201 @@ static void expose_LowCore_Text(asIScriptEngine *p_Engine)
 }
 
 // --------------------------
+static void LowRenderer2_Texture_default_construct(
+    Low::Renderer::Texture *p_Memory)
+{
+  new (p_Memory) Low::Renderer::Texture;
+}
+static void
+LowRenderer2_Texture_id_construct(u64 p_Id,
+                                  Low::Renderer::Texture *p_Memory)
+{
+  new (p_Memory) Low::Renderer::Texture(p_Id);
+}
+static void LowRenderer2_Texture_copy_construct(
+    const Low::Renderer::Texture &p_Other,
+    Low::Renderer::Texture *p_Memory)
+{
+  new (p_Memory) Low::Renderer::Texture(p_Other);
+}
+static Low::Renderer::Texture &
+LowRenderer2_Texture_assign(const Low::Renderer::Texture &p_Other,
+                            Low::Renderer::Texture *p_Self)
+{
+  *p_Self = p_Other;
+  return *p_Self;
+}
+static void
+LowRenderer2_Texture_destruct(Low::Renderer::Texture *p_Memory)
+{
+  using namespace Low::Renderer;
+  p_Memory->~Texture();
+}
+static bool
+LowRenderer2_Texture_equals(const Low::Renderer::Texture &p_A,
+                            const Low::Renderer::Texture &p_B)
+{
+  return p_A == p_B;
+}
+static Low::Renderer::Texture
+LowRenderer2_Texture_genmake(Low::Util::Name p_Name)
+{
+  return Low::Renderer::Texture::make(p_Name);
+}
+static Low::Renderer::Texture
+LowRenderer2_Texture_genfindbyname(Low::Util::Name p_Name)
+{
+  return Low::Renderer::Texture::find_by_name(p_Name);
+}
+static u32 LowRenderer2_Texture_living_count()
+{
+  return Low::Renderer::Texture::living_count();
+}
+static u16 LowRenderer2_Texture_type_id()
+{
+  return Low::Renderer::Texture::type_id();
+}
+// LOW_CODEGEN:BEGIN:CUSTOM:LOWRENDERER2:TEXTURE:HELPERS
+// LOW_CODEGEN::END::CUSTOM:LOWRENDERER2:TEXTURE:HELPERS
+
+static void register_LowRenderer2_Texture(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->RegisterObjectType(
+      "Texture", sizeof(Low::Renderer::Texture),
+      asOBJ_VALUE | asOBJ_APP_CLASS_CDAK);
+  LOW_ASSERT(r >= 0, "Failed to expose Low::Renderer::Texture type.");
+  Low::Core::Scripting::HandleTypeInfo l_HandleTypeInfo;
+  l_HandleTypeInfo.bind_name = LOW_NAME("Texture");
+  l_HandleTypeInfo.bind_namespace = "";
+  l_HandleTypeInfo.identifier = Low::Renderer::Texture::IDENTIFIER;
+  Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
+  r = p_Engine->RegisterObjectBehaviour(
+      "Texture", asBEHAVE_CONSTRUCT, "void f()",
+      asFUNCTION(LowRenderer2_Texture_default_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose default constructor of "
+                     "Low::Renderer::Texture.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "Texture", asBEHAVE_CONSTRUCT, "void f(u64 id)",
+      asFUNCTION(LowRenderer2_Texture_id_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id constructor of Low::Renderer::Texture.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "Texture", asBEHAVE_CONSTRUCT, "void f(const Texture& in)",
+      asFUNCTION(LowRenderer2_Texture_copy_construct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose copy constructor of Low::Renderer::Texture.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "Texture& opAssign(const Texture& in)",
+      asFUNCTION(LowRenderer2_Texture_assign), asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
+                     "Low::Renderer::Texture.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "bool opEquals(const Texture& in) const",
+      asFUNCTION(LowRenderer2_Texture_equals), asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Renderer::Texture.");
+
+  r = p_Engine->RegisterObjectBehaviour(
+      "Texture", asBEHAVE_DESTRUCT, "void f()",
+      asFUNCTION(LowRenderer2_Texture_destruct),
+      asCALL_CDECL_OBJLAST);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose destructor of Low::Renderer::Texture.");
+}
+static void expose_LowRenderer2_Texture(asIScriptEngine *p_Engine)
+{
+  int r = 0;
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "bool get_is_alive() const property",
+      asMETHODPR(Low::Renderer::Texture, is_alive, () const, bool),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose is_alive getter for Low::Renderer::Texture.");
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "u64 get_id() const property",
+      asMETHODPR(Low::Renderer::Texture, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Renderer::Texture.");
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "u32 get_index() const property",
+      asMETHODPR(Low::Renderer::Texture, get_index, () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose index getter for Low::Renderer::Texture.");
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "u16 get_type() const property",
+      asMETHODPR(Low::Renderer::Texture, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose type getter for Low::Renderer::Texture.");
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "u16 get_generation() const property",
+      asMETHODPR(Low::Renderer::Texture, get_generation, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
+                     "Low::Renderer::Texture.");
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "void destroy()",
+      asMETHODPR(Low::Renderer::Texture, destroy, (), void),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose destroy for Low::Renderer::Texture.");
+
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "Name get_name() const property",
+      asMETHOD(Low::Renderer::Texture, get_name), asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property getter for name of "
+                     "Low::Renderer::Texture.");
+  r = p_Engine->RegisterObjectMethod(
+      "Texture", "void set_name(Name) property",
+      asMETHODPR(Low::Renderer::Texture, set_name, (Low::Util::Name),
+                 void),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose property setter for name of "
+                     "Low::Renderer::Texture.");
+
+  r = p_Engine->SetDefaultNamespace("Texture");
+  LOW_ASSERT(r >= 0,
+             "Failed to set namespace for Low::Renderer::Texture.");
+  r = p_Engine->RegisterGlobalFunction(
+      "u16 get_TYPE_ID() property",
+      asFUNCTION(LowRenderer2_Texture_type_id), asCALL_CDECL);
+  LOW_ASSERT(r >= 0,
+             "Failed to expose TYPE_ID for Low::Renderer::Texture.");
+  r = p_Engine->RegisterGlobalFunction(
+      "Texture make(Name)", asFUNCTION(LowRenderer2_Texture_genmake),
+      asCALL_CDECL);
+  LOW_ASSERT(r >= 0, "Failed to expose generic make function for "
+                     "Low::Renderer::Texture.");
+  r = p_Engine->RegisterGlobalFunction(
+      "Texture find_by_name(Name)",
+      asFUNCTION(LowRenderer2_Texture_genfindbyname), asCALL_CDECL);
+  LOW_ASSERT(r >= 0, "Failed to expose generic find by name function "
+                     "for Low::Renderer::Texture.");
+  r = p_Engine->SetDefaultNamespace("");
+  LOW_ASSERT(r >= 0, "Failed to reset default namespace.");
+  // LOW_CODEGEN:BEGIN:CUSTOM:LOWRENDERER2:TEXTURE:EXPOSE
+  // LOW_CODEGEN::END::CUSTOM:LOWRENDERER2:TEXTURE:EXPOSE
+}
+
+// --------------------------
 static void LowRenderer2_Skeleton_default_construct(
     Low::Renderer::Skeleton *p_Memory)
 {
@@ -3998,6 +5330,12 @@ LowRenderer2_Skeleton_destruct(Low::Renderer::Skeleton *p_Memory)
 {
   using namespace Low::Renderer;
   p_Memory->~Skeleton();
+}
+static bool
+LowRenderer2_Skeleton_equals(const Low::Renderer::Skeleton &p_A,
+                             const Low::Renderer::Skeleton &p_B)
+{
+  return p_A == p_B;
 }
 static Low::Renderer::Skeleton
 LowRenderer2_Skeleton_genmake(Low::Util::Name p_Name)
@@ -4033,10 +5371,6 @@ static void register_LowRenderer2_Skeleton(asIScriptEngine *p_Engine)
   l_HandleTypeInfo.bind_namespace = "";
   l_HandleTypeInfo.identifier = Low::Renderer::Skeleton::IDENTIFIER;
   Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);
-}
-static void expose_LowRenderer2_Skeleton(asIScriptEngine *p_Engine)
-{
-  int r = 0;
   r = p_Engine->RegisterObjectBehaviour(
       "Skeleton", asBEHAVE_CONSTRUCT, "void f()",
       asFUNCTION(LowRenderer2_Skeleton_default_construct),
@@ -4065,6 +5399,13 @@ static void expose_LowRenderer2_Skeleton(asIScriptEngine *p_Engine)
   LOW_ASSERT(r >= 0, "Failed to expose assignment operator of "
                      "Low::Renderer::Skeleton.");
 
+  r = p_Engine->RegisterObjectMethod(
+      "Skeleton", "bool opEquals(const Skeleton& in) const",
+      asFUNCTION(LowRenderer2_Skeleton_equals),
+      asCALL_CDECL_OBJFIRST);
+  LOW_ASSERT(r >= 0, "Failed to expose equality operator of "
+                     "Low::Renderer::Skeleton.");
+
   r = p_Engine->RegisterObjectBehaviour(
       "Skeleton", asBEHAVE_DESTRUCT, "void f()",
       asFUNCTION(LowRenderer2_Skeleton_destruct),
@@ -4072,11 +5413,43 @@ static void expose_LowRenderer2_Skeleton(asIScriptEngine *p_Engine)
   LOW_ASSERT(
       r >= 0,
       "Failed to expose destructor of Low::Renderer::Skeleton.");
+}
+static void expose_LowRenderer2_Skeleton(asIScriptEngine *p_Engine)
+{
+  int r = 0;
   r = p_Engine->RegisterObjectMethod(
       "Skeleton", "bool get_is_alive() const property",
       asMETHODPR(Low::Renderer::Skeleton, is_alive, () const, bool),
       asCALL_THISCALL);
   LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for "
+                     "Low::Renderer::Skeleton.");
+  r = p_Engine->RegisterObjectMethod(
+      "Skeleton", "u64 get_id() const property",
+      asMETHODPR(Low::Renderer::Skeleton, get_id, () const, u64),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose id getter for Low::Renderer::Skeleton.");
+  r = p_Engine->RegisterObjectMethod(
+      "Skeleton", "u32 get_index() const property",
+      asMETHODPR(Low::Renderer::Skeleton, get_index, () const, u32),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose index getter for Low::Renderer::Skeleton.");
+  r = p_Engine->RegisterObjectMethod(
+      "Skeleton", "u16 get_type() const property",
+      asMETHODPR(Low::Renderer::Skeleton, get_type, () const, u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(
+      r >= 0,
+      "Failed to expose type getter for Low::Renderer::Skeleton.");
+  r = p_Engine->RegisterObjectMethod(
+      "Skeleton", "u16 get_generation() const property",
+      asMETHODPR(Low::Renderer::Skeleton, get_generation, () const,
+                 u16),
+      asCALL_THISCALL);
+  LOW_ASSERT(r >= 0, "Failed to expose generation getter for "
                      "Low::Renderer::Skeleton.");
   r = p_Engine->RegisterObjectMethod(
       "Skeleton", "void destroy()",
@@ -4138,6 +5511,7 @@ namespace Low::Core {
     register_LowCore_World(p_Engine);
     register_LowCore_Module(p_Engine);
     register_LowCore_Asset(p_Engine);
+    register_LowCore_ControllerInstance(p_Engine);
     register_LowCore_WidgetAsset(p_Engine);
     register_LowCore_WidgetInstance(p_Engine);
     register_LowCore_Screen(p_Engine);
@@ -4145,6 +5519,7 @@ namespace Low::Core {
     register_LowCore_Display(p_Engine);
     register_LowCore_Layout(p_Engine);
     register_LowCore_Text(p_Engine);
+    register_LowRenderer2_Texture(p_Engine);
     register_LowRenderer2_Skeleton(p_Engine);
   }
 } // namespace Low::Core
@@ -4164,6 +5539,7 @@ namespace Low::Core {
     expose_LowCore_World(p_Engine);
     expose_LowCore_Module(p_Engine);
     expose_LowCore_Asset(p_Engine);
+    expose_LowCore_ControllerInstance(p_Engine);
     expose_LowCore_WidgetAsset(p_Engine);
     expose_LowCore_WidgetInstance(p_Engine);
     expose_LowCore_Screen(p_Engine);
@@ -4171,6 +5547,7 @@ namespace Low::Core {
     expose_LowCore_Display(p_Engine);
     expose_LowCore_Layout(p_Engine);
     expose_LowCore_Text(p_Engine);
+    expose_LowRenderer2_Texture(p_Engine);
     expose_LowRenderer2_Skeleton(p_Engine);
   }
 } // namespace Low::Core

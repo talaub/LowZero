@@ -16,7 +16,7 @@
 #include "LowCoreGameplaySystemInstance.h"
 #include "LowCoreNavigation.h"
 #include "LowCoreEventManager.h"
-#include "LowCoreGameplaySystemScripting.h"
+#include "LowCoreScriptingClasses.h".h "
 
 #include "LowCoreInput.h"
 #include "LowCoreScriptAsset.h"

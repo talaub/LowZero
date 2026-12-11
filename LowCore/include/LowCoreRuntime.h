@@ -3,6 +3,7 @@
 #include "LowCoreApi.h"
 
 #include "LowCoreGameMode.h"
+#include "LowCoreGameplaySystem.h"
 
 namespace Low {
   namespace Core {
@@ -21,5 +22,8 @@ namespace Low {
     LOW_FUNCTION(scripting, bind_namespace = "Runtime",
                  vs = (category = "Runtime", title = "Pop GameMode"))
     void pop_gamemode();
+
+    GameplaySystemInstance
+    find_first_gameplay_system_instance(const Util::Name p_Name);
   } // namespace Core
 } // namespace Low

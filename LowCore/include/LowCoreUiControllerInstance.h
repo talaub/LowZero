@@ -55,9 +55,11 @@ namespace Low {
         static u16 ms_TypeId;
 
       public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
         static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
         static Low::Util::List<ControllerInstance> ms_LivingInstances;
+#pragma warning(pop)
 
         const static Low::Util::TypeIdentifier IDENTIFIER;
 
@@ -171,6 +173,8 @@ namespace Low {
         void set_name(Low::Util::Name p_Value);
 
         void handle_click(Low::Core::UI::Element p_Element);
+        void handle_mouse_enter(Low::Core::UI::Element p_Element);
+        void handle_mouse_exit(Low::Core::UI::Element p_Element);
         static bool get_page_for_index(const u32 p_Index,
                                        u32 &p_PageIndex,
                                        u32 &p_SlotIndex);

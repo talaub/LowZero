@@ -53,6 +53,7 @@ namespace Low {
         GameplaySystemType type;
         Low::Util::Map<Util::Name, u32> exposed_variables;
         Low::Util::Map<Util::Name, Util::Name> bound_gamemode_args;
+        Low::Util::Map<Util::Name, Util::Name> bound_gamemode_systems;
         Low::Util::Name name;
 
         static size_t get_size()
@@ -65,9 +66,11 @@ namespace Low {
       static u16 ms_TypeId;
 
     public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
       static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
       static Low::Util::List<GameplaySystem> ms_LivingInstances;
+#pragma warning(pop)
 
       const static Low::Util::TypeIdentifier IDENTIFIER;
 
@@ -177,7 +180,10 @@ namespace Low {
 
       Low::Util::Map<Util::Name, Util::Name> &
       get_bound_gamemode_args() const;
-      void set_bound_gamemode_args(
+
+      Low::Util::Map<Util::Name, Util::Name> &
+      get_bound_gamemode_systems() const;
+      void set_bound_gamemode_systems(
           Low::Util::Map<Util::Name, Util::Name> &p_Value);
 
       Low::Util::Name get_name() const;

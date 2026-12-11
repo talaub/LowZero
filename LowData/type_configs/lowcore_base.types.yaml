@@ -223,7 +223,9 @@ types:
         no_setter: true
       bound_gamemode_args:
         type: Low::Util::Map<Util::Name, Util::Name>
-        not_setter: true
+        no_setter: true
+      bound_gamemode_systems:
+        type: Low::Util::Map<Util::Name, Util::Name>
     functions:
       make_code:
         static: true

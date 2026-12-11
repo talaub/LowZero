@@ -769,16 +769,16 @@ namespace Low {
     {
       _LOW_ASSERT(is_alive());
 
-      const u32 l_OldReferences =
+      const u32 l_OldReferences = static_cast<u32>(
           (TYPE_SOA(Skeleton, references, Low::Util::Set<u64>))
-              .size();
+              .size());
 
       (TYPE_SOA(Skeleton, references, Low::Util::Set<u64>))
           .insert(p_Id);
 
-      const u32 l_References =
+      const u32 l_References = static_cast<u32>(
           (TYPE_SOA(Skeleton, references, Low::Util::Set<u64>))
-              .size();
+              .size());
 
       if (l_OldReferences != l_References) {
         // LOW_CODEGEN:BEGIN:CUSTOM:NEW_REFERENCE
@@ -791,16 +791,16 @@ namespace Low {
     {
       _LOW_ASSERT(is_alive());
 
-      const u32 l_OldReferences =
+      const u32 l_OldReferences = static_cast<u32>(
           (TYPE_SOA(Skeleton, references, Low::Util::Set<u64>))
-              .size();
+              .size());
 
       (TYPE_SOA(Skeleton, references, Low::Util::Set<u64>))
           .erase(p_Id);
 
-      const u32 l_References =
+      const u32 l_References = static_cast<u32>(
           (TYPE_SOA(Skeleton, references, Low::Util::Set<u64>))
-              .size();
+              .size());
 
       if (l_OldReferences != l_References) {
         // LOW_CODEGEN:BEGIN:CUSTOM:REFERENCE_REMOVED
@@ -810,7 +810,7 @@ namespace Low {
 
     u32 Skeleton::references() const
     {
-      return get_references().size();
+      return static_cast<u32>(get_references().size());
     }
 
     bool Skeleton::is_referenced() const
@@ -1011,7 +1011,8 @@ namespace Low {
       u32 l_SlotIndex = 0;
       bool l_FoundIndex = false;
 
-      for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+      for (; !l_FoundIndex &&
+             l_PageIndex < static_cast<u32>(ms_Pages.size());
            ++l_PageIndex) {
         for (l_SlotIndex = 0;
              l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -1049,7 +1050,7 @@ namespace Low {
       ms_Pages.push_back(l_Page);
 
       ms_Capacity = l_Capacity + l_Page->size;
-      return ms_Pages.size() - 1;
+      return static_cast<u32>(ms_Pages.size() - 1);
     }
 
     bool Skeleton::get_page_for_index(const u32 p_Index,

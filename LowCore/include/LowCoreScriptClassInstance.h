@@ -44,9 +44,11 @@ namespace Low {
         static u16 ms_TypeId;
 
       public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
         static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
         static Low::Util::List<ClassInstance> ms_LivingInstances;
+#pragma warning(pop)
 
         const static Low::Util::TypeIdentifier IDENTIFIER;
 
@@ -165,6 +167,9 @@ namespace Low {
         char *get_stored_ptr_no_lazy_initialization();
         void set_member(Low::Util::Name p_MemberName,
                         const void *p_Value, size_t p_Size);
+        void set_member_handle(
+            Low::Util::Name p_MemberName,
+            Low::Core::Scripting::ClassInstance p_Value);
         void set_member_variant(Low::Util::Name p_MemberName,
                                 const Low::Util::Variant &p_Value);
         void get_member(Low::Util::Name p_MemberName, void *p_Value,

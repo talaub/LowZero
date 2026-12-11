@@ -722,7 +722,8 @@ namespace Low {
       u32 l_SlotIndex = 0;
       bool l_FoundIndex = false;
 
-      for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+      for (; !l_FoundIndex &&
+             l_PageIndex < static_cast<u32>(ms_Pages.size());
            ++l_PageIndex) {
         for (l_SlotIndex = 0;
              l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -760,7 +761,7 @@ namespace Low {
       ms_Pages.push_back(l_Page);
 
       ms_Capacity = l_Capacity + l_Page->size;
-      return ms_Pages.size() - 1;
+      return static_cast<u32>(ms_Pages.size() - 1);
     }
 
     bool SkinningInstance::get_page_for_index(const u32 p_Index,

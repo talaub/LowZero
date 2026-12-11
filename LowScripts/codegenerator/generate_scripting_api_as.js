@@ -73,6 +73,12 @@ function generate_type_api(p_Type, db) {
   t += line(`p_Memory->~${p_Type.name}();`);
   t += line(`}`);
 
+  t += line(
+    `static bool ${TYPE_PREFIX}_equals(const ${l_TypeString}& p_A, const ${l_TypeString}& p_B){`,
+  );
+  t += line(`return p_A == p_B;`);
+  t += line(`}`);
+
   if (p_Type.any_component_type) {
   } else if (!p_Type.private_make) {
     t += line(
@@ -129,32 +135,38 @@ function generate_type_api(p_Type, db) {
       if (!i_Func.expose_scripting) {
         continue;
       }
-      if (i_Func.static) {
-        // Skip static functions for now
-        // TODO: Enable static functions
-        continue;
-      }
-      let i_ReturnType = i_Func.return_type.string;
+      let i_ReturnType = i_Func.return_type.full_string;
       if (is_string_type(i_ReturnType)) {
         i_ReturnType = "std::string";
       }
       let i_ParamCount = 0;
-      t += write(
-        `static ${i_ReturnType} ${TYPE_PREFIX}_func_${i_FuncName}(${l_TypeString} p_This`,
-      );
-      i_ParamCount++;
+      if (i_Func.static) {
+        t += write(
+          `static ${i_ReturnType} ${TYPE_PREFIX}_static_func_${i_FuncName}(`,
+        );
+      } else {
+        t += write(
+          `static ${i_ReturnType} ${TYPE_PREFIX}_func_${i_FuncName}(${l_TypeString} p_This`,
+        );
+        i_ParamCount++;
+      }
       for (let i_Param of i_Func.parameters) {
         if (i_ParamCount > 0) {
           t += write(", ");
         }
         //console.log(i_Param.type);
         t += write(`${i_Param.type.full_string} ${i_Param.name}`);
+        i_ParamCount++;
       }
       t += line(`) {`);
       if (i_ReturnType != "void") {
         t += write("return ");
       }
-      t += write(`p_This.${i_FuncName}(`);
+      if (i_Func.static) {
+        t += write(`${l_TypeString}::${i_FuncName}(`);
+      } else {
+        t += write(`p_This.${i_FuncName}(`);
+      }
       let i_C = 0;
       for (let i_Param of i_Func.parameters) {
         if (i_C) {
@@ -212,24 +224,6 @@ function generate_type_api(p_Type, db) {
   );
   t += line(`l_HandleTypeInfo.identifier = ${l_TypeString}::IDENTIFIER;`);
   t += line(`Low::Core::Scripting::register_handle_type(l_HandleTypeInfo);`);
-  if (p_Type.scripting_namespace.length > 0) {
-    t += line(`r = p_Engine->SetDefaultNamespace("");`);
-    t += line(
-      `LOW_ASSERT(r >= 0, "Failed to reset namespace after ${l_TypeString}.");`,
-    );
-  }
-  t += line(`}`);
-
-  t += line(`static void expose_${TYPE_PREFIX}(asIScriptEngine* p_Engine) {`);
-  t += line(`int r = 0;`);
-  if (p_Type.scripting_namespace.length > 0) {
-    t += line(
-      `r = p_Engine->SetDefaultNamespace("${p_Type.scripting_namespace}");`,
-    );
-    t += line(
-      `LOW_ASSERT(r >= 0, "Failed to set namespace for type ${l_TypeString}.");`,
-    );
-  }
   t += line(
     `r = p_Engine->RegisterObjectBehaviour("${p_Type.scripting_name}", asBEHAVE_CONSTRUCT, "void f()", asFUNCTION(${TYPE_PREFIX}_default_construct), asCALL_CDECL_OBJLAST);`,
   );
@@ -259,18 +253,55 @@ function generate_type_api(p_Type, db) {
   );
   t += empty();
   t += line(
+    `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "bool opEquals(const ${p_Type.scripting_name}& in) const", asFUNCTION(${TYPE_PREFIX}_equals), asCALL_CDECL_OBJFIRST);`,
+  );
+  t += line(
+    `LOW_ASSERT(r >= 0, "Failed to expose equality operator of ${l_TypeString}.");`,
+  );
+  t += empty();
+  t += line(
     `r = p_Engine->RegisterObjectBehaviour("${p_Type.scripting_name}", asBEHAVE_DESTRUCT, "void f()", asFUNCTION(${TYPE_PREFIX}_destruct), asCALL_CDECL_OBJLAST);`,
   );
   t += line(
     `LOW_ASSERT(r >= 0, "Failed to expose destructor of ${l_TypeString}.");`,
   );
+  if (p_Type.scripting_namespace.length > 0) {
+    t += line(`r = p_Engine->SetDefaultNamespace("");`);
+    t += line(
+      `LOW_ASSERT(r >= 0, "Failed to reset namespace after ${l_TypeString}.");`,
+    );
+  }
+  t += line(`}`);
 
+  t += line(`static void expose_${TYPE_PREFIX}(asIScriptEngine* p_Engine) {`);
+  t += line(`int r = 0;`);
+  if (p_Type.scripting_namespace.length > 0) {
+    t += line(
+      `r = p_Engine->SetDefaultNamespace("${p_Type.scripting_namespace}");`,
+    );
+    t += line(
+      `LOW_ASSERT(r >= 0, "Failed to set namespace for type ${l_TypeString}.");`,
+    );
+  }
   t += line(
     `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "bool get_is_alive() const property", asMETHODPR(${l_TypeString}, is_alive, () const, bool), asCALL_THISCALL);`,
   );
   t += line(
     `LOW_ASSERT(r >= 0, "Failed to expose is_alive getter for ${l_TypeString}.");`,
   );
+  for (const [name, type] of [
+    ["id", "u64"],
+    ["index", "u32"],
+    ["type", "u16"],
+    ["generation", "u16"],
+  ]) {
+    t += line(
+      `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "${type} get_${name}() const property", asMETHODPR(${l_TypeString}, get_${name}, () const, ${type}), asCALL_THISCALL);`,
+    );
+    t += line(
+      `LOW_ASSERT(r >= 0, "Failed to expose ${name} getter for ${l_TypeString}.");`,
+    );
+  }
   t += line(
     `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "void destroy()", asMETHODPR(${l_TypeString}, destroy, () , void), asCALL_THISCALL);`,
   );
@@ -340,7 +371,7 @@ function generate_type_api(p_Type, db) {
     } else {
       if (i_Prop.getter_exposed_scripting) {
         t += line(
-          `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "${i_Prop.type.scripting} get_${i_PropName}() const property", asMETHOD(${l_TypeString}, ${i_Prop.getter_name}), asCALL_THISCALL);`,
+          `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "${i_Prop.type.scripting}${i_Prop.lens_struct ? "&" : ""} get_${i_PropName}() const property", asMETHOD(${l_TypeString}, ${i_Prop.getter_name}), asCALL_THISCALL);`,
         );
         t += line(
           `LOW_ASSERT(r >= 0, "Failed to expose property getter for ${i_PropName} of ${l_TypeString}.");`,
@@ -348,9 +379,9 @@ function generate_type_api(p_Type, db) {
       }
 
       if (i_Prop.setter_exposed_scripting) {
-        if (i_Prop.type.handle) {
+        if (i_Prop.type.handle || i_Prop.lens_struct) {
           t += line(
-            `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "void set_${i_PropName}(${i_Prop.type.scripting}) property", asMETHOD(${l_TypeString}, ${i_Prop.setter_name}), asCALL_THISCALL);`,
+            `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "void set_${i_PropName}(${i_Prop.type.scripting}${i_Prop.lens_struct ? "&in" : ""}) property", asMETHOD(${l_TypeString}, ${i_Prop.setter_name}), asCALL_THISCALL);`,
           );
         } else {
           t += line(
@@ -368,9 +399,6 @@ function generate_type_api(p_Type, db) {
       if (!i_Func.expose_scripting) {
         continue;
       }
-      if (i_Func.static) {
-        continue;
-      }
       let i_ParamsString = "";
       for (let i_Param of i_Func.parameters) {
         if (i_ParamsString.length != 0) {
@@ -378,12 +406,27 @@ function generate_type_api(p_Type, db) {
         }
         i_ParamsString += `${i_Param.type.scripting}`;
       }
-      t += line(
-        `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "${i_Func.return_type.scripting} ${i_FuncName}(${i_ParamsString}) ${i_Func.scripting && i_Func.scripting.property ? "property" : ""}", asFUNCTION(${TYPE_PREFIX}_func_${i_Func.name}), asCALL_CDECL_OBJFIRST);`,
-      );
-      t += line(
-        `LOW_ASSERT(r >= 0, "Failed to expose function ${i_FuncName} of ${l_TypeString}.");`,
-      );
+      if (i_Func.static) {
+        t += line(`r = p_Engine->SetDefaultNamespace("${p_Type.full_scripting_string}");`);
+        t += line(`LOW_ASSERT(r >= 0, "Failed to set namespace for ${l_TypeString}.");`);
+        t += line(
+          `r = p_Engine->RegisterGlobalFunction("${i_Func.return_type.scripting} ${i_FuncName}(${i_ParamsString})", asFUNCTION(${TYPE_PREFIX}_static_func_${i_Func.name}), asCALL_CDECL);`
+        );
+        t += line(
+          `LOW_ASSERT(r >= 0, "Failed to expose function ${i_FuncName} of ${l_TypeString}.");`,
+        );
+
+        t += line(`r = p_Engine->SetDefaultNamespace("");`);
+        t += line(`LOW_ASSERT(r >= 0, "Failed to reset namespace for ${l_TypeString}.");`);
+
+      } else {
+        t += line(
+          `r = p_Engine->RegisterObjectMethod("${p_Type.scripting_name}", "${i_Func.return_type.scripting} ${i_FuncName}(${i_ParamsString}) ${i_Func.scripting && i_Func.scripting.property ? "property" : ""}", asFUNCTION(${TYPE_PREFIX}_func_${i_Func.name}), asCALL_CDECL_OBJFIRST);`,
+        );
+        t += line(
+          `LOW_ASSERT(r >= 0, "Failed to expose function ${i_FuncName} of ${l_TypeString}.");`,
+        );
+      }
     }
   }
 

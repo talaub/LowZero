@@ -22,10 +22,10 @@ namespace Low {
 
     namespace JobManager {
 
-      struct LOW_EXPORT ThreadPool
+      struct ThreadPool
       {
       public:
-        ThreadPool(int p_NumThreads);
+        LOW_EXPORT ThreadPool(int p_NumThreads);
 
         template <class F>
         auto enqueue(F &&p_F) -> Future<decltype(p_F())>
@@ -40,7 +40,7 @@ namespace Low {
           return l_Result;
         }
 
-        ~ThreadPool();
+        LOW_EXPORT ~ThreadPool();
 
       private:
         List<std::thread> m_Workers;
@@ -56,7 +56,7 @@ namespace Low {
 
       namespace IO {
 
-        struct LOW_EXPORT MeshLoadResult
+        struct MeshLoadResult
         {
           Resource::Mesh mesh;
           Math::AABB aabb;
@@ -119,7 +119,7 @@ namespace Low {
           }
         };
 
-        struct LOW_EXPORT JobInfo
+        struct JobInfo
         {
           JobStatus status;
           float progress;
@@ -148,7 +148,7 @@ namespace Low {
           Background
         };
 
-        struct LOW_EXPORT JobSnapshot
+        struct JobSnapshot
         {
           u64 id = 0;
           JobType type = JobType::Background;
@@ -169,5 +169,5 @@ namespace Low {
       } // namespace Tracking
 
     } // namespace JobManager
-  } // namespace Util
+  }   // namespace Util
 } // namespace Low

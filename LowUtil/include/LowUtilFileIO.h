@@ -40,14 +40,14 @@ namespace Low {
 
       struct LOW_EXPORT File
       {
-        friend void close(File &);
-        friend File open(const char *, uint8_t);
-        friend uint32_t read_sync(File &p_File, char *p_Buffer);
-        friend uint32_t size_sync(File &p_File);
-        friend void write_sync(File &p_File, const char *p_Content,
+        friend LOW_EXPORT void close(File &);
+        friend LOW_EXPORT File open(const char *, uint8_t);
+        friend LOW_EXPORT uint32_t read_sync(File &p_File, char *p_Buffer);
+        friend LOW_EXPORT uint32_t size_sync(File &p_File);
+        friend LOW_EXPORT void write_sync(File &p_File, const char *p_Content,
                                uint32_t p_Length);
-        friend void write_sync(File &p_File, String p_Content);
-        friend bool write_bytes(File &p_File, const void *p_Data,
+        friend LOW_EXPORT void write_sync(File &p_File, String p_Content);
+        friend LOW_EXPORT bool write_bytes(File &p_File, const void *p_Data,
                                 uint32_t p_Length);
 
         File();

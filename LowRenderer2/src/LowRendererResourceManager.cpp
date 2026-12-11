@@ -453,8 +453,9 @@ namespace Low {
                     l_Clip.get_channels()[i];
                 if (!i_Channel.positions.empty()) {
                   l_Read(i_Channel.positions.data(),
-                         sizeof(BinSerial::VecKey) *
-                             i_Channel.positions.size());
+                         static_cast<u32>(sizeof(BinSerial::VecKey)) *
+                             static_cast<u32>(
+                                 i_Channel.positions.size()));
                 }
               }
 
@@ -2487,5 +2488,5 @@ namespace Low {
         return pos->second;
       }
     } // namespace ResourceManager
-  } // namespace Renderer
+  }   // namespace Renderer
 } // namespace Low

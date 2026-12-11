@@ -71,9 +71,11 @@ namespace Low {
         static u16 ms_TypeId;
 
       public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
         static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
         static Low::Util::List<WidgetAsset> ms_LivingInstances;
+#pragma warning(pop)
 
         const static Low::Util::TypeIdentifier IDENTIFIER;
 
@@ -212,6 +214,8 @@ namespace Low {
         uint64_t get_next_local_id();
         WidgetInstance
         spawn_instance(Low::Renderer::UiCanvas p_Canvas);
+        WidgetInstance
+        spawn_on_screen(Low::Core::UI::Screen p_Screen);
         Low::Core::UI::Element
         spawn_element(Low::Core::UI::WidgetInstance p_Instance,
                       Low::Renderer::UiCanvas p_Canvas,
@@ -283,6 +287,7 @@ namespace Low {
         WidgetAsset widget_reference;
         Math::Vector2 widget_offset;
         u64 local_id;
+        bool clickthrough = false;
       };
       // LOW_CODEGEN::END::CUSTOM:NAMESPACE_AFTER_STRUCT_CODE
 

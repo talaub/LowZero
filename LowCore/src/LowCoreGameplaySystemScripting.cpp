@@ -1,7 +1,8 @@
-#include "LowCoreGameplaySystemScripting.h"
+#include "LowCoreScriptingClasses.h"
 #include "LowCoreScriptClass.h"
 #include "LowCoreScripting.h"
 #include "LowUtilLogger.h"
+#include "LowUtilString.h"
 #include "LowUtilYaml.h"
 #include "angelscript.h"
 
@@ -73,6 +74,15 @@ namespace Low {
 
             l_System.get_bound_gamemode_args()[i_Field.name] =
                 i_ArgName;
+          } else if (i_Field.has_annotation("GameModeSystem")) {
+            Util::String i_TypeString = i_Field.type_string;
+
+            if (Util::StringHelper::ends_with(i_TypeString, "@")) {
+              i_TypeString.pop_back();
+            }
+
+            l_System.get_bound_gamemode_systems()[i_Field.name] =
+                LOW_NAME(i_TypeString.c_str());
           }
         }
       }

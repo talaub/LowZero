@@ -7,7 +7,8 @@
 namespace Low {
   namespace Core {
     namespace Scripting {
-      Util::String parameter_direction_to_string(ParameterDirection p_Direction)
+      Util::String
+      parameter_direction_to_string(ParameterDirection p_Direction)
       {
         switch (p_Direction) {
         case ParameterDirection::In:
@@ -55,6 +56,7 @@ namespace Low {
         }
 
         LOW_ASSERT(false, "Unsupported type kind.");
+        return l_Void;
       }
 
       void produce_type_info_string(Util::StringBuilder &p_Builder,
@@ -127,5 +129,5 @@ namespace Low {
         }
       }
     } // namespace Scripting
-  } // namespace Core
+  }   // namespace Core
 } // namespace Low

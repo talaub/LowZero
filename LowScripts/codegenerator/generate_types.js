@@ -179,30 +179,20 @@ function generate_enum_header(p_Enum) {
   t += line(`void ${p_Enum.dll_macro} cleanup();`);
   t += empty();
 
-  t += line(
-    `Low::Util::Name ${p_Enum.dll_macro} entry_name(${l_EnumString} p_Value);`,
-  );
+  t += line(`Low::Util::Name ${p_Enum.dll_macro} entry_name(${l_EnumString} p_Value);`);
 
-  t += line(
-    `Low::Util::Name ${p_Enum.dll_macro} _entry_name(${g_EnumType} p_Value);`,
-  );
+  t += line(`Low::Util::Name ${p_Enum.dll_macro} _entry_name(${g_EnumType} p_Value);`);
 
   t += empty();
 
-  t += line(
-    `${l_EnumString} ${p_Enum.dll_macro} entry_value(Low::Util::Name p_Name);`,
-  );
+  t += line(`${l_EnumString} ${p_Enum.dll_macro} entry_value(Low::Util::Name p_Name);`);
 
-  t += line(
-    `${g_EnumType} ${p_Enum.dll_macro} _entry_value(Low::Util::Name p_Name);`,
-  );
+  t += line(`${g_EnumType} ${p_Enum.dll_macro} _entry_value(Low::Util::Name p_Name);`);
 
   t += empty();
   t += line(`u16 ${p_Enum.dll_macro} get_enum_id();`);
   t += empty();
-  t += line(
-    `Low::Util::TypeIdentifier ${p_Enum.dll_macro} get_enum_identifier();`,
-  );
+  t += line(`Low::Util::TypeIdentifier ${p_Enum.dll_macro} get_enum_identifier();`);
   t += empty();
   t += line(`u8 ${p_Enum.dll_macro} get_entry_count();`);
 
@@ -267,9 +257,7 @@ function generate_enum_source(p_Enum) {
     l_OptionIndex++;
   }
   t += empty();
-  t += line(
-    `g_EnumId = Low::Util::register_enum_info(g_Identifier, l_EnumInfo);`,
-  );
+  t += line(`g_EnumId = Low::Util::register_enum_info(g_Identifier, l_EnumInfo);`);
   t += line(`}`);
   t += empty();
   t += line(`void cleanup() {`);
@@ -283,9 +271,7 @@ function generate_enum_source(p_Enum) {
     t += line("}");
   }
   t += empty();
-  t += line(
-    `LOW_ASSERT(false, "Could not find entry in enum ${p_Enum.name}.");`,
-  );
+  t += line(`LOW_ASSERT(false, "Could not find entry in enum ${p_Enum.name}.");`);
   t += line("return N(EMPTY);");
   t += line("}");
   t += empty();
@@ -299,17 +285,13 @@ function generate_enum_source(p_Enum) {
   t += line(`${l_EnumString} entry_value(Low::Util::Name p_Name) {`);
   for (let i_Option of p_Enum.options) {
     const l_EntryNames = [i_Option.name].concat(i_Option.aliases || []);
-    const l_Condition = l_EntryNames
-      .map((i_Name) => `p_Name == N(${i_Name})`)
-      .join(" || ");
+    const l_Condition = l_EntryNames.map((i_Name) => `p_Name == N(${i_Name})`).join(" || ");
     t += line(`if (${l_Condition}) {`);
     t += line(`return ${l_EnumString}::${i_Option.uppercase};`);
     t += line("}");
   }
   t += empty();
-  t += line(
-    `LOW_ASSERT(false, "Could not find entry in enum ${p_Enum.name}.");`,
-  );
+  t += line(`LOW_ASSERT(false, "Could not find entry in enum ${p_Enum.name}.");`);
   t += line(`return static_cast<${l_EnumString}>(0);`);
   t += line("}");
   t += empty();
@@ -431,10 +413,7 @@ function generate_header(p_Type) {
 
   let l_DataContent = "";
 
-  t += line(
-    `struct ${p_Type.dll_macro} ${p_Type.name}: public Low::Util::Handle`,
-    n,
-  );
+  t += line(`struct ${p_Type.dll_macro} ${p_Type.name}: public Low::Util::Handle`, n);
   t += line("{", n++);
   t += line("public:");
   l_DataContent += line("{", n++);
@@ -466,9 +445,11 @@ function generate_header(p_Type) {
   t += line("static u16 ms_TypeId;", n);
   t += line("public:", --n);
   n++;
+  t += line("#pragma warning(push)");
+  t += line("#pragma warning(disable : 4251)");
   t += line("static Low::Util::List<Low::Util::Instances::Page*> ms_Pages;", n);
-  t += empty();
   t += line(`static Low::Util::List<${p_Type.name}> ms_LivingInstances;`, n);
+  t += line("#pragma warning(pop)");
   t += empty();
   t += line("const static Low::Util::TypeIdentifier IDENTIFIER;", n);
 
@@ -528,9 +509,7 @@ return ms_TypeId;
   t += empty();
   t += line(`${p_Type.name}(u64 p_Id): Low::Util::Handle(p_Id){}`);
   t += line(`${p_Type.name}(): Low::Util::Handle(){}`);
-  t += line(
-    `${p_Type.name}(Low::Util::Handle p_Handle): Low::Util::Handle(p_Handle.get_id()){}`,
-  );
+  t += line(`${p_Type.name}(Low::Util::Handle p_Handle): Low::Util::Handle(p_Handle.get_id()){}`);
   t += empty();
   t += line("using Handle::operator=;");
   t += empty();
@@ -553,22 +532,13 @@ return ms_TypeId;
 
   t += line(`bool is_alive() const;`, n);
   t += empty();
-  t += line(
-    `u64 observe(Low::Util::Name p_Observable, Low::Util::Handle p_Observer) const;`,
-    n,
-  );
+  t += line(`u64 observe(Low::Util::Name p_Observable, Low::Util::Handle p_Observer) const;`, n);
   t += line(
     `u64 observe(Low::Util::Name p_Observable, Low::Util::Function<void(Low::Util::Handle, Low::Util::Name)> p_Observer) const;`,
     n,
   );
-  t += line(
-    `void notify(Low::Util::Handle p_Observed, Low::Util::Name p_Observable);`,
-    n,
-  );
-  t += line(
-    `void broadcast_observable(Low::Util::Name p_Observable) const;`,
-    n,
-  );
+  t += line(`void notify(Low::Util::Handle p_Observed, Low::Util::Name p_Observable);`, n);
+  t += line(`void broadcast_observable(Low::Util::Name p_Observable) const;`, n);
   t += empty();
   t += line(
     `static void _notify(Low::Util::Handle p_Observer, Low::Util::Handle p_Observed, Low::Util::Name p_Observable);`,
@@ -599,10 +569,7 @@ return ms_TypeId;
       `static Low::Util::Handle _duplicate(Low::Util::Handle p_Handle, Low::Util::Handle p_Entity);`,
     );
   } else if (p_Type.ui_component) {
-    t += line(
-      `${p_Type.name} duplicate(Low::Core::UI::Element p_Entity) const;`,
-      n,
-    );
+    t += line(`${p_Type.name} duplicate(Low::Core::UI::Element p_Entity) const;`, n);
     t += line(
       `static ${p_Type.name} duplicate(${p_Type.name} p_Handle, Low::Core::UI::Element p_Element);`,
     );
@@ -611,9 +578,7 @@ return ms_TypeId;
     );
   } else {
     t += line(`${p_Type.name} duplicate(Low::Util::Name p_Name) const;`, n);
-    t += line(
-      `static ${p_Type.name} duplicate(${p_Type.name} p_Handle, Low::Util::Name p_Name);`,
-    );
+    t += line(`static ${p_Type.name} duplicate(${p_Type.name} p_Handle, Low::Util::Name p_Name);`);
     t += line(
       `static Low::Util::Handle _duplicate(Low::Util::Handle p_Handle, Low::Util::Name p_Name);`,
     );
@@ -621,10 +586,7 @@ return ms_TypeId;
   t += empty();
   if (!p_Type.component && !p_Type.ui_component) {
     t += line(`static ${p_Type.name} find_by_name(Low::Util::Name p_Name);`, n);
-    t += line(
-      `static Low::Util::Handle _find_by_name(Low::Util::Name p_Name);`,
-      n,
-    );
+    t += line(`static Low::Util::Handle _find_by_name(Low::Util::Name p_Name);`, n);
     t += empty();
   }
 
@@ -672,9 +634,7 @@ return ms_TypeId;
       }
     }
     if (!i_Prop.no_setter && !i_Prop.no_data) {
-      const l_SetterLines = [
-        `void ${i_Prop.setter_name}(${i_Prop.accessor_type} p_Value);`,
-      ];
+      const l_SetterLines = [`void ${i_Prop.setter_name}(${i_Prop.accessor_type} p_Value);`];
 
       // Type specific special setters
       if (is_string_type(i_Prop.plain_type)) {
@@ -691,9 +651,7 @@ return ms_TypeId;
         i_Prop.plain_type.endsWith("Math::Vector3") ||
         i_Prop.plain_type.endsWith("Math::ColorRGB")
       ) {
-        l_SetterLines.push(
-          `void ${i_Prop.setter_name}(float p_X, float p_Y, float p_Z);`,
-        );
+        l_SetterLines.push(`void ${i_Prop.setter_name}(float p_X, float p_Y, float p_Z);`);
         l_SetterLines.push(`void ${i_Prop.setter_name}_x(float p_Value);`);
         l_SetterLines.push(`void ${i_Prop.setter_name}_y(float p_Value);`);
         l_SetterLines.push(`void ${i_Prop.setter_name}_z(float p_Value);`);
@@ -858,7 +816,7 @@ return ms_TypeId;
 }
 
 function generate_asset_registration(p_Type, l_OldCode, p_Settings) {
-  let t = '';
+  let t = "";
   let n = 0;
 
   t += line(`Low::Util::AssetManager::AssetTypeBuilder l_Builder(N(${p_Type.name}), IDENTIFIER);`);
@@ -866,20 +824,22 @@ function generate_asset_registration(p_Type, l_OldCode, p_Settings) {
   t += line(`l_Builder.initialize_on_startup(true);`);
   if (p_Type.asset && p_Type.asset.suffix) {
     t += line(`l_Builder.add_asset_suffix("${p_Type.asset.suffix}");`);
-  }
-  else {
+  } else {
     t += line(`l_Builder.add_asset_suffix(".${p_Type.name.toLowerCase()}.yaml");`);
   }
   t += empty();
 
   if (p_Type.asset && p_Type.asset.path) {
-    t += line(`l_Builder.add_initialize_directory(Low::Util::project_data_path("${p_Type.asset.path}"), true);`);
-  }
-  else {
+    t += line(
+      `l_Builder.add_initialize_directory(Low::Util::project_data_path("${p_Type.asset.path}"), true);`,
+    );
+  } else {
     t += line(`l_Builder.add_initialize_directory(Low::Util::get_project().dataPath, true);`);
   }
   t += line(`l_Builder.initializer([] (const Low::Util::String &p_Path) -> Low::Util::Handle {`);
-  t += line(`Low::Util::Serial::Node l_DiscoveryNode = Low::Util::Serial::load_yaml_file(p_Path.c_str());`);
+  t += line(
+    `Low::Util::Serial::Node l_DiscoveryNode = Low::Util::Serial::load_yaml_file(p_Path.c_str());`,
+  );
   t += empty();
   if (p_Type.unique_id) {
     t += line(`if (l_DiscoveryNode["_unique_id"]) {`);
@@ -891,7 +851,9 @@ function generate_asset_registration(p_Type, l_OldCode, p_Settings) {
     t += line(`}`);
     t += empty();
   }
-  t += line(`${p_Type.name} l_Asset = ${p_Type.name}::deserialize(l_DiscoveryNode, Low::Util::Handle::DEAD);`);
+  t += line(
+    `${p_Type.name} l_Asset = ${p_Type.name}::deserialize(l_DiscoveryNode, Low::Util::Handle::DEAD);`,
+  );
 
   t += empty();
 
@@ -901,48 +863,66 @@ function generate_asset_registration(p_Type, l_OldCode, p_Settings) {
   t += empty();
 
   if (p_Type.split_asset) {
-    t += line(`l_Builder.bundle_creator([](Low::Util::Handle p_Handle, const Low::Util::String& p_Path) -> Low::Util::AssetManager::BundleId {`);
+    t += line(
+      `l_Builder.bundle_creator([](Low::Util::Handle p_Handle, const Low::Util::String& p_Path) -> Low::Util::AssetManager::BundleId {`,
+    );
     t += line(`${p_Type.name} l_Asset = p_Handle.get_id();`);
-    t += line(`Low::Util::StringBuilder l_PayloadPathBuilder(Low::Util::get_project().assetCachePath);`);
-    t += line(`l_PayloadPathBuilder.append('/').append(Low::Util::hash_to_string(l_Asset.get_unique_id())).append(".${p_Type.name.toLowerCase()}payload.yaml");`);
+    t += line(
+      `Low::Util::StringBuilder l_PayloadPathBuilder(Low::Util::get_project().assetCachePath);`,
+    );
+    t += line(
+      `l_PayloadPathBuilder.append('/').append(Low::Util::hash_to_string(l_Asset.get_unique_id())).append(".${p_Type.name.toLowerCase()}payload.yaml");`,
+    );
     t += empty();
     t += line(`return Low::Util::AssetManager::register_bundle(`);
     t += line(`Low::Util::AssetManager::BundleBuilder(l_Asset.get_id())`);
-    t += line(`.file(Low::Util::PathHelper::normalize(p_Path), N(discovery), Low::Util::AssetManager::OnMissingPolicy::DeleteBundle)`);
-    t += line(`.file(Low::Util::PathHelper::normalize(Low::Util::PathHelper::normalize(l_PayloadPathBuilder.get())), N(payload), Low::Util::AssetManager::OnMissingPolicy::DeleteBundle)`);
+    t += line(
+      `.file(Low::Util::PathHelper::normalize(p_Path), N(discovery), Low::Util::AssetManager::OnMissingPolicy::DeleteBundle)`,
+    );
+    t += line(
+      `.file(Low::Util::PathHelper::normalize(Low::Util::PathHelper::normalize(l_PayloadPathBuilder.get())), N(payload), Low::Util::AssetManager::OnMissingPolicy::DeleteBundle)`,
+    );
     t += line(`.build());`);
     t += line(`});`);
     t += empty();
-  }
-  else {
-    t += line(`l_Builder.bundle_creator([](Low::Util::Handle p_Handle, const Low::Util::String& p_Path) -> Low::Util::AssetManager::BundleId {`);
+  } else {
+    t += line(
+      `l_Builder.bundle_creator([](Low::Util::Handle p_Handle, const Low::Util::String& p_Path) -> Low::Util::AssetManager::BundleId {`,
+    );
     t += line(`${p_Type.name} l_Asset = p_Handle.get_id();`);
     t += line(`return Low::Util::AssetManager::register_bundle(`);
     t += line(`Low::Util::AssetManager::BundleBuilder(l_Asset.get_id())`);
-    t += line(`.file(Low::Util::PathHelper::normalize(p_Path), N(discovery), Low::Util::AssetManager::OnMissingPolicy::DeleteBundle)`);
+    t += line(
+      `.file(Low::Util::PathHelper::normalize(p_Path), N(discovery), Low::Util::AssetManager::OnMissingPolicy::DeleteBundle)`,
+    );
     t += line(`.build());`);
     t += line(`});`);
     t += empty();
   }
 
   if (p_Type.asset && p_Type.asset.path) {
-    t += line(`l_Builder.creatable().creator([](const Low::Util::Name p_Name) -> Low::Util::AssetManager::NameCreationResult {`);
-    t += line(`Low::Util::StringBuilder l_PathBuilder(Low::Util::get_project().dataPath);`)
+    t += line(
+      `l_Builder.creatable().creator([](const Low::Util::Name p_Name) -> Low::Util::AssetManager::NameCreationResult {`,
+    );
+    t += line(`Low::Util::StringBuilder l_PathBuilder(Low::Util::get_project().dataPath);`);
     t += line(`l_PathBuilder.append("${p_Type.asset.path}");`);
-    t += line(`Low::Util::AssetManager::NameCreationResult l_Result;`)
+    t += line(`Low::Util::AssetManager::NameCreationResult l_Result;`);
     t += empty();
     t += line(`${p_Type.name} l_Asset = ${p_Type.name}::make(p_Name).get_id();`);
     t += empty();
-    t += line(`l_PathBuilder.append("/").append(Low::Util::hash_to_string(l_Asset.get_unique_id())).append("${p_Type.asset.suffix}");`);
+    t += line(
+      `l_PathBuilder.append("/").append(Low::Util::hash_to_string(l_Asset.get_unique_id())).append("${p_Type.asset.suffix}");`,
+    );
     t += empty();
     t += line(`l_Result.path = l_PathBuilder.get();`);
     t += line(`l_Result.handle = l_Asset.get_id();`);
     t += empty();
     t += line(`return l_Result;`);
     t += line(`});`);
-  }
-  else {
-    t += line(`l_Builder.creatable().creator([](const Low::Util::Name p_Name, const Low::Util::String& p_Path) -> Low::Util::Handle {`);
+  } else {
+    t += line(
+      `l_Builder.creatable().creator([](const Low::Util::Name p_Name, const Low::Util::String& p_Path) -> Low::Util::Handle {`,
+    );
     t += line(`return ${p_Type.name}::make(p_Name).get_id();`);
     t += line(`});`);
   }
@@ -955,8 +935,12 @@ function generate_asset_registration(p_Type, l_OldCode, p_Settings) {
     t += line(`Low::Util::StringBuilder l_DiscoveryPath;`);
     t += line(`Low::Util::StringBuilder l_PayloadPath;`);
     t += empty();
-    t += line(`LOW_ASSERT(Low::Util::AssetManager::find_filepath(p_Handle, N(discovery), l_DiscoveryPath), "Failed to find discovery path (${p_Type.name}).");`);
-    t += line(`LOW_ASSERT(Low::Util::AssetManager::find_filepath(p_Handle, N(payload), l_PayloadPath), "Failed to find payload path (${p_Type.name}).");`);
+    t += line(
+      `LOW_ASSERT(Low::Util::AssetManager::find_filepath(p_Handle, N(discovery), l_DiscoveryPath), "Failed to find discovery path (${p_Type.name}).");`,
+    );
+    t += line(
+      `LOW_ASSERT(Low::Util::AssetManager::find_filepath(p_Handle, N(payload), l_PayloadPath), "Failed to find payload path (${p_Type.name}).");`,
+    );
     t += empty();
     t += line(`Low::Util::Serial::Node l_DiscoveryNode;`);
     t += line(`Low::Util::Serial::Node l_PayloadNode;`);
@@ -964,22 +948,27 @@ function generate_asset_registration(p_Type, l_OldCode, p_Settings) {
     t += line(`l_Asset.serialize(l_DiscoveryNode);`);
     t += line(`l_Asset.store_payload(l_PayloadNode);`);
     t += empty();
-    t += line(`Low::Util::Serial::write_yaml_file(l_DiscoveryPath.get().c_str(), l_DiscoveryNode);`);
+    t += line(
+      `Low::Util::Serial::write_yaml_file(l_DiscoveryPath.get().c_str(), l_DiscoveryNode);`,
+    );
     t += line(`Low::Util::Serial::write_yaml_file(l_PayloadPath.get().c_str(), l_PayloadNode);`);
     t += line(`});`);
     t += empty();
-  }
-  else {
+  } else {
     t += line(`l_Builder.supports_saving(true).saver([](Low::Util::Handle p_Handle) {`);
     t += line(`${p_Type.name} l_Asset = p_Handle.get_id();`);
     t += empty();
     t += line(`Low::Util::StringBuilder l_DiscoveryPath;`);
-    t += line(`LOW_ASSERT(Low::Util::AssetManager::find_filepath(p_Handle, N(discovery), l_DiscoveryPath), "Failed to find discovery path (${p_Type.name}).");`);
+    t += line(
+      `LOW_ASSERT(Low::Util::AssetManager::find_filepath(p_Handle, N(discovery), l_DiscoveryPath), "Failed to find discovery path (${p_Type.name}).");`,
+    );
     t += empty();
     t += line(`Low::Util::Serial::Node l_DiscoveryNode;`);
     t += line(`l_Asset.serialize(l_DiscoveryNode);`);
     t += empty();
-    t += line(`Low::Util::Serial::write_yaml_file(l_DiscoveryPath.get().c_str(), l_DiscoveryNode);`);
+    t += line(
+      `Low::Util::Serial::write_yaml_file(l_DiscoveryPath.get().c_str(), l_DiscoveryNode);`,
+    );
     t += line(`});`);
     t += empty();
   }
@@ -989,49 +978,49 @@ function generate_asset_registration(p_Type, l_OldCode, p_Settings) {
     t += line(`${p_Type.name} l_Asset = p_Handle.get_id();`);
     t += empty();
     t += line(`Low::Util::StringBuilder l_PayloadPath;`);
-    t += line(`LOW_ASSERT(Low::Util::AssetManager::find_filepath(p_Handle, N(payload), l_PayloadPath), "Failed to find payload path (${p_Type.name}).");`);
+    t += line(
+      `LOW_ASSERT(Low::Util::AssetManager::find_filepath(p_Handle, N(payload), l_PayloadPath), "Failed to find payload path (${p_Type.name}).");`,
+    );
     t += empty();
-    t += line(`Low::Util::Serial::Node l_PayloadNode = Low::Util::Serial::load_yaml_file(l_PayloadPath.get().c_str());`);
+    t += line(
+      `Low::Util::Serial::Node l_PayloadNode = Low::Util::Serial::load_yaml_file(l_PayloadPath.get().c_str());`,
+    );
     t += line(`l_Asset.parse_payload(l_PayloadNode);`);
     t += line(`});`);
     t += empty();
   }
   if (true) {
-      t += line('{');
-      const l_MarkerName = `CUSTOM:PRE_ASSET_REGISTRATION`;
+    t += line("{");
+    const l_MarkerName = `CUSTOM:PRE_ASSET_REGISTRATION`;
 
-      const l_CustomBeginMarker = get_marker_begin(l_MarkerName);
-      const l_CustomEndMarker = get_marker_end(l_MarkerName);
+    const l_CustomBeginMarker = get_marker_begin(l_MarkerName);
+    const l_CustomEndMarker = get_marker_end(l_MarkerName);
 
-      const l_BeginMarkerIndex = find_begin_marker_end(l_OldCode, l_MarkerName);
+    const l_BeginMarkerIndex = find_begin_marker_end(l_OldCode, l_MarkerName);
 
-      let l_CustomCode = "";
+    let l_CustomCode = "";
 
-      if (l_BeginMarkerIndex >= 0) {
-        const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
+    if (l_BeginMarkerIndex >= 0) {
+      const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        l_CustomCode = l_OldCode.substring(
-          l_BeginMarkerIndex,
-          l_EndMarkerIndex,
-        );
-      }
-      t += line(l_CustomBeginMarker);
-      t += l_CustomCode;
-      t += line(l_CustomEndMarker);
-      t += empty();
+      l_CustomCode = l_OldCode.substring(l_BeginMarkerIndex, l_EndMarkerIndex);
+    }
+    t += line(l_CustomBeginMarker);
+    t += l_CustomCode;
+    t += line(l_CustomEndMarker);
+    t += empty();
 
-      t += line('}');
+    t += line("}");
   }
 
   t += empty();
   t += line(`Low::Util::AssetManager::register_asset_type(l_Builder.build());`);
 
-
   return t;
 }
 
 function generate_serialization(p_Type, p_Settings) {
-  let t = '';
+  let t = "";
   let n = 0;
   if (!p_Type.no_auto_serialize) {
     t += empty();
@@ -1040,34 +1029,33 @@ function generate_serialization(p_Type, p_Settings) {
         continue;
       }
 
-      if (p_Settings && p_Settings['exclude'] && p_Settings['exclude'].includes(i_PropName)) {
+      if (p_Settings && p_Settings["exclude"] && p_Settings["exclude"].includes(i_PropName)) {
         continue;
       }
 
       const i_ContainerType = get_container_type(i_Prop.type_object);
 
       // Container serialization not supported yet
-      if (i_ContainerType === 'ENUM_MASK') {
-        t += line('{');  
+      if (i_ContainerType === "ENUM_MASK") {
+        t += line("{");
         t += line(`${i_Prop.type} i_Mask = ${i_Prop.getter_name}();`);
         t += line(`Low::Util::Serial::Node i_MaskNode;`);
-        t += line(`for (u8 i = 0; i < ${i_Prop.type_object.inner.plain}Enum::get_entry_count(); ++i) {`);
+        t += line(
+          `for (u8 i = 0; i < ${i_Prop.type_object.inner.plain}Enum::get_entry_count(); ++i) {`,
+        );
         t += line(`if (i_Mask.has_raw(i)) {`);
         t += line(`i_MaskNode.push_back(${i_Prop.type_object.inner.plain}Enum::_entry_name(i));`);
-        t += line('}');  
-        t += line('}');  
+        t += line("}");
+        t += line("}");
         t += line(`p_Node["${i_Prop.name}"] = i_MaskNode;`);
-        t += line('}');  
+        t += line("}");
         continue;
-      }
-      else if (i_ContainerType !== "NONE") {
+      } else if (i_ContainerType !== "NONE") {
         continue;
       }
 
       if (i_PropName == "unique_id" && p_Type.unique_id) {
-        t += line(
-          `p_Node["_unique_id"] = Low::Util::U64Id{${i_Prop.getter_name}()};`,
-        );
+        t += line(`p_Node["_unique_id"] = Low::Util::U64Id{${i_Prop.getter_name}()};`);
 
         continue;
       }
@@ -1076,21 +1064,14 @@ function generate_serialization(p_Type, p_Settings) {
         t += line(
           `Low::Util::Serial::serialize_variant(p_Node["${i_PropName}"], ${i_Prop.getter_name}());`,
         );
-      } else if (
-        is_name_type(i_Prop.plain_type) ||
-        is_string_type(i_Prop.plain_type)
-      ) {
+      } else if (is_name_type(i_Prop.plain_type) || is_string_type(i_Prop.plain_type)) {
         t += line(`p_Node["${i_PropName}"] = ${i_Prop.getter_name}().c_str();`);
       } else if (
-        ["int", "uint32_t", "uint8_t", "uint16_t", "uint64_t"].includes(
-          i_Prop.plain_type,
-        ) ||
+        ["int", "uint32_t", "uint8_t", "uint16_t", "uint64_t"].includes(i_Prop.plain_type) ||
         i_Prop.plain_type.endsWith("Util::UniqueId")
       ) {
         if (i_Prop.hash) {
-          t += line(
-            `p_Node["${i_PropName}"] = Low::Util::U64Id{${i_Prop.getter_name}()};`,
-          );
+          t += line(`p_Node["${i_PropName}"] = Low::Util::U64Id{${i_Prop.getter_name}()};`);
         } else {
           t += line(`p_Node["${i_PropName}"] = ${i_Prop.getter_name}();`);
         }
@@ -1102,9 +1083,7 @@ function generate_serialization(p_Type, p_Settings) {
         t += line(`p_Node["${i_PropName}"] = ${i_Prop.getter_name}();`);
       } else if (i_Prop.handle) {
         t += line(`if (${i_Prop.getter_name}().is_alive()) {`);
-        t += line(
-          `${i_Prop.getter_name}().serialize(p_Node["${i_PropName}"]);`,
-        );
+        t += line(`${i_Prop.getter_name}().serialize(p_Node["${i_PropName}"]);`);
         t += line(`}`);
       } else if (i_Prop.enum) {
         t += line(
@@ -1116,9 +1095,7 @@ function generate_serialization(p_Type, p_Settings) {
         );
       } else if (i_Prop.lens_struct) {
         t += line(`{`);
-        t += line(
-          `${i_Prop.plain_type} l_StructValue = ${i_Prop.getter_name}();`,
-        );
+        t += line(`${i_Prop.plain_type} l_StructValue = ${i_Prop.getter_name}();`);
         t += line(
           `Low::Util::Serial::serialize_struct(p_Node["${i_PropName}"], ${i_Prop.plain_type}Struct::IDENTIFIER, &l_StructValue);`,
         );
@@ -1130,7 +1107,7 @@ function generate_serialization(p_Type, p_Settings) {
 }
 
 function generate_deserialization(p_Type, p_Settings) {
-  let t = '';
+  let t = "";
   let n = 0;
   if (!p_Type.no_auto_deserialize) {
     for (let [i_PropName, i_Prop] of Object.entries(p_Type.properties)) {
@@ -1141,18 +1118,21 @@ function generate_deserialization(p_Type, p_Settings) {
       const i_ContainerType = get_container_type(i_Prop.type_object);
 
       // Container deserialization not supported yet
-      if (i_ContainerType === 'ENUM_MASK') {
+      if (i_ContainerType === "ENUM_MASK") {
+        t += line(`l_Handle.${i_Prop.getter_name}().clear();`);
         t += line(`if (p_Node["${i_PropName}"]) {`);
         t += line(`Low::Util::Serial::Node& i_MaskNode = p_Node["${i_PropName}"];`);
-        t += line(`l_Handle.${i_Prop.getter_name}().clear();`);
+        t += line(`if (!i_MaskNode.is_null()) {`);
         t += line(`for (auto [k, v] : i_MaskNode) {`);
-        t += line(`const u8 i_Val = ${i_Prop.type_object.inner.plain}Enum::_entry_value(v.as<Low::Util::Name>());`);
+        t += line(
+          `const u8 i_Val = ${i_Prop.type_object.inner.plain}Enum::_entry_value(v.as<Low::Util::Name>());`,
+        );
         t += line(`l_Handle.${i_Prop.getter_name}().set_raw(i_Val);`);
         t += line(`}`);
         t += line(`}`);
+        t += line(`}`);
         continue;
-      }
-      else if (i_ContainerType !== "NONE") {
+      } else if (i_ContainerType !== "NONE") {
         continue;
       }
 
@@ -1164,9 +1144,7 @@ function generate_deserialization(p_Type, p_Settings) {
         );
         t += line(`l_Handle.${i_Prop.setter_name}(l_Variant);`);
       } else if (is_name_type(i_Prop.plain_type)) {
-        t += line(
-          `l_Handle.${i_Prop.setter_name}(p_Node["${i_PropName}"].as<Low::Util::Name>());`,
-        );
+        t += line(`l_Handle.${i_Prop.setter_name}(p_Node["${i_PropName}"].as<Low::Util::Name>());`);
       } else if (is_string_type(i_Prop.plain_type)) {
         t += line(
           `l_Handle.${i_Prop.setter_name}(p_Node["${i_PropName}"].as<Low::Util::String>());`,
@@ -1188,16 +1166,9 @@ function generate_deserialization(p_Type, p_Settings) {
           );
         }
       } else if (
-        [
-          "bool",
-          "float",
-          "int",
-          "double",
-          "uint64_t",
-          "uint32_t",
-          "uint8_t",
-          "uint16_t",
-        ].includes(i_Prop.plain_type) ||
+        ["bool", "float", "int", "double", "uint64_t", "uint32_t", "uint8_t", "uint16_t"].includes(
+          i_Prop.plain_type,
+        ) ||
         i_Prop.plain_type.endsWith("Util::UniqueId")
       ) {
         if (i_Prop.hash) {
@@ -1328,14 +1299,8 @@ function generate_source(p_Type) {
   );
   t += line(`uint32_t ${p_Type.name}::ms_Capacity = 0u;`, n);
   t += line(`uint32_t ${p_Type.name}::ms_PageSize = 0u;`, n);
-  t += line(
-    `Low::Util::List<${p_Type.name}> ${p_Type.name}::ms_LivingInstances;`,
-    n,
-  );
-  t += line(
-    `Low::Util::List<Low::Util::Instances::Page*> ${p_Type.name}::ms_Pages;`,
-    n,
-  );
+  t += line(`Low::Util::List<${p_Type.name}> ${p_Type.name}::ms_LivingInstances;`, n);
+  t += line(`Low::Util::List<Low::Util::Instances::Page*> ${p_Type.name}::ms_Pages;`, n);
   t += empty();
 
   /*
@@ -1353,37 +1318,25 @@ function generate_source(p_Type) {
 
   t += empty();
   if (p_Type.component) {
-    t += line(
-      `Low::Util::Handle ${p_Type.name}::_make(Low::Util::Handle p_Entity) {`,
-    );
+    t += line(`Low::Util::Handle ${p_Type.name}::_make(Low::Util::Handle p_Entity) {`);
     t += line(`Low::Core::Entity l_Entity = p_Entity.get_id();`);
-    t += line(
-      `LOW_ASSERT(l_Entity.is_alive(), "Cannot create component for dead entity");`,
-    );
+    t += line(`LOW_ASSERT(l_Entity.is_alive(), "Cannot create component for dead entity");`);
     t += line(`return make(l_Entity).get_id();`);
     t += line(`}`);
   } else if (p_Type.ui_component) {
-    t += line(
-      `Low::Util::Handle ${p_Type.name}::_make(Low::Util::Handle p_Element) {`,
-    );
+    t += line(`Low::Util::Handle ${p_Type.name}::_make(Low::Util::Handle p_Element) {`);
     t += line(`Low::Core::UI::Element l_Element = p_Element.get_id();`);
-    t += line(
-      `LOW_ASSERT(l_Element.is_alive(), "Cannot create component for dead element");`,
-    );
+    t += line(`LOW_ASSERT(l_Element.is_alive(), "Cannot create component for dead element");`);
     t += line(`return make(l_Element).get_id();`);
     t += line(`}`);
   } else {
-    t += line(
-      `Low::Util::Handle ${p_Type.name}::_make(Low::Util::Name p_Name) {`,
-    );
+    t += line(`Low::Util::Handle ${p_Type.name}::_make(Low::Util::Name p_Name) {`);
     t += line(`return make(p_Name).get_id();`);
     t += line(`}`);
   }
   t += empty();
   if (p_Type.component) {
-    t += line(
-      `${p_Type.name} ${p_Type.name}::make(Low::Core::Entity p_Entity){`,
-    );
+    t += line(`${p_Type.name} ${p_Type.name}::make(Low::Core::Entity p_Entity){`);
     if (p_Type.unique_id) {
       t += line(`return make(p_Entity, 0ull);`);
       t += line("}");
@@ -1393,9 +1346,7 @@ function generate_source(p_Type) {
       );
     }
   } else if (p_Type.ui_component) {
-    t += line(
-      `${p_Type.name} ${p_Type.name}::make(Low::Core::UI::Element p_Element){`,
-    );
+    t += line(`${p_Type.name} ${p_Type.name}::make(Low::Core::UI::Element p_Element){`);
     if (p_Type.unique_id) {
       t += line(`return make(p_Element, 0ull);`);
       t += line("}");
@@ -1467,13 +1418,9 @@ function generate_source(p_Type) {
     t += line(`if (p_UniqueId > 0ull) {`);
     t += line(`l_Handle.set_unique_id(p_UniqueId);`);
     t += line(`} else {`);
-    t += line(
-      `l_Handle.set_unique_id(Low::Util::generate_unique_id(l_Handle.get_id()));`,
-    );
+    t += line(`l_Handle.set_unique_id(Low::Util::generate_unique_id(l_Handle.get_id()));`);
     t += line(`}`);
-    t += line(
-      `Low::Util::register_unique_id(l_Handle.get_unique_id(),l_Handle.get_id());`,
-    );
+    t += line(`Low::Util::register_unique_id(l_Handle.get_unique_id(),l_Handle.get_id());`);
   }
   t += empty();
   const l_MakeMarkerName = `CUSTOM:MAKE`;
@@ -1481,20 +1428,14 @@ function generate_source(p_Type) {
   const l_MakeBeginMarker = get_marker_begin(l_MakeMarkerName);
   const l_MakeEndMarker = get_marker_end(l_MakeMarkerName);
 
-  const l_MakeBeginMarkerIndex = find_begin_marker_end(
-    l_OldCode,
-    l_MakeMarkerName,
-  );
+  const l_MakeBeginMarkerIndex = find_begin_marker_end(l_OldCode, l_MakeMarkerName);
 
   let l_MakeCustomCode = "";
 
   if (l_MakeBeginMarkerIndex >= 0) {
     const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MakeMarkerName);
 
-    l_MakeCustomCode = l_OldCode.substring(
-      l_MakeBeginMarkerIndex,
-      l_EndMarkerIndex,
-    );
+    l_MakeCustomCode = l_OldCode.substring(l_MakeBeginMarkerIndex, l_EndMarkerIndex);
   }
   t += line(l_MakeBeginMarker);
   t += l_MakeCustomCode;
@@ -1538,9 +1479,7 @@ function generate_source(p_Type) {
 
   t += line(`u32 l_PageIndex = 0;`);
   t += line(`u32 l_SlotIndex = 0;`);
-  t += line(
-    `_LOW_ASSERT(get_page_for_index(get_index(), l_PageIndex, l_SlotIndex));`,
-  );
+  t += line(`_LOW_ASSERT(get_page_for_index(get_index(), l_PageIndex, l_SlotIndex));`);
   t += line(`Low::Util::Instances::Page* l_Page = ms_Pages[l_PageIndex];`);
   t += empty();
   t += line("l_Page->slots[l_SlotIndex].m_Occupied = false;");
@@ -1558,9 +1497,7 @@ function generate_source(p_Type) {
   t += line("}");
   t += line("}");
   */
-  t += line(
-    `for (auto it = ms_LivingInstances.begin(); it != ms_LivingInstances.end();) {`,
-  );
+  t += line(`for (auto it = ms_LivingInstances.begin(); it != ms_LivingInstances.end();) {`);
   t += line(`if (it->get_id() == get_id()) {`);
   t += line(`it = ms_LivingInstances.erase(it);`);
   t += line("} else {");
@@ -1601,9 +1538,7 @@ function generate_source(p_Type) {
   t += empty();
   if (!p_Type.dynamic_increase) {
     t += line(`ms_PageSize = ms_Capacity;`);
-    t += line(
-      `Low::Util::Instances::Page* l_Page = new Low::Util::Instances::Page;`,
-    );
+    t += line(`Low::Util::Instances::Page* l_Page = new Low::Util::Instances::Page;`);
     t += line(
       `Low::Util::Instances::initialize_page(l_Page, ${p_Type.name}::Data::get_size(), ms_PageSize);`,
     );
@@ -1615,9 +1550,7 @@ function generate_source(p_Type) {
     t += line(`{`);
     t += line(`u32 l_Capacity = 0u;`);
     t += line(`while (l_Capacity < ms_Capacity){`);
-    t += line(
-      `Low::Util::Instances::Page* i_Page = new Low::Util::Instances::Page;`,
-    );
+    t += line(`Low::Util::Instances::Page* i_Page = new Low::Util::Instances::Page;`);
     t += line(
       `Low::Util::Instances::initialize_page(i_Page, ${p_Type.name}::Data::get_size(), ms_PageSize);`,
     );
@@ -1690,29 +1623,19 @@ function generate_source(p_Type) {
     t += line(`// Property: ${i_PropName}`);
     t += line(`Low::Util::RTTI::PropertyInfo l_PropertyInfo;`);
     t += line(`l_PropertyInfo.name = N(${i_PropName});`);
-    t += line(
-      `l_PropertyInfo.editorProperty = ${i_Prop.editor_editable ? "true" : "false"};`,
-    );
-    t += line(
-      `l_PropertyInfo.dataOffset = offsetof(${p_Type.name}::Data, ${i_PropName});`,
-    );
-    t += line(
-      `l_PropertyInfo.size = sizeof(${p_Type.name}::Data::${i_PropName});`,
-    );
+    t += line(`l_PropertyInfo.editorProperty = ${i_Prop.editor_editable ? "true" : "false"};`);
+    t += line(`l_PropertyInfo.dataOffset = offsetof(${p_Type.name}::Data, ${i_PropName});`);
+    t += line(`l_PropertyInfo.size = sizeof(${p_Type.name}::Data::${i_PropName});`);
     const i_ElementPlainType = get_property_element_plain_type(i_Prop);
     t += line(
       `l_PropertyInfo.containerType = Low::Util::RTTI::ContainerType::${get_container_type(i_Prop.type_object)};`,
     );
     if (!i_Prop.type_object.supported) {
-      t += line(
-        `l_PropertyInfo.type = Low::Util::RTTI::PropertyType::UNKNOWN;`,
-      );
+      t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::UNKNOWN;`);
       t += line(`l_PropertyInfo.handleType = 0;`);
     } else if (i_Prop.handle) {
       t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::HANDLE;`);
-      t += line(
-        `l_PropertyInfo.handleType = ${i_ElementPlainType}::IDENTIFIER;`,
-      );
+      t += line(`l_PropertyInfo.handleType = ${i_ElementPlainType}::IDENTIFIER;`);
     } else if (i_Prop.enum) {
       t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::ENUM;`);
       t += line(
@@ -1720,28 +1643,21 @@ function generate_source(p_Type) {
       );
     } else if (i_Prop.lens_enum) {
       t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::ENUM;`);
-      t += line(
-        `l_PropertyInfo.handleType = ${i_ElementPlainType}Enum::IDENTIFIER;`,
-      );
+      t += line(`l_PropertyInfo.handleType = ${i_ElementPlainType}Enum::IDENTIFIER;`);
     } else if (i_Prop.lens_struct) {
       t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::STRUCT;`);
-      t += line(
-        `l_PropertyInfo.handleType = ${i_ElementPlainType}Struct::IDENTIFIER;`,
-      );
+      t += line(`l_PropertyInfo.handleType = ${i_ElementPlainType}Struct::IDENTIFIER;`);
     } else {
       t += line(
         `l_PropertyInfo.type = Low::Util::RTTI::PropertyType::${get_property_type(i_ElementPlainType)};`,
       );
       t += line(`l_PropertyInfo.handleType = 0;`);
     }
-    t += line(
-      `l_PropertyInfo.get_return = [](Low::Util::Handle p_Handle) -> void const* {`,
-    );
+    t += line(`l_PropertyInfo.get_return = [](Low::Util::Handle p_Handle) -> void const* {`);
     if (!i_Prop.no_getter && !i_Prop.private_getter) {
       t += line(`${p_Type.name} l_Handle = p_Handle.get_id();`);
       t += line(`l_Handle.${i_Prop.getter_name}();`);
-      t +=
-        line(`return (void *)&ACCESSOR_TYPE_SOA(p_Handle, ${p_Type.name}, ${i_PropName},
+      t += line(`return (void *)&ACCESSOR_TYPE_SOA(p_Handle, ${p_Type.name}, ${i_PropName},
                                             ${i_Prop.soa_type});`);
       /*
        */
@@ -1749,19 +1665,13 @@ function generate_source(p_Type) {
       t += line(`return nullptr;`);
     }
     t += line(`};`);
-    t += line(
-      `l_PropertyInfo.set = [](Low::Util::Handle p_Handle, const void* p_Data) -> void {`,
-    );
+    t += line(`l_PropertyInfo.set = [](Low::Util::Handle p_Handle, const void* p_Data) -> void {`);
     if (!i_Prop.no_setter && !i_Prop.private_setter) {
       t += line(`${p_Type.name} l_Handle = p_Handle.get_id();`);
-      t += line(
-        `l_Handle.${i_Prop.setter_name}(*(${i_Prop.plain_type}*)p_Data);`,
-      );
+      t += line(`l_Handle.${i_Prop.setter_name}(*(${i_Prop.plain_type}*)p_Data);`);
     }
     t += line(`};`);
-    t += line(
-      `l_PropertyInfo.get = [](Low::Util::Handle p_Handle, void* p_Data) {`,
-    );
+    t += line(`l_PropertyInfo.get = [](Low::Util::Handle p_Handle, void* p_Data) {`);
     if (!i_Prop.no_getter && !i_Prop.private_getter) {
       t += line(`${p_Type.name} l_Handle = p_Handle.get_id();`);
 
@@ -1773,9 +1683,7 @@ function generate_source(p_Type) {
         t += line(`Low::Util::String& l_Data = *(Low::Util::String*)p_Data;`);
         t += line(`l_Data = l_Handle.${i_Prop.getter_name}();`);
       } else {
-        t += line(
-          `*((${i_Prop.plain_type}*) p_Data) = l_Handle.${i_Prop.getter_name}();`,
-        );
+        t += line(`*((${i_Prop.plain_type}*) p_Data) = l_Handle.${i_Prop.getter_name}();`);
       }
       //t += line(`memcpy(p_Data, &l_Data, sizeof(${i_Prop.plain_type}));`);
       /*
@@ -1788,58 +1696,40 @@ function generate_source(p_Type) {
   }
 
   if (p_Type.virtual_properties) {
-    for (let [i_VPropName, i_VProp] of Object.entries(
-      p_Type.virtual_properties,
-    )) {
+    for (let [i_VPropName, i_VProp] of Object.entries(p_Type.virtual_properties)) {
       t += line(`{`);
       t += line(`// Virtual property: ${i_VPropName}`);
       t += line(`Low::Util::RTTI::VirtualPropertyInfo l_PropertyInfo;`);
       t += line(`l_PropertyInfo.name = N(${i_VPropName});`);
-      t += line(
-        `l_PropertyInfo.editorProperty = ${i_VProp.editor_editable ? "true" : "false"};`,
-      );
+      t += line(`l_PropertyInfo.editorProperty = ${i_VProp.editor_editable ? "true" : "false"};`);
       const i_ElementPlainType = get_property_element_plain_type(i_VProp);
       t += line(
         `l_PropertyInfo.containerType = Low::Util::RTTI::ContainerType::${get_container_type(i_VProp.type_object)};`,
       );
       if (!i_VProp.type_object.supported) {
-        t += line(
-          `l_PropertyInfo.type = Low::Util::RTTI::PropertyType::UNKNOWN;`,
-        );
+        t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::UNKNOWN;`);
         t += line(`l_PropertyInfo.handleType = 0;`);
       } else if (i_VProp.handle) {
-        t += line(
-          `l_PropertyInfo.type = Low::Util::RTTI::PropertyType::HANDLE;`,
-        );
-        t += line(
-          `l_PropertyInfo.handleType = ${i_ElementPlainType}::type_id();`,
-        );
+        t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::HANDLE;`);
+        t += line(`l_PropertyInfo.handleType = ${i_ElementPlainType}::type_id();`);
       } else if (i_VProp.enum) {
         t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::ENUM;`);
         t += line(
           `l_PropertyInfo.handleType = ${i_ElementPlainType}EnumHelper::get_enum_identifier();`,
         );
       } else if (i_VProp.lens_struct) {
-        t += line(
-          `l_PropertyInfo.type = Low::Util::RTTI::PropertyType::STRUCT;`,
-        );
-        t += line(
-          `l_PropertyInfo.handleType = ${i_ElementPlainType}Struct::IDENTIFIER;`,
-        );
+        t += line(`l_PropertyInfo.type = Low::Util::RTTI::PropertyType::STRUCT;`);
+        t += line(`l_PropertyInfo.handleType = ${i_ElementPlainType}Struct::IDENTIFIER;`);
       } else {
         t += line(
           `l_PropertyInfo.type = Low::Util::RTTI::PropertyType::${get_property_type(i_ElementPlainType)};`,
         );
         t += line(`l_PropertyInfo.handleType = 0;`);
       }
-      t += line(
-        `l_PropertyInfo.get = [](Low::Util::Handle p_Handle, void* p_Data) {`,
-      );
+      t += line(`l_PropertyInfo.get = [](Low::Util::Handle p_Handle, void* p_Data) {`);
       if (!i_VProp.no_getter && !i_VProp.private_getter) {
         t += line(`${p_Type.name} l_Handle = p_Handle.get_id();`);
-        t += line(
-          `${i_VProp.plain_type} l_Data = l_Handle.${i_VProp.getter_name}();`,
-        );
+        t += line(`${i_VProp.plain_type} l_Data = l_Handle.${i_VProp.getter_name}();`);
         t += line(`memcpy(p_Data, &l_Data, sizeof(${i_VProp.plain_type}));`);
         /*
          */
@@ -1852,14 +1742,10 @@ function generate_source(p_Type) {
       );
       if (!i_VProp.no_setter && !i_VProp.private_setter) {
         t += line(`${p_Type.name} l_Handle = p_Handle.get_id();`);
-        t += line(
-          `l_Handle.${i_VProp.setter_name}(*(${i_VProp.plain_type}*)p_Data);`,
-        );
+        t += line(`l_Handle.${i_VProp.setter_name}(*(${i_VProp.plain_type}*)p_Data);`);
       }
       t += line(`};`);
-      t += line(
-        `l_TypeInfo.virtualProperties[l_PropertyInfo.name] = l_PropertyInfo;`,
-      );
+      t += line(`l_TypeInfo.virtualProperties[l_PropertyInfo.name] = l_PropertyInfo;`);
       t += line(`// End virtual property: ${i_VPropName}`);
       t += line(`}`);
     }
@@ -1872,17 +1758,11 @@ function generate_source(p_Type) {
       t += line(`Low::Util::RTTI::FunctionInfo l_FunctionInfo;`);
       t += line(`l_FunctionInfo.name = N(${i_FuncName});`);
       if (i_Func.return_handle) {
-        t += line(
-          `l_FunctionInfo.type = Low::Util::RTTI::PropertyType::HANDLE;`,
-        );
-        t += line(
-          `l_FunctionInfo.handleType = ${i_Func.return_type}::type_id();`,
-        );
+        t += line(`l_FunctionInfo.type = Low::Util::RTTI::PropertyType::HANDLE;`);
+        t += line(`l_FunctionInfo.handleType = ${i_Func.return_type}::type_id();`);
       } else if (i_Func.return_enum) {
         t += line(`l_FunctionInfo.type = Low::Util::RTTI::PropertyType::ENUM;`);
-        t += line(
-          `l_FunctionInfo.handleType = ${i_Func.return_type}EnumHelper::get_enum_id();`,
-        );
+        t += line(`l_FunctionInfo.handleType = ${i_Func.return_type}EnumHelper::get_enum_id();`);
       } else {
         t += line(
           `l_FunctionInfo.type = Low::Util::RTTI::PropertyType::${get_property_type(i_Func.return_type)};`,
@@ -1895,23 +1775,15 @@ function generate_source(p_Type) {
           t += line(`Low::Util::RTTI::ParameterInfo l_ParameterInfo;`);
           t += line(`l_ParameterInfo.name = N(${i_Param.name});`);
           if (i_Param.handle) {
-            t += line(
-              `l_ParameterInfo.type = Low::Util::RTTI::PropertyType::HANDLE;`,
-            );
+            t += line(`l_ParameterInfo.type = Low::Util::RTTI::PropertyType::HANDLE;`);
             if (i_Param.type.endsWith("Util::Handle")) {
               t += line(`l_ParameterInfo.handleType = 0;`);
             } else {
-              t += line(
-                `l_ParameterInfo.handleType = ${i_Param.type}::type_id();`,
-              );
+              t += line(`l_ParameterInfo.handleType = ${i_Param.type}::type_id();`);
             }
           } else if (i_Param.enum) {
-            t += line(
-              `l_ParameterInfo.type = Low::Util::RTTI::PropertyType::ENUM;`,
-            );
-            t += line(
-              `l_ParameterInfo.handleType = ${i_Param.type}EnumHelper::get_enum_id();`,
-            );
+            t += line(`l_ParameterInfo.type = Low::Util::RTTI::PropertyType::ENUM;`);
+            t += line(`l_ParameterInfo.handleType = ${i_Param.type}EnumHelper::get_enum_id();`);
           } else {
             t += line(
               `l_ParameterInfo.type = Low::Util::RTTI::PropertyType::${get_property_type(i_Param.type)};`,
@@ -1927,9 +1799,7 @@ function generate_source(p_Type) {
       t += line("}");
     }
   }
-  t += line(
-    `ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER, l_TypeInfo);`,
-  );
+  t += line(`ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER, l_TypeInfo);`);
   t += empty();
   if (p_Type.asset && !p_Type.asset.manual_registration) {
     t += line("{");
@@ -1961,9 +1831,7 @@ function generate_source(p_Type) {
   t += line("}");
   t += empty();
   t += line(`void ${p_Type.name}::cleanup() {`);
-  t += line(
-    `Low::Util::List<${p_Type.name}> l_Instances = ms_LivingInstances;`,
-  );
+  t += line(`Low::Util::List<${p_Type.name}> l_Instances = ms_LivingInstances;`);
   t += line(`for (uint32_t i = 0u; i < l_Instances.size(); ++i) {`);
   t += line(`l_Instances[i].destroy();`);
   t += line("}");
@@ -1980,9 +1848,7 @@ function generate_source(p_Type) {
   t += line("}");
   t += empty();
 
-  t += line(
-    `Low::Util::Handle ${p_Type.name}::_find_by_index(uint32_t p_Index) {`,
-  );
+  t += line(`Low::Util::Handle ${p_Type.name}::_find_by_index(uint32_t p_Index) {`);
   t += line(`return find_by_index(p_Index).get_id();`);
   t += line("}");
   t += empty();
@@ -2001,17 +1867,13 @@ function generate_source(p_Type) {
     `if (!get_page_for_index(p_Index, l_PageIndex, l_SlotIndex)){l_Handle.m_Data.m_Generation = 0;}`,
   );
   t += line(`Low::Util::Instances::Page* l_Page = ms_Pages[l_PageIndex];`);
-  t += line(
-    `l_Handle.m_Data.m_Generation = l_Page->slots[l_SlotIndex].m_Generation;`,
-  );
+  t += line(`l_Handle.m_Data.m_Generation = l_Page->slots[l_SlotIndex].m_Generation;`);
   t += empty();
   t += line("return l_Handle;");
   t += line("}");
   t += empty();
 
-  t += line(
-    `${p_Type.name} ${p_Type.name}::create_handle_by_index(u32 p_Index) {`,
-  );
+  t += line(`${p_Type.name} ${p_Type.name}::create_handle_by_index(u32 p_Index) {`);
   t += line(`if(p_Index < get_capacity()){`);
   t += line(`return find_by_index(p_Index);`);
   t += line("}");
@@ -2029,9 +1891,7 @@ function generate_source(p_Type) {
   t += line(`if (m_Data.m_Type != ${p_Type.name}::ms_TypeId) {return false;}`);
   t += line(`u32 l_PageIndex = 0;`);
   t += line(`u32 l_SlotIndex = 0;`);
-  t += line(
-    `if (!get_page_for_index(get_index(), l_PageIndex, l_SlotIndex)){return false;}`,
-  );
+  t += line(`if (!get_page_for_index(get_index(), l_PageIndex, l_SlotIndex)){return false;}`);
   t += line(`Low::Util::Instances::Page* l_Page = ms_Pages[l_PageIndex];`);
   t += line(
     `return m_Data.m_Type == ${p_Type.name}::ms_TypeId && l_Page->slots[l_SlotIndex].m_Occupied && l_Page->slots[l_SlotIndex].m_Generation == m_Data.m_Generation;`,
@@ -2044,19 +1904,13 @@ function generate_source(p_Type) {
   t += line("}");
   t += empty();
   if (!p_Type.component && !p_Type.ui_component) {
-    t += line(
-      `Low::Util::Handle ${p_Type.name}::_find_by_name(Low::Util::Name p_Name) {`,
-      n,
-    );
+    t += line(`Low::Util::Handle ${p_Type.name}::_find_by_name(Low::Util::Name p_Name) {`, n);
 
     t += line("return find_by_name(p_Name).get_id();");
     t += line("}");
     t += empty();
 
-    t += line(
-      `${p_Type.name} ${p_Type.name}::find_by_name(Low::Util::Name p_Name) {`,
-      n,
-    );
+    t += line(`${p_Type.name} ${p_Type.name}::find_by_name(Low::Util::Name p_Name) {`, n);
 
     if (true) {
       t += empty();
@@ -2072,10 +1926,7 @@ function generate_source(p_Type) {
       if (l_BeginMarkerIndex >= 0) {
         const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        l_CustomCode = l_OldCode.substring(
-          l_BeginMarkerIndex,
-          l_EndMarkerIndex,
-        );
+        l_CustomCode = l_OldCode.substring(l_BeginMarkerIndex, l_EndMarkerIndex);
       }
       t += line(l_CustomBeginMarker);
       t += l_CustomCode;
@@ -2083,9 +1934,7 @@ function generate_source(p_Type) {
       t += empty();
     }
 
-    t += line(
-      `for (auto it = ms_LivingInstances.begin(); it != ms_LivingInstances.end(); ++it) {`,
-    );
+    t += line(`for (auto it = ms_LivingInstances.begin(); it != ms_LivingInstances.end(); ++it) {`);
     t += line(`if (it->get_name() == p_Name) {`);
     t += line(`return *it;`);
     t += line("}");
@@ -2099,18 +1948,12 @@ function generate_source(p_Type) {
   const l_DuplicateBeginMarker = get_marker_begin(l_DuplicateMarkerName);
   const l_DuplicateEndMarker = get_marker_end(l_DuplicateMarkerName);
 
-  const l_DuplicateBeginMarkerIndex = find_begin_marker_end(
-    l_OldCode,
-    l_DuplicateMarkerName,
-  );
+  const l_DuplicateBeginMarkerIndex = find_begin_marker_end(l_OldCode, l_DuplicateMarkerName);
 
   let l_DuplicateCustomCode = "";
 
   if (l_DuplicateBeginMarkerIndex >= 0) {
-    const l_DuplicateEndMarkerIndex = find_end_marker_start(
-      l_OldCode,
-      l_DuplicateMarkerName,
-    );
+    const l_DuplicateEndMarkerIndex = find_end_marker_start(l_OldCode, l_DuplicateMarkerName);
 
     l_DuplicateCustomCode = l_OldCode.substring(
       l_DuplicateBeginMarkerIndex,
@@ -2118,17 +1961,11 @@ function generate_source(p_Type) {
     );
   }
   if (p_Type.component) {
-    t += line(
-      `${p_Type.name} ${p_Type.name}::duplicate(Low::Core::Entity p_Entity) const {`,
-    );
+    t += line(`${p_Type.name} ${p_Type.name}::duplicate(Low::Core::Entity p_Entity) const {`);
   } else if (p_Type.ui_component) {
-    t += line(
-      `${p_Type.name} ${p_Type.name}::duplicate(Low::Core::UI::Element p_Element) const {`,
-    );
+    t += line(`${p_Type.name} ${p_Type.name}::duplicate(Low::Core::UI::Element p_Element) const {`);
   } else {
-    t += line(
-      `${p_Type.name} ${p_Type.name}::duplicate(Low::Util::Name p_Name) const {`,
-    );
+    t += line(`${p_Type.name} ${p_Type.name}::duplicate(Low::Util::Name p_Name) const {`);
   }
   t += line(`_LOW_ASSERT(is_alive());`);
   if (!p_Type.no_auto_duplicate) {
@@ -2159,9 +1996,7 @@ function generate_source(p_Type) {
 
   if (p_Type.no_auto_duplicate) {
     if (l_DuplicateCustomCode === "") {
-      l_DuplicateCustomCode += line(
-        `LOW_ASSERT_WARN(false, "Not implemented");`,
-      );
+      l_DuplicateCustomCode += line(`LOW_ASSERT_WARN(false, "Not implemented");`);
       l_DuplicateCustomCode += line(`return 0;`);
     }
   }
@@ -2228,10 +2063,10 @@ function generate_source(p_Type) {
     if (true) {
       t += line(`void ${p_Type.name}::store_payload(Low::Util::Serial::Node &p_Node) const {`);
       t += generate_serialization(p_Type, {
-        exclude: ['unique_id', 'name'] 
+        exclude: ["unique_id", "name"],
       });
 
-      t += line('{');
+      t += line("{");
       const l_MarkerName = `CUSTOM:STORE_PAYLOAD`;
 
       const l_CustomBeginMarker = get_marker_begin(l_MarkerName);
@@ -2244,17 +2079,14 @@ function generate_source(p_Type) {
       if (l_BeginMarkerIndex >= 0) {
         const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        l_CustomCode = l_OldCode.substring(
-          l_BeginMarkerIndex,
-          l_EndMarkerIndex,
-        );
+        l_CustomCode = l_OldCode.substring(l_BeginMarkerIndex, l_EndMarkerIndex);
       }
       t += line(l_CustomBeginMarker);
       t += l_CustomCode;
       t += line(l_CustomEndMarker);
       t += empty();
 
-      t += line('}');
+      t += line("}");
       t += line(`}`);
     }
 
@@ -2262,10 +2094,10 @@ function generate_source(p_Type) {
       t += line(`void ${p_Type.name}::parse_payload(Low::Util::Serial::Node &p_Node) {`);
       t += line(`${p_Type.name} l_Handle = get_id();`);
       t += generate_deserialization(p_Type, {
-        exclude: ['unique_id', 'name'] 
+        exclude: ["unique_id", "name"],
       });
 
-      t += line('{');
+      t += line("{");
       const l_MarkerName = `CUSTOM:PARSE_PAYLOAD`;
 
       const l_CustomBeginMarker = get_marker_begin(l_MarkerName);
@@ -2278,17 +2110,14 @@ function generate_source(p_Type) {
       if (l_BeginMarkerIndex >= 0) {
         const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        l_CustomCode = l_OldCode.substring(
-          l_BeginMarkerIndex,
-          l_EndMarkerIndex,
-        );
+        l_CustomCode = l_OldCode.substring(l_BeginMarkerIndex, l_EndMarkerIndex);
       }
       t += line(l_CustomBeginMarker);
       t += l_CustomCode;
       t += line(l_CustomEndMarker);
       t += empty();
 
-      t += line('}');
+      t += line("}");
       t += line(`}`);
     }
   }
@@ -2298,41 +2127,28 @@ function generate_source(p_Type) {
   const l_SerializerBeginMarker = get_marker_begin(l_SerializerMarkerName);
   const l_SerializerEndMarker = get_marker_end(l_SerializerMarkerName);
 
-  const l_SerializerBeginMarkerIndex = find_begin_marker_end(
-    l_OldCode,
-    l_SerializerMarkerName,
-  );
+  const l_SerializerBeginMarkerIndex = find_begin_marker_end(l_OldCode, l_SerializerMarkerName);
 
   let l_SerializerCustomCode = "";
 
   if (l_SerializerBeginMarkerIndex >= 0) {
-    const l_SerializerEndMarkerIndex = find_end_marker_start(
-      l_OldCode,
-      l_SerializerMarkerName,
-    );
+    const l_SerializerEndMarkerIndex = find_end_marker_start(l_OldCode, l_SerializerMarkerName);
 
     l_SerializerCustomCode = l_OldCode.substring(
       l_SerializerBeginMarkerIndex,
       l_SerializerEndMarkerIndex,
     );
   }
-  t += line(
-    `void ${p_Type.name}::serialize(Low::Util::Serial::Node &p_Node) const {`,
-    n,
-  );
+  t += line(`void ${p_Type.name}::serialize(Low::Util::Serial::Node &p_Node) const {`, n);
   t += line(`_LOW_ASSERT(is_alive());`);
 
   if (p_Type.split_asset) {
-      if (p_Type.unique_id) {
-        t += line(
-          `p_Node["_unique_id"] = Low::Util::U64Id{get_unique_id()};`,
-        );
-      }
-      if (p_Type.properties.name) {
-        t += line(
-          `p_Node["name"] = get_name();`,
-        );
-      }
+    if (p_Type.unique_id) {
+      t += line(`p_Node["_unique_id"] = Low::Util::U64Id{get_unique_id()};`);
+    }
+    if (p_Type.properties.name) {
+      t += line(`p_Node["name"] = get_name();`);
+    }
   } else {
     t += generate_serialization(p_Type, {});
   }
@@ -2357,18 +2173,12 @@ function generate_source(p_Type) {
   const l_DeserializerBeginMarker = get_marker_begin(l_DeserializerMarkerName);
   const l_DeserializerEndMarker = get_marker_end(l_DeserializerMarkerName);
 
-  const l_DeserializerBeginMarkerIndex = find_begin_marker_end(
-    l_OldCode,
-    l_DeserializerMarkerName,
-  );
+  const l_DeserializerBeginMarkerIndex = find_begin_marker_end(l_OldCode, l_DeserializerMarkerName);
 
   let l_DeserializerCustomCode = "";
 
   if (l_DeserializerBeginMarkerIndex >= 0) {
-    const l_DeserializerEndMarkerIndex = find_end_marker_start(
-      l_OldCode,
-      l_DeserializerMarkerName,
-    );
+    const l_DeserializerEndMarkerIndex = find_end_marker_start(l_OldCode, l_DeserializerMarkerName);
 
     l_DeserializerCustomCode = l_OldCode.substring(
       l_DeserializerBeginMarkerIndex,
@@ -2391,7 +2201,6 @@ function generate_source(p_Type) {
       );
       t += line("}");
       t += empty();
-
     }
 
     if (p_Type.component) {
@@ -2400,9 +2209,7 @@ function generate_source(p_Type) {
           `${p_Type.name} l_Handle = ${p_Type.name}::make(p_Creator.get_id(), l_HandleUniqueId);`,
         );
       } else {
-        t += line(
-          `${p_Type.name} l_Handle = ${p_Type.name}::make(p_Creator.get_id());`,
-        );
+        t += line(`${p_Type.name} l_Handle = ${p_Type.name}::make(p_Creator.get_id());`);
       }
     } else if (p_Type.ui_component) {
       if (p_Type.unique_id) {
@@ -2410,9 +2217,7 @@ function generate_source(p_Type) {
           `${p_Type.name} l_Handle = ${p_Type.name}::make(p_Creator.get_id(), l_HandleUniqueId);`,
         );
       } else {
-        t += line(
-          `${p_Type.name} l_Handle = ${p_Type.name}::make(p_Creator.get_id());`,
-        );
+        t += line(`${p_Type.name} l_Handle = ${p_Type.name}::make(p_Creator.get_id());`);
       }
     } else {
       if (p_Type.unique_id) {
@@ -2420,9 +2225,7 @@ function generate_source(p_Type) {
           `${p_Type.name} l_Handle = ${p_Type.name}::make(N(${p_Type.name}), l_HandleUniqueId);`,
         );
       } else {
-        t += line(
-          `${p_Type.name} l_Handle = ${p_Type.name}::make(N(${p_Type.name}));`,
-        );
+        t += line(`${p_Type.name} l_Handle = ${p_Type.name}::make(N(${p_Type.name}));`);
       }
     }
     t += empty();
@@ -2445,10 +2248,7 @@ function generate_source(p_Type) {
   t += line("}");
   t += empty();
 
-  t += line(
-    `void ${p_Type.name}::broadcast_observable(Low::Util::Name p_Observable) const {`,
-    n,
-  );
+  t += line(`void ${p_Type.name}::broadcast_observable(Low::Util::Name p_Observable) const {`, n);
 
   t += line(`Low::Util::ObserverKey l_Key;`);
   t += line(`l_Key.handleId = get_id();`);
@@ -2490,23 +2290,14 @@ function generate_source(p_Type) {
   const l_NotifyBeginMarker = get_marker_begin(l_NotifyMarkerName);
   const l_NotifyEndMarker = get_marker_end(l_NotifyMarkerName);
 
-  const l_NotifyBeginMarkerIndex = find_begin_marker_end(
-    l_OldCode,
-    l_NotifyMarkerName,
-  );
+  const l_NotifyBeginMarkerIndex = find_begin_marker_end(l_OldCode, l_NotifyMarkerName);
 
   let l_NotifyCustomCode = "";
 
   if (l_NotifyBeginMarkerIndex >= 0) {
-    const l_NotifyEndMarkerIndex = find_end_marker_start(
-      l_OldCode,
-      l_NotifyMarkerName,
-    );
+    const l_NotifyEndMarkerIndex = find_end_marker_start(l_OldCode, l_NotifyMarkerName);
 
-    l_NotifyCustomCode = l_OldCode.substring(
-      l_NotifyBeginMarkerIndex,
-      l_NotifyEndMarkerIndex,
-    );
+    l_NotifyCustomCode = l_OldCode.substring(l_NotifyBeginMarkerIndex, l_NotifyEndMarkerIndex);
   }
   t += line(
     `void ${p_Type.name}::notify(Low::Util::Handle p_Observed, Low::Util::Name p_Observable) {`,
@@ -2526,9 +2317,7 @@ function generate_source(p_Type) {
   t += line("}");
   t += empty();
   if (p_Type.post_load) {
-    t += line(
-      `void ${p_Type.name}::post_load(Low::Util::Serial::Node &p_Node) {`,
-    );
+    t += line(`void ${p_Type.name}::post_load(Low::Util::Serial::Node &p_Node) {`);
     if (true) {
       const l_MarkerName = `CUSTOM:POST_LOAD`;
 
@@ -2542,10 +2331,7 @@ function generate_source(p_Type) {
       if (l_BeginMarkerIndex >= 0) {
         const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        l_CustomCode = l_OldCode.substring(
-          l_BeginMarkerIndex,
-          l_EndMarkerIndex,
-        );
+        l_CustomCode = l_OldCode.substring(l_BeginMarkerIndex, l_EndMarkerIndex);
       }
       t += line(l_CustomBeginMarker);
       t += l_CustomCode;
@@ -2560,11 +2346,11 @@ function generate_source(p_Type) {
     t += line(`void ${p_Type.name}::reference(const u64 p_Id) {`);
     t += line(`_LOW_ASSERT(is_alive());`);
     t += empty();
-    t += line(`const u32 l_OldReferences = ${l_GetReferences}.size();`);
+    t += line(`const u32 l_OldReferences = static_cast<u32>(${l_GetReferences}.size());`);
     t += empty();
     t += line(`${l_GetReferences}.insert(p_Id);`);
     t += empty();
-    t += line(`const u32 l_References = ${l_GetReferences}.size();`);
+    t += line(`const u32 l_References = static_cast<u32>(${l_GetReferences}.size());`);
     t += empty();
     t += line(`if (l_OldReferences != l_References) {`);
     if (true) {
@@ -2580,10 +2366,7 @@ function generate_source(p_Type) {
       if (l_BeginMarkerIndex >= 0) {
         const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        l_CustomCode = l_OldCode.substring(
-          l_BeginMarkerIndex,
-          l_EndMarkerIndex,
-        );
+        l_CustomCode = l_OldCode.substring(l_BeginMarkerIndex, l_EndMarkerIndex);
       }
       t += line(l_CustomBeginMarker);
       t += l_CustomCode;
@@ -2596,11 +2379,11 @@ function generate_source(p_Type) {
     t += line(`void ${p_Type.name}::dereference(const u64 p_Id) {`);
     t += line(`_LOW_ASSERT(is_alive());`);
     t += empty();
-    t += line(`const u32 l_OldReferences = ${l_GetReferences}.size();`);
+    t += line(`const u32 l_OldReferences = static_cast<u32>(${l_GetReferences}.size());`);
     t += empty();
     t += line(`${l_GetReferences}.erase(p_Id);`);
     t += empty();
-    t += line(`const u32 l_References = ${l_GetReferences}.size();`);
+    t += line(`const u32 l_References = static_cast<u32>(${l_GetReferences}.size());`);
     t += empty();
     t += line(`if (l_OldReferences != l_References) {`);
     if (true) {
@@ -2616,10 +2399,7 @@ function generate_source(p_Type) {
       if (l_BeginMarkerIndex >= 0) {
         const l_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        l_CustomCode = l_OldCode.substring(
-          l_BeginMarkerIndex,
-          l_EndMarkerIndex,
-        );
+        l_CustomCode = l_OldCode.substring(l_BeginMarkerIndex, l_EndMarkerIndex);
       }
       t += line(l_CustomBeginMarker);
       t += l_CustomCode;
@@ -2630,7 +2410,7 @@ function generate_source(p_Type) {
     t += empty();
 
     t += line(`u32 ${p_Type.name}::references() const {`);
-    t += line("return get_references().size();");
+    t += line("return static_cast<u32>(get_references().size());");
     t += line(`}`);
     t += empty();
 
@@ -2660,20 +2440,14 @@ function generate_source(p_Type) {
       if (i_BeginMarkerIndex >= 0) {
         const i_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        i_CustomCode = l_OldCode.substring(
-          i_BeginMarkerIndex,
-          i_EndMarkerIndex,
-        );
+        i_CustomCode = l_OldCode.substring(i_BeginMarkerIndex, i_EndMarkerIndex);
       }
       t += empty();
       t += line(i_GetterBeginMarker);
       t += i_CustomCode;
       t += line(i_GetterEndMarker);
       t += empty();
-      t += line(
-        `return TYPE_SOA(${p_Type.name}, ${i_Prop.name}, ${i_Prop.soa_type});`,
-        n,
-      );
+      t += line(`return TYPE_SOA(${p_Type.name}, ${i_Prop.name}, ${i_Prop.soa_type});`, n);
       t += line("}", --n);
     }
     if (!i_Prop.no_setter && !i_Prop.no_data) {
@@ -2689,27 +2463,18 @@ function generate_source(p_Type) {
       if (i_BeginMarkerIndex >= 0) {
         const i_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        i_CustomCode = l_OldCode.substring(
-          i_BeginMarkerIndex,
-          i_EndMarkerIndex,
-        );
+        i_CustomCode = l_OldCode.substring(i_BeginMarkerIndex, i_EndMarkerIndex);
       }
 
       // Type specific special setters
       if (is_string_type(i_Prop.plain_type)) {
-        t += line(
-          `void ${p_Type.name}::${i_Prop.setter_name}(const char* p_Value){`,
-          n,
-        );
+        t += line(`void ${p_Type.name}::${i_Prop.setter_name}(const char* p_Value){`, n);
         t += line(`Low::Util::String l_Val(p_Value);`);
         t += line(`${i_Prop.setter_name}(l_Val);`);
         t += line("}");
         t += empty();
       } else if (i_Prop.plain_type.endsWith("UVector2")) {
-        t += line(
-          `void ${p_Type.name}::${i_Prop.setter_name}(u32 p_X, u32 p_Y){`,
-          n,
-        );
+        t += line(`void ${p_Type.name}::${i_Prop.setter_name}(u32 p_X, u32 p_Y){`, n);
         t += line(`Low::Math::UVector2 l_Val(p_X, p_Y);`);
         t += line(`${i_Prop.setter_name}(l_Val);`);
         t += line("}");
@@ -2718,10 +2483,7 @@ function generate_source(p_Type) {
         const l_Coefficients = ["x", "y"];
 
         for (const it of l_Coefficients) {
-          t += line(
-            `void ${p_Type.name}::${i_Prop.setter_name}_${it}(u32 p_Value){`,
-            n,
-          );
+          t += line(`void ${p_Type.name}::${i_Prop.setter_name}_${it}(u32 p_Value){`, n);
           t += line(`Low::Math::UVector2 l_Value = ${i_Prop.getter_name}();`);
           t += line(`l_Value.${it} = p_Value;`);
           t += line(`${i_Prop.setter_name}(l_Value);`);
@@ -2729,10 +2491,7 @@ function generate_source(p_Type) {
           t += empty();
         }
       } else if (i_Prop.plain_type.endsWith("Vector2")) {
-        t += line(
-          `void ${p_Type.name}::${i_Prop.setter_name}(float p_X, float p_Y){`,
-          n,
-        );
+        t += line(`void ${p_Type.name}::${i_Prop.setter_name}(float p_X, float p_Y){`, n);
         t += line(`Low::Math::Vector2 l_Val(p_X, p_Y);`);
         t += line(`${i_Prop.setter_name}(l_Val);`);
         t += line("}");
@@ -2741,10 +2500,7 @@ function generate_source(p_Type) {
         const l_Coefficients = ["x", "y"];
 
         for (const it of l_Coefficients) {
-          t += line(
-            `void ${p_Type.name}::${i_Prop.setter_name}_${it}(float p_Value){`,
-            n,
-          );
+          t += line(`void ${p_Type.name}::${i_Prop.setter_name}_${it}(float p_Value){`, n);
           t += line(`Low::Math::Vector2 l_Value = ${i_Prop.getter_name}();`);
           t += line(`l_Value.${it} = p_Value;`);
           t += line(`${i_Prop.setter_name}(l_Value);`);
@@ -2767,10 +2523,7 @@ function generate_source(p_Type) {
         const l_Coefficients = ["x", "y", "z"];
 
         for (const it of l_Coefficients) {
-          t += line(
-            `void ${p_Type.name}::${i_Prop.setter_name}_${it}(float p_Value){`,
-            n,
-          );
+          t += line(`void ${p_Type.name}::${i_Prop.setter_name}_${it}(float p_Value){`, n);
           t += line(`Low::Math::Vector3 l_Value = ${i_Prop.getter_name}();`);
           t += line(`l_Value.${it} = p_Value;`);
           t += line(`${i_Prop.setter_name}(l_Value);`);
@@ -2784,10 +2537,7 @@ function generate_source(p_Type) {
         t += empty();
       }
 
-      t += line(
-        `void ${p_Type.name}::${i_Prop.setter_name}(${i_Prop.accessor_type} p_Value)`,
-        n,
-      );
+      t += line(`void ${p_Type.name}::${i_Prop.setter_name}(${i_Prop.accessor_type} p_Value)`, n);
       t += line("{", n++);
       t += line("_LOW_ASSERT(is_alive());");
       t += empty();
@@ -2797,23 +2547,14 @@ function generate_source(p_Type) {
         const i_SetterBeginMarker = get_marker_begin(l_MarkerName);
         const i_SetterEndMarker = get_marker_end(l_MarkerName);
 
-        const i_BeginMarkerIndex = find_begin_marker_end(
-          l_OldCode,
-          l_MarkerName,
-        );
+        const i_BeginMarkerIndex = find_begin_marker_end(l_OldCode, l_MarkerName);
 
         let i_CustomCode = "";
 
         if (i_BeginMarkerIndex >= 0) {
-          const i_EndMarkerIndex = find_end_marker_start(
-            l_OldCode,
-            l_MarkerName,
-          );
+          const i_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-          i_CustomCode = l_OldCode.substring(
-            i_BeginMarkerIndex,
-            i_EndMarkerIndex,
-          );
+          i_CustomCode = l_OldCode.substring(i_BeginMarkerIndex, i_EndMarkerIndex);
         }
         t += line(i_SetterBeginMarker);
         t += i_CustomCode;
@@ -2840,16 +2581,10 @@ function generate_source(p_Type) {
         t += line("if (p_Value) {");
         t += line(`mark_${i_PropName}();`);
         t += line("} else {");
-        t += line(
-          `TYPE_SOA(${p_Type.name}, ${i_Prop.name}, ${i_Prop.soa_type}) = p_Value;`,
-          n,
-        );
+        t += line(`TYPE_SOA(${p_Type.name}, ${i_Prop.name}, ${i_Prop.soa_type}) = p_Value;`, n);
         t += line("}");
       } else {
-        t += line(
-          `TYPE_SOA(${p_Type.name}, ${i_Prop.name}, ${i_Prop.soa_type}) = p_Value;`,
-          n,
-        );
+        t += line(`TYPE_SOA(${p_Type.name}, ${i_Prop.name}, ${i_Prop.soa_type}) = p_Value;`, n);
       }
       if (i_Prop.editor_editable) {
         if (p_Type.component && p_Type.name !== "PrefabInstance") {
@@ -2889,10 +2624,7 @@ function generate_source(p_Type) {
       t += line(`void ${p_Type.name}::mark_${i_PropName}(){`, n);
       if (!i_Prop.no_data) {
         t += line(`if (!${i_Prop.getter_name}()){`);
-        t += line(
-          `TYPE_SOA(${p_Type.name}, ${i_Prop.name}, ${i_Prop.soa_type}) = true;`,
-          n,
-        );
+        t += line(`TYPE_SOA(${p_Type.name}, ${i_Prop.name}, ${i_Prop.soa_type}) = true;`, n);
       }
 
       if (true) {
@@ -2901,23 +2633,14 @@ function generate_source(p_Type) {
         const i_SetterBeginMarker = get_marker_begin(l_MarkerName);
         const i_SetterEndMarker = get_marker_end(l_MarkerName);
 
-        const i_BeginMarkerIndex = find_begin_marker_end(
-          l_OldCode,
-          l_MarkerName,
-        );
+        const i_BeginMarkerIndex = find_begin_marker_end(l_OldCode, l_MarkerName);
 
         let i_CustomCode = "";
 
         if (i_BeginMarkerIndex >= 0) {
-          const i_EndMarkerIndex = find_end_marker_start(
-            l_OldCode,
-            l_MarkerName,
-          );
+          const i_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-          i_CustomCode = l_OldCode.substring(
-            i_BeginMarkerIndex,
-            i_EndMarkerIndex,
-          );
+          i_CustomCode = l_OldCode.substring(i_BeginMarkerIndex, i_EndMarkerIndex);
         }
         t += line(i_SetterBeginMarker);
         t += i_CustomCode;
@@ -2934,7 +2657,11 @@ function generate_source(p_Type) {
 
   if (p_Type.functions) {
     for (let [i_FuncName, i_Func] of Object.entries(p_Type.functions)) {
-      const l_MarkerName = `CUSTOM:FUNCTION_${i_FuncName}`;
+      let i_MarkerSuffix = i_FuncName;
+      if (i_Func.custom_marker) {
+        i_MarkerSuffix = i_Func.custom_marker;
+      }
+      const l_MarkerName = `CUSTOM:FUNCTION_${i_MarkerSuffix}`;
 
       const i_FunctionBeginMarker = get_marker_begin(l_MarkerName);
       const i_FunctionEndMarker = get_marker_end(l_MarkerName);
@@ -2946,10 +2673,7 @@ function generate_source(p_Type) {
       if (i_BeginMarkerIndex >= 0) {
         const i_EndMarkerIndex = find_end_marker_start(l_OldCode, l_MarkerName);
 
-        i_CustomCode = l_OldCode.substring(
-          i_BeginMarkerIndex,
-          i_EndMarkerIndex,
-        );
+        i_CustomCode = l_OldCode.substring(i_BeginMarkerIndex, i_EndMarkerIndex);
       }
       t += write(`${i_Func.accessor_type} ${p_Type.name}::${i_Func.name} (`);
       if (i_Func.parameters) {
@@ -2977,20 +2701,14 @@ function generate_source(p_Type) {
     }
   }
 
-  t += line(
-    `uint32_t ${p_Type.name}::create_instance(u32& p_PageIndex, u32&p_SlotIndex){`,
-  );
+  t += line(`uint32_t ${p_Type.name}::create_instance(u32& p_PageIndex, u32&p_SlotIndex){`);
   t += line(`u32 l_Index = 0;`);
   t += line(`u32 l_PageIndex = 0;`);
   t += line(`u32 l_SlotIndex = 0;`);
   t += line(`bool l_FoundIndex = false;`);
   t += empty();
-  t += line(
-    `for (;!l_FoundIndex && l_PageIndex<ms_Pages.size();++l_PageIndex){`,
-  );
-  t += line(
-    `for (l_SlotIndex=0; l_SlotIndex < ms_Pages[l_PageIndex]->size; ++l_SlotIndex) {`,
-  );
+  t += line(`for (;!l_FoundIndex && l_PageIndex<static_cast<u32>(ms_Pages.size());++l_PageIndex){`);
+  t += line(`for (l_SlotIndex=0; l_SlotIndex < ms_Pages[l_PageIndex]->size; ++l_SlotIndex) {`);
   t += line(`if (!ms_Pages[l_PageIndex]->slots[l_SlotIndex].m_Occupied){`);
   t += line(`l_FoundIndex = true;`);
   t += line(`break;`);
@@ -3005,9 +2723,7 @@ function generate_source(p_Type) {
     t += line(`l_PageIndex = create_page();`);
     t += line("}");
   } else {
-    t += line(
-      `LOW_ASSERT(l_FoundIndex, "Budget blown for type ${p_Type.name}");`,
-    );
+    t += line(`LOW_ASSERT(l_FoundIndex, "Budget blown for type ${p_Type.name}");`);
   }
   t += line(`ms_Pages[l_PageIndex]->slots[l_SlotIndex].m_Occupied = true;`);
   t += line(`p_PageIndex = l_PageIndex;`);
@@ -3022,16 +2738,14 @@ function generate_source(p_Type) {
     `LOW_ASSERT((l_Capacity + ms_PageSize) < LOW_UINT32_MAX, "Could not increase capacity for ${p_Type.name}.");`,
   );
   t += empty();
-  t += line(
-    `Low::Util::Instances::Page *l_Page = new Low::Util::Instances::Page;`,
-  );
+  t += line(`Low::Util::Instances::Page *l_Page = new Low::Util::Instances::Page;`);
   t += line(
     `Low::Util::Instances::initialize_page(l_Page, ${p_Type.name}::Data::get_size(), ms_PageSize);`,
   );
   t += line(`ms_Pages.push_back(l_Page);`);
   t += empty();
   t += line(`ms_Capacity = l_Capacity + l_Page->size;`);
-  t += line(`return ms_Pages.size()-1;`);
+  t += line(`return static_cast<u32>(ms_Pages.size()-1);`);
   t += line("}");
   t += empty();
   t += line(

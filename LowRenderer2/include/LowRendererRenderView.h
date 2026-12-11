@@ -139,9 +139,11 @@ namespace Low {
       static u16 ms_TypeId;
 
     public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
       static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
       static Low::Util::List<RenderView> ms_LivingInstances;
+#pragma warning(pop)
 
       const static Low::Util::TypeIdentifier IDENTIFIER;
 
@@ -374,6 +376,7 @@ namespace Low {
       void add_step(Low::Renderer::RenderStep p_Step);
       void add_step_by_name(Low::Util::Name p_StepName);
       void add_ui_canvas(Low::Renderer::UiCanvas p_Canvas);
+      void remove_ui_canvas(Low::Renderer::UiCanvas p_Canvas);
       /*!
       Add a new debug geometry draw element to this renderview. This
       element will be rendered for once frame before being cleared

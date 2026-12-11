@@ -252,21 +252,26 @@ types:
     unique_id: true
     no_auto_serialize: true
     no_auto_deserialize: true
+    scripting_expose: true
     asset:
       manual_registration: true
     properties:
       gpu:
         type: GpuTexture
         handle: true
+        expose_scripting: false
       resource:
         type: TextureResource
         handle: true
+        expose_scripting: false
       staging:
         type: TextureStaging
         handle: true
+        expose_scripting: false
       state:
         type: Low::Renderer::TextureState
         enum: true
+        expose_scripting: false
     functions:
       make_gpu_ready:
         static: true

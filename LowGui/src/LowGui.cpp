@@ -1332,7 +1332,8 @@ namespace Low {
     }
 
     bool InputText(Util::String p_Label, char *p_Text, int p_Length,
-                   ImGuiInputTextFlags p_Flags, float p_Scale)
+                   ImGuiInputTextFlags p_Flags, float p_Scale,
+                   ImGuiInputTextCallback p_Callback, void *p_UserData)
     {
       Gui::Theme &l_Theme = Gui::theme_get_current();
       const float l_Scale = LOW_MATH_MAX(0.75f, p_Scale);
@@ -1387,7 +1388,8 @@ namespace Low {
       l_Id += p_Label;
 
       const bool l_Changed = ImGui::InputText(
-          l_Id.c_str(), p_Text, (size_t)p_Length, p_Flags);
+          l_Id.c_str(), p_Text, (size_t)p_Length, p_Flags,
+          p_Callback, p_UserData);
 
       ImGui::PopStyleColor(4);
       ImGui::PopStyleVar(3);

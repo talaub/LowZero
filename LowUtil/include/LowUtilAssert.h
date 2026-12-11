@@ -178,8 +178,8 @@ namespace Low {
   {                                                                  \
     if (!(cond)) {                                                   \
       Low::Util::Assertion::print_assert(                            \
-          Low::Util::Log::LogLevel::FATAL, LOW_MODULE_NAME, msg,     \
-          __FILE__, __LINE__, __FUNCTION__, true);                   \
+          Low::Util::Log::LogLevel::FATAL, LOW_STR(LOW_MODULE_NAME), \
+          msg, __FILE__, __LINE__, __FUNCTION__, true);              \
       DEBUG_BREAK();                                                 \
     }                                                                \
   }
@@ -188,8 +188,8 @@ namespace Low {
   {                                                                  \
     if (!(cond)) {                                                   \
       Low::Util::Assertion::print_assert(                            \
-          Low::Util::Log::LogLevel::ERROR, LOW_MODULE_NAME, msg,     \
-          __FILE__, __LINE__, __FUNCTION__, false);                  \
+          Low::Util::Log::LogLevel::ERROR, LOW_STR(LOW_MODULE_NAME), \
+          msg, __FILE__, __LINE__, __FUNCTION__, false);             \
     }                                                                \
   }
 
@@ -197,8 +197,8 @@ namespace Low {
   {                                                                  \
     if (!(cond)) {                                                   \
       Low::Util::Assertion::print_assert(                            \
-          Low::Util::Log::LogLevel::ERROR, LOW_MODULE_NAME, msg,     \
-          __FILE__, __LINE__, __FUNCTION__, false);                  \
+          Low::Util::Log::LogLevel::ERROR, LOW_STR(LOW_MODULE_NAME), \
+          msg, __FILE__, __LINE__, __FUNCTION__, false);             \
       return false;                                                  \
     }                                                                \
   }
@@ -207,8 +207,8 @@ namespace Low {
   {                                                                  \
     if (!(cond)) {                                                   \
       Low::Util::Assertion::print_assert(                            \
-          Low::Util::Log::LogLevel::ERROR, LOW_MODULE_NAME, msg,     \
-          __FILE__, __LINE__, __FUNCTION__, false);                  \
+          Low::Util::Log::LogLevel::ERROR, LOW_STR(LOW_MODULE_NAME), \
+          msg, __FILE__, __LINE__, __FUNCTION__, false);             \
       return;                                                        \
     }                                                                \
   }
@@ -217,8 +217,8 @@ namespace Low {
   {                                                                  \
     if (!(cond)) {                                                   \
       Low::Util::Assertion::print_assert(                            \
-          Low::Util::Log::LogLevel::WARN, LOW_MODULE_NAME, msg,      \
-          __FILE__, __LINE__, __FUNCTION__, false);                  \
+          Low::Util::Log::LogLevel::WARN, LOW_STR(LOW_MODULE_NAME),  \
+          msg, __FILE__, __LINE__, __FUNCTION__, false);             \
     }                                                                \
   }
 
@@ -226,8 +226,8 @@ namespace Low {
   {                                                                  \
     if (!(cond)) {                                                   \
       Low::Util::Assertion::print_assert(                            \
-          Low::Util::Log::LogLevel::FATAL, LOW_MODULE_NAME, nullptr, \
-          __FILE__, __LINE__, __FUNCTION__, true);                   \
+          Low::Util::Log::LogLevel::FATAL, LOW_STR(LOW_MODULE_NAME), \
+          nullptr, __FILE__, __LINE__, __FUNCTION__, true);          \
       DEBUG_BREAK();                                                 \
     }                                                                \
   }
@@ -236,24 +236,24 @@ namespace Low {
   {                                                                  \
     if (!(cond)) {                                                   \
       Low::Util::Assertion::print_assert(                            \
-          Low::Util::Log::LogLevel::WARN, LOW_MODULE_NAME, nullptr,  \
-          __FILE__, __LINE__, __FUNCTION__, false);                  \
+          Low::Util::Log::LogLevel::WARN, LOW_STR(LOW_MODULE_NAME),  \
+          nullptr, __FILE__, __LINE__, __FUNCTION__, false);         \
     }                                                                \
   }
 
 #define LOW_ASSERT_MSG(cond)                                         \
   if (cond) {                                                        \
   } else                                                             \
-    Low::Util::Assertion::AssertFailure(LOW_MODULE_NAME, __FILE__,   \
-                                        __LINE__, __FUNCTION__)
+    Low::Util::Assertion::AssertFailure(                             \
+        LOW_STR(LOW_MODULE_NAME), __FILE__, __LINE__, __FUNCTION__)
 
 #define _LOW_EXPECT_TEXT(cond, text)                                 \
   if (static Low::Util::Assertion::ExpectSite l_ExpectSite;          \
       (cond)) {                                                      \
   } else                                                             \
     Low::Util::Assertion::ExpectFailure(                             \
-        l_ExpectSite, LOW_MODULE_NAME, text, __FILE__, __LINE__,     \
-        __FUNCTION__)
+        l_ExpectSite, LOW_STR(LOW_MODULE_NAME), text, __FILE__,      \
+        __LINE__, __FUNCTION__)
 
 #define LOW_EXPECT(cond) _LOW_EXPECT_TEXT(cond, #cond)
 

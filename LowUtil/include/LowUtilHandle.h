@@ -56,7 +56,7 @@ namespace Low {
         Handle p_Referencer, const Name p_PropertyName,
         const Name p_ReferencedName);
 
-    struct Identifier
+    struct LOW_EXPORT Identifier
     {
       Name module;
 

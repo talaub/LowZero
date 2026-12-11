@@ -278,6 +278,42 @@ namespace Low {
           l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
           // End function: handle_click
         }
+        {
+          // Function: handle_mouse_enter
+          Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+          l_FunctionInfo.name = N(handle_mouse_enter);
+          l_FunctionInfo.type = Low::Util::RTTI::PropertyType::VOID;
+          l_FunctionInfo.handleType = 0;
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_Element);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::HANDLE;
+            l_ParameterInfo.handleType =
+                Low::Core::UI::Element::type_id();
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+          // End function: handle_mouse_enter
+        }
+        {
+          // Function: handle_mouse_exit
+          Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+          l_FunctionInfo.name = N(handle_mouse_exit);
+          l_FunctionInfo.type = Low::Util::RTTI::PropertyType::VOID;
+          l_FunctionInfo.handleType = 0;
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_Element);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::HANDLE;
+            l_ParameterInfo.handleType =
+                Low::Core::UI::Element::type_id();
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+          // End function: handle_mouse_exit
+        }
         ms_TypeId = Low::Util::Handle::register_type_info(IDENTIFIER,
                                                           l_TypeInfo);
 
@@ -601,6 +637,36 @@ namespace Low {
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_handle_click
       }
 
+      void ControllerInstance::handle_mouse_enter(
+          Low::Core::UI::Element p_Element)
+      {
+        // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_handle_mouse_enter
+        Controller l_Controller = get_controller();
+        if (l_Controller.is_script_controller()) {
+          Scripting::ClassInstance l_ClassInstance =
+              get_value().script.instance;
+
+          l_ClassInstance.call_method(
+              "void on_mouse_enter(UI::Element)", p_Element);
+        }
+        // LOW_CODEGEN::END::CUSTOM:FUNCTION_handle_mouse_enter
+      }
+
+      void ControllerInstance::handle_mouse_exit(
+          Low::Core::UI::Element p_Element)
+      {
+        // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_handle_mouse_exit
+        Controller l_Controller = get_controller();
+        if (l_Controller.is_script_controller()) {
+          Scripting::ClassInstance l_ClassInstance =
+              get_value().script.instance;
+
+          l_ClassInstance.call_method(
+              "void on_mouse_exit(UI::Element)", p_Element);
+        }
+        // LOW_CODEGEN::END::CUSTOM:FUNCTION_handle_mouse_exit
+      }
+
       uint32_t ControllerInstance::create_instance(u32 &p_PageIndex,
                                                    u32 &p_SlotIndex)
       {
@@ -609,7 +675,8 @@ namespace Low {
         u32 l_SlotIndex = 0;
         bool l_FoundIndex = false;
 
-        for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+        for (; !l_FoundIndex &&
+               l_PageIndex < static_cast<u32>(ms_Pages.size());
              ++l_PageIndex) {
           for (l_SlotIndex = 0;
                l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -651,7 +718,7 @@ namespace Low {
         ms_Pages.push_back(l_Page);
 
         ms_Capacity = l_Capacity + l_Page->size;
-        return ms_Pages.size() - 1;
+        return static_cast<u32>(ms_Pages.size() - 1);
       }
 
       bool ControllerInstance::get_page_for_index(const u32 p_Index,

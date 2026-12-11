@@ -689,6 +689,24 @@ namespace Low {
           // End function: spawn_instance
         }
         {
+          // Function: spawn_on_screen
+          Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+          l_FunctionInfo.name = N(spawn_on_screen);
+          l_FunctionInfo.type = Low::Util::RTTI::PropertyType::HANDLE;
+          l_FunctionInfo.handleType = WidgetInstance::type_id();
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_Screen);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::HANDLE;
+            l_ParameterInfo.handleType =
+                Low::Core::UI::Screen::type_id();
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+          // End function: spawn_on_screen
+        }
+        {
           // Function: spawn_element
           Low::Util::RTTI::FunctionInfo l_FunctionInfo;
           l_FunctionInfo.name = N(spawn_element);
@@ -1848,6 +1866,11 @@ namespace Low {
         p_Descriptor.name = p_Node["name"].as<Util::Name>();
         p_Descriptor.local_id = p_Node["local_id"].as<Util::U64Id>();
 
+        if (p_Node["clickthrough"]) {
+          p_Descriptor.clickthrough =
+              p_Node["clickthrough"].as<bool>();
+        }
+
         if (p_Node["widget_reference"]) {
           const u64 l_WidgetUniqueId =
               p_Node["widget_reference"].as<Util::U64Id>();
@@ -1920,6 +1943,19 @@ namespace Low {
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_spawn_instance
       }
 
+      WidgetInstance
+      WidgetAsset::spawn_on_screen(Low::Core::UI::Screen p_Screen)
+      {
+        // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_spawn_on_screen
+        WidgetInstance l_Instance =
+            spawn_instance(p_Screen.get_canvas());
+
+        l_Instance.get_root().update_screen(p_Screen);
+
+        return l_Instance;
+        // LOW_CODEGEN::END::CUSTOM:FUNCTION_spawn_on_screen
+      }
+
       Low::Core::UI::Element WidgetAsset::spawn_element(
           Low::Core::UI::WidgetInstance p_Instance,
           Low::Renderer::UiCanvas p_Canvas,
@@ -1972,6 +2008,8 @@ namespace Low {
           l_Element.set_local_id(p_Descriptor.local_id);
           l_Element.set_widget_instance(p_Instance.get_id());
 
+          l_Element.set_click_passthrough(p_Descriptor.clickthrough);
+
           for (ComponentDescriptor &i_ComponentDescriptor :
                p_Descriptor.components) {
             Util::RTTI::TypeInfo &i_ComponentType =
@@ -2008,6 +2046,7 @@ namespace Low {
         p_Descriptor.name = p_Element.get_name();
         p_Descriptor.local_id = p_Element.get_local_id();
         p_Descriptor.widget_reference = Util::Handle::DEAD;
+        p_Descriptor.clickthrough = p_Element.is_click_passthrough();
 
         bool l_AddToHierarchy = true;
 
@@ -2096,6 +2135,8 @@ namespace Low {
 
         p_Node["name"] = p_Descriptor.name;
         p_Node["local_id"] = Util::U64Id{p_Descriptor.local_id};
+        p_Node["clickthrough"] = p_Descriptor.clickthrough;
+
         if (p_Descriptor.widget_reference.is_alive()) {
           p_Node["widget_reference"] = Util::U64Id{
               p_Descriptor.widget_reference.get_unique_id()};
@@ -2258,6 +2299,7 @@ namespace Low {
           }
         }
         _LOW_ASSERT(false);
+        return get_bindings()[0];
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_get_binding
       }
 
@@ -2294,7 +2336,8 @@ namespace Low {
         u32 l_SlotIndex = 0;
         bool l_FoundIndex = false;
 
-        for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+        for (; !l_FoundIndex &&
+               l_PageIndex < static_cast<u32>(ms_Pages.size());
              ++l_PageIndex) {
           for (l_SlotIndex = 0;
                l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -2334,7 +2377,7 @@ namespace Low {
         ms_Pages.push_back(l_Page);
 
         ms_Capacity = l_Capacity + l_Page->size;
-        return ms_Pages.size() - 1;
+        return static_cast<u32>(ms_Pages.size() - 1);
       }
 
       bool WidgetAsset::get_page_for_index(const u32 p_Index,

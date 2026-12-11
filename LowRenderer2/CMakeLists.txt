@@ -66,7 +66,7 @@ set(LOWRENDERER2_INCLUDE_DIRS
 set_target_properties(LowRenderer2 PROPERTIES OUTPUT_NAME "lowrenderer2")
 
 target_compile_definitions(LowRenderer2 PRIVATE
-  LOW_MODULE_NAME="lowrenderer2"
+  LOW_MODULE_NAME=lowrenderer2
   lowrenderer2_EXPORTS
   LOW_RENDERER_API_VULKAN
   LOW_RENDERER_COMPILE_SHADERS=$<IF:$<BOOL:${LOW_RUNTIME_SHADER_COMPILATION}>,1,0>

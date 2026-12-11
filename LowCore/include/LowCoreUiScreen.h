@@ -11,6 +11,7 @@
 
 // LOW_CODEGEN:BEGIN:CUSTOM:HEADER_CODE
 #include "LowRendererUiCanvas.h"
+#include "LowRendererRenderView.h"
 // LOW_CODEGEN::END::CUSTOM:HEADER_CODE
 
 namespace Low {
@@ -32,6 +33,7 @@ namespace Low {
           Low::Math::Vector2 pixel_size;
           float zoom;
           Low::Renderer::UiCanvas canvas;
+          Low::Renderer::RenderView render_view;
           Low::Util::UniqueId unique_id;
           bool dirty;
           Low::Util::Name name;
@@ -46,9 +48,11 @@ namespace Low {
         static u16 ms_TypeId;
 
       public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
         static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
         static Low::Util::List<Screen> ms_LivingInstances;
+#pragma warning(pop)
 
         const static Low::Util::TypeIdentifier IDENTIFIER;
 
@@ -57,10 +61,13 @@ namespace Low {
           return ms_TypeId;
         }
 
+      private:
         static Screen make(Low::Util::Name p_Name);
         static Low::Util::Handle _make(Low::Util::Name p_Name);
         static Screen make(Low::Util::Name p_Name,
                            Low::Util::UniqueId p_UniqueId);
+
+      public:
         explicit Screen(const Screen &p_Copy)
             : Low::Util::Handle(p_Copy.m_Id)
         {
@@ -170,6 +177,8 @@ namespace Low {
         Low::Renderer::UiCanvas get_canvas() const;
         void set_canvas(Low::Renderer::UiCanvas p_Value);
 
+        Low::Renderer::RenderView &get_render_view() const;
+
         Low::Util::UniqueId get_unique_id() const;
 
         bool is_dirty() const;
@@ -180,9 +189,13 @@ namespace Low {
         Low::Util::Name get_name() const;
         void set_name(Low::Util::Name p_Value);
 
+        static Low::Core::UI::Screen
+        make(Low::Util::Name p_Name,
+             Low::Renderer::RenderView p_RenderView);
         static Low::Core::UI::Screen make_from_widget_asset(
             Low::Util::Name p_Name,
-            Low::Core::UI::WidgetAsset p_WidgetAsset);
+            Low::Core::UI::WidgetAsset p_WidgetAsset,
+            Low::Renderer::RenderView p_RenderView);
         void add_element(Low::Core::UI::Element p_Element);
         static bool get_page_for_index(const u32 p_Index,
                                        u32 &p_PageIndex,
@@ -194,6 +207,7 @@ namespace Low {
         static u32 create_instance(u32 &p_PageIndex,
                                    u32 &p_SlotIndex);
         static u32 create_page();
+        void set_render_view(Low::Renderer::RenderView &p_Value);
         void set_unique_id(Low::Util::UniqueId p_Value);
 
         // LOW_CODEGEN:BEGIN:CUSTOM:STRUCT_END_CODE

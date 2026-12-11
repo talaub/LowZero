@@ -66,6 +66,8 @@ namespace Low {
         public:
           ControllerValue value;
           ControllerType type;
+          Low::Util::Map<Util::Name, Util::Name>
+              bound_gameplay_systems;
           Low::Util::Name name;
 
           static size_t get_size()
@@ -78,9 +80,11 @@ namespace Low {
         static u16 ms_TypeId;
 
       public:
+#pragma warning(push)
+#pragma warning(disable : 4251)
         static Low::Util::List<Low::Util::Instances::Page *> ms_Pages;
-
         static Low::Util::List<Controller> ms_LivingInstances;
+#pragma warning(pop)
 
         const static Low::Util::TypeIdentifier IDENTIFIER;
 
@@ -187,6 +191,11 @@ namespace Low {
         void set_value(ControllerValue &p_Value);
 
         ControllerType get_type() const;
+
+        Low::Util::Map<Util::Name, Util::Name> &
+        get_bound_gameplay_systems() const;
+        void set_bound_gameplay_systems(
+            Low::Util::Map<Util::Name, Util::Name> &p_Value);
 
         Low::Util::Name get_name() const;
         void set_name(Low::Util::Name p_Value);

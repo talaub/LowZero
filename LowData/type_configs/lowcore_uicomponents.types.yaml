@@ -11,6 +11,7 @@ types:
     ui_component: true
     scripting_expose: true
     delay_data_define: true
+    scripting_namespace: UI
     header_imports:
       - LowMath.h
     source_imports:
@@ -42,6 +43,13 @@ types:
         setter_name: layer
         expose_scripting: true
         type: uint32_t
+        editor_editable: true
+        dirty_flag: dirty
+      zoom:
+        getter_name: zoom
+        setter_name: zoom
+        expose_scripting: true
+        type: float
         editor_editable: true
         dirty_flag: dirty
       parent:
@@ -85,6 +93,14 @@ types:
         getter_no_const: true
       absolute_layer:
         type: uint32_t
+        skip_serialization: true
+        skip_deserialization: true
+        skip_duplication: true
+        expose_scripting: true
+        private_setter: true
+        getter_no_const: true
+      absolute_zoom:
+        type: float
         skip_serialization: true
         skip_deserialization: true
         skip_duplication: true

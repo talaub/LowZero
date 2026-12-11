@@ -716,6 +716,9 @@ namespace Low {
       if (p_PropertyInfo.type == Util::RTTI::PropertyType::UNKNOWN) {
         return;
       }
+      if (p_PropertyInfo.type == Util::RTTI::PropertyType::STRUCT) {
+        return;
+      }
 
       if (p_PropertyInfo.type == Util::RTTI::PropertyType::SHAPE) {
         Math::Shape l_Shape;

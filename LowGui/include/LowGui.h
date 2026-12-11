@@ -84,7 +84,9 @@ namespace Low {
     bool LOW_GUI_API InputText(Util::String p_Label, char *p_Text,
                                int p_Length,
                                ImGuiInputTextFlags p_Flags = 0,
-                               float p_Scale = 1.0f);
+                               float p_Scale = 1.0f,
+                               ImGuiInputTextCallback p_Callback = nullptr,
+                               void *p_UserData = nullptr);
     bool LOW_GUI_API InputText(Util::String p_Label,
                                Util::String &p_Text,
                                int p_Length = 256,

@@ -295,8 +295,8 @@ namespace Low {
           : Viewport(p_Dimensions)
       {
         m_RenderView.add_step_by_name(RENDERSTEP_UI_NAME);
-        m_Screen = Core::UI::Screen::make(N(Viewport Screen));
-        m_RenderView.add_ui_canvas(m_Screen.get_canvas());
+        m_Screen =
+            Core::UI::Screen::make(N(Viewport Screen), m_RenderView);
       }
 
       ~UiViewport()

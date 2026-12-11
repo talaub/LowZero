@@ -1625,6 +1625,24 @@ namespace Low {
         // End function: add_ui_canvas
       }
       {
+        // Function: remove_ui_canvas
+        Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+        l_FunctionInfo.name = N(remove_ui_canvas);
+        l_FunctionInfo.type = Low::Util::RTTI::PropertyType::VOID;
+        l_FunctionInfo.handleType = 0;
+        {
+          Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+          l_ParameterInfo.name = N(p_Canvas);
+          l_ParameterInfo.type =
+              Low::Util::RTTI::PropertyType::HANDLE;
+          l_ParameterInfo.handleType =
+              Low::Renderer::UiCanvas::type_id();
+          l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+        }
+        l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+        // End function: remove_ui_canvas
+      }
+      {
         // Function: add_debug_geometry
         Low::Util::RTTI::FunctionInfo l_FunctionInfo;
         l_FunctionInfo.name = N(add_debug_geometry);
@@ -3161,6 +3179,22 @@ namespace Low {
       // LOW_CODEGEN::END::CUSTOM:FUNCTION_add_ui_canvas
     }
 
+    void
+    RenderView::remove_ui_canvas(Low::Renderer::UiCanvas p_Canvas)
+    {
+      // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_remove_ui_canvas
+      for (auto it = get_ui_canvases().begin();
+           it != get_ui_canvases().end();) {
+        UiCanvas i_Canvas = *it;
+        if (i_Canvas == p_Canvas) {
+          it = get_ui_canvases().erase(it);
+        } else {
+          ++it;
+        }
+      }
+      // LOW_CODEGEN::END::CUSTOM:FUNCTION_remove_ui_canvas
+    }
+
     void RenderView::add_debug_geometry(
         Low::Renderer::DebugGeometryDraw &p_DebugGeometryDraw)
     {
@@ -3256,7 +3290,8 @@ namespace Low {
       u32 l_SlotIndex = 0;
       bool l_FoundIndex = false;
 
-      for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+      for (; !l_FoundIndex &&
+             l_PageIndex < static_cast<u32>(ms_Pages.size());
            ++l_PageIndex) {
         for (l_SlotIndex = 0;
              l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -3294,7 +3329,7 @@ namespace Low {
       ms_Pages.push_back(l_Page);
 
       ms_Capacity = l_Capacity + l_Page->size;
-      return ms_Pages.size() - 1;
+      return static_cast<u32>(ms_Pages.size() - 1);
     }
 
     bool RenderView::get_page_for_index(const u32 p_Index,

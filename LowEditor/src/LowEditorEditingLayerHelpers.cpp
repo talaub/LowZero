@@ -139,6 +139,9 @@ namespace Low {
       if (p_Config.viewport_matrices ==
           TransformGizmoViewportMatrices::Ui2D) {
         p_ViewMatrix = l_RenderView.get_ui_view_matrix();
+        p_ViewMatrix[3][1] += 2.0f *
+                              l_RenderView.get_ui_camera_zoom() *
+                              l_RenderView.get_ui_camera_position().y;
         p_ProjectionMatrix = l_RenderView.get_ui_projection_matrix();
         return true;
       }

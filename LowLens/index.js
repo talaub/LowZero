@@ -5,10 +5,7 @@ const Cpp = require("tree-sitter-cpp");
 const fs = require("fs");
 const path = require("path");
 const { parse_file, sanitize_macro_arg_nesting } = require("./src/parse");
-const {
-  generate_header_file,
-  generate_module_file,
-} = require("./src/generate");
+const { generate_header_file, generate_module_file } = require("./src/generate");
 const { patch_source_header } = require("./src/patch");
 const db = require("./src/db");
 const { parse_type_description, type_children } = require("./src/type_parser");
@@ -36,15 +33,20 @@ function process_directory(p_DirPath, p_Extensions = [".h", ".hpp", ".cpp"]) {
         functions: l_Fns,
         enums: l_Enums,
         structs: l_Structs,
-        struct_variants: l_StructVariants
+        struct_variants: l_StructVariants,
       } = process_file(l_Full);
-      if (l_Fns.length > 0 || l_Enums.length > 0 || l_Structs.length > 0 || l_StructVariants.length > 0) {
+      if (
+        l_Fns.length > 0 ||
+        l_Enums.length > 0 ||
+        l_Structs.length > 0 ||
+        l_StructVariants.length > 0
+      ) {
         l_Results.push({
           file: l_Full,
           functions: l_Fns,
           enums: l_Enums,
           structs: l_Structs,
-          struct_variants: l_StructVariants
+          struct_variants: l_StructVariants,
         });
       }
     }
@@ -159,6 +161,8 @@ if (require.main === module) {
         l_ModuleName,
         i_Enum.namespace,
         i_Enum.name,
+        i_Enum.bind_name,
+        i_Enum.bind_namespace,
       );
     }
     for (const i_Struct of l_AllStructs) {
@@ -167,6 +171,8 @@ if (require.main === module) {
         l_ModuleName,
         i_Struct.namespace,
         i_Struct.name,
+        i_Struct.bind_name,
+        i_Struct.bind_namespace,
       );
     }
     for (const i_StructVariant of l_AllStructVariants) {
@@ -175,6 +181,8 @@ if (require.main === module) {
         l_ModuleName,
         i_StructVariant.namespace,
         i_StructVariant.name,
+        i_StructVariant.bind_name,
+        i_StructVariant.bind_namespace,
       );
     }
 
@@ -183,7 +191,11 @@ if (require.main === module) {
       const l_BaseName = path.basename(i_Result.file);
       l_Headers.push(l_BaseName);
 
-      if (i_Result.enums.length > 0 || i_Result.structs.length > 0 || i_Result.struct_variants.length > 0) {
+      if (
+        i_Result.enums.length > 0 ||
+        i_Result.structs.length > 0 ||
+        i_Result.struct_variants.length > 0
+      ) {
         const l_GenHeaderName = `${path.basename(l_BaseName, path.extname(l_BaseName))}.gen.h`;
         const l_GenHeaderPath = path.join(l_GenDir, l_GenHeaderName);
         if (

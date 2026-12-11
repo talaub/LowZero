@@ -74,18 +74,20 @@ namespace Low {
 
     struct VariantList;
 
-    struct LOW_EXPORT VariantListBox
+    struct VariantListBox
     {
       std::unique_ptr<VariantList> m_List;
 
-      VariantListBox();
-      VariantListBox(const VariantListBox &p_Other);
-      VariantListBox(VariantListBox &&p_Other) noexcept;
-      VariantListBox &operator=(const VariantListBox &p_Other);
-      VariantListBox &operator=(VariantListBox &&p_Other) noexcept;
-      ~VariantListBox();
+      LOW_EXPORT VariantListBox();
+      LOW_EXPORT VariantListBox(const VariantListBox &p_Other);
+      LOW_EXPORT VariantListBox(VariantListBox &&p_Other) noexcept;
+      LOW_EXPORT VariantListBox &
+      operator=(const VariantListBox &p_Other);
+      LOW_EXPORT VariantListBox &
+      operator=(VariantListBox &&p_Other) noexcept;
+      LOW_EXPORT ~VariantListBox();
 
-      bool operator==(const VariantListBox &p_Other) const;
+      LOW_EXPORT bool operator==(const VariantListBox &p_Other) const;
     };
 
     struct LOW_EXPORT Variant

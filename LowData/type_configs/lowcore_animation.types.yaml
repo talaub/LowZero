@@ -31,7 +31,7 @@ types:
             type: Renderer::AnimationClip
             handle: true
       find:
-        expose_scripting: true
+        expose_scripting: false
         static: true
         return_type: Clip
         return_handle: true

@@ -55,7 +55,7 @@ set(LOWGUI_INCLUDE_DIRS
 set_target_properties(LowGui PROPERTIES OUTPUT_NAME "lowgui")
 
 target_compile_definitions(LowGui PRIVATE
-  LOW_MODULE_NAME="lowgui"
+  LOW_MODULE_NAME=lowgui
   lowgui_EXPORTS
 )
 

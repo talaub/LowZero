@@ -1221,6 +1221,7 @@ function insert_type_into_db(p_Type, db) {
     l_Type.properties[i_Prop.name] = {
       name: i_Prop.name,
       type: type_desc(i_Prop.type, !!i_Prop.handle),
+      lens_struct: !!i_Prop.lens_struct,
       getter_name: i_Prop.getter_name,
       setter_name: i_Prop.setter_name,
       private_setter: !!i_Prop.private_setter,

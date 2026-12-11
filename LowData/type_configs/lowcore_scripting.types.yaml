@@ -134,6 +134,14 @@ types:
             constant: true
           - name: size
             type: size_t
+      set_member_handle:
+        return_type: void
+        parameters:
+          - name: memberName
+            type: Low::Util::Name
+          - name: value
+            type: Low::Core::Scripting::ClassInstance
+            handle: true
       set_member_variant:
         return_type: void
         parameters:

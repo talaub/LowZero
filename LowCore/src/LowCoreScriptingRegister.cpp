@@ -81,11 +81,6 @@ namespace Low {
         return Low::Core::Input::keyboard_button_down(p_Button);
       }
 
-      static bool input_is_mouse_down(Low::Util::MouseButton p_Button)
-      {
-        return Low::Core::Input::mouse_button_down(p_Button);
-      }
-
       static void expose_input(asIScriptEngine *p_Engine)
       {
         int r = p_Engine->SetDefaultNamespace("Input");
@@ -131,30 +126,10 @@ namespace Low {
 
 #undef LOW_AS_REGISTER_KEYBOARD_BUTTON
 
-        r = p_Engine->RegisterEnum("MouseButton");
-        LOW_ASSERT(r >= 0, "Failed to register Input::MouseButton");
-
-#define LOW_AS_REGISTER_MOUSE_BUTTON(x)                              \
-  r = p_Engine->RegisterEnumValue(                                   \
-      "MouseButton", #x,                                             \
-      static_cast<int>(Low::Util::MouseButton::x));                  \
-  LOW_ASSERT(r >= 0, "Failed to register "                           \
-                     "Input::MouseButton::" #x)
-
-        LOW_AS_REGISTER_MOUSE_BUTTON(LEFT);
-        LOW_AS_REGISTER_MOUSE_BUTTON(RIGHT);
-
-#undef LOW_AS_REGISTER_MOUSE_BUTTON
-
         r = p_Engine->RegisterGlobalFunction(
             "bool is_key_down(KeyboardButton)",
             asFUNCTION(input_is_key_down), asCALL_CDECL);
         LOW_ASSERT(r >= 0, "Failed to register Input::is_key_down");
-
-        r = p_Engine->RegisterGlobalFunction(
-            "bool is_mouse_down(MouseButton)",
-            asFUNCTION(input_is_mouse_down), asCALL_CDECL);
-        LOW_ASSERT(r >= 0, "Failed to register Input::is_mouse_down");
 
         r = p_Engine->SetDefaultNamespace("");
         LOW_ASSERT(r >= 0, "Failed to reset namespace");
@@ -429,7 +404,7 @@ namespace Low {
         int r = p_Engine->SetDefaultNamespace("VariantType");
         LOW_ASSERT(r >= 0, "Failed to set VariantType namespace");
         r = p_Engine->RegisterEnumValue("Enum", p_TypeName,
-                                       static_cast<int>(TType));
+                                        static_cast<int>(TType));
         LOW_ASSERT(r >= 0, "Failed to register Variant type tag");
         r = p_Engine->SetDefaultNamespace("");
         LOW_ASSERT(r >= 0, "Failed to reset namespace");
@@ -668,17 +643,20 @@ namespace Low {
         return p_Self->bind_function(l_ScriptFunction);
       }
 
-      static bool push_script_value(
-          Low::Util::List<Low::Util::Variant> &p_Args,
-          const void *p_Value, const Low::Core::DelegateType &p_Type)
+      static bool
+      push_script_value(Low::Util::List<Low::Util::Variant> &p_Args,
+                        const void *p_Value,
+                        const Low::Core::DelegateType &p_Type)
       {
-        if (p_Type.container != Low::Util::RTTI::ContainerType::NONE) {
+        if (p_Type.container !=
+            Low::Util::RTTI::ContainerType::NONE) {
           return false;
         }
 
         switch (p_Type.type) {
         case Low::Util::RTTI::PropertyType::BOOL:
-          p_Args.push_back(Low::Util::Variant(*(const bool *)p_Value));
+          p_Args.push_back(
+              Low::Util::Variant(*(const bool *)p_Value));
           return true;
         case Low::Util::RTTI::PropertyType::INT:
           p_Args.push_back(
@@ -709,7 +687,8 @@ namespace Low {
               Low::Util::Variant(*(const uint64_t *)p_Value));
           return true;
         case Low::Util::RTTI::PropertyType::FLOAT:
-          p_Args.push_back(Low::Util::Variant(*(const float *)p_Value));
+          p_Args.push_back(
+              Low::Util::Variant(*(const float *)p_Value));
           return true;
         case Low::Util::RTTI::PropertyType::STRING:
           p_Args.push_back(Low::Util::Variant(Low::Util::String(
@@ -720,26 +699,26 @@ namespace Low {
               Low::Util::Variant(*(const Low::Util::Name *)p_Value));
           return true;
         case Low::Util::RTTI::PropertyType::VECTOR2:
-          p_Args.push_back(
-              Low::Util::Variant(*(const Low::Math::Vector2 *)p_Value));
+          p_Args.push_back(Low::Util::Variant(
+              *(const Low::Math::Vector2 *)p_Value));
           return true;
         case Low::Util::RTTI::PropertyType::VECTOR3:
         case Low::Util::RTTI::PropertyType::COLORRGB:
-          p_Args.push_back(
-              Low::Util::Variant(*(const Low::Math::Vector3 *)p_Value));
+          p_Args.push_back(Low::Util::Variant(
+              *(const Low::Math::Vector3 *)p_Value));
           return true;
         case Low::Util::RTTI::PropertyType::VECTOR4:
         case Low::Util::RTTI::PropertyType::COLOR:
-          p_Args.push_back(
-              Low::Util::Variant(*(const Low::Math::Vector4 *)p_Value));
+          p_Args.push_back(Low::Util::Variant(
+              *(const Low::Math::Vector4 *)p_Value));
           return true;
         case Low::Util::RTTI::PropertyType::QUATERNION:
           p_Args.push_back(Low::Util::Variant(
               *(const Low::Math::Quaternion *)p_Value));
           return true;
         case Low::Util::RTTI::PropertyType::HANDLE:
-          p_Args.push_back(
-              Low::Util::Variant(*(const Low::Util::Handle *)p_Value));
+          p_Args.push_back(Low::Util::Variant(
+              *(const Low::Util::Handle *)p_Value));
           return true;
         default:
           return false;
@@ -785,7 +764,8 @@ namespace Low {
                   << " can not be passed through a delegate yet.");
         }
 
-        const Low::Util::List<Low::Util::Variant> &l_FinalArgs = l_Args;
+        const Low::Util::List<Low::Util::Variant> &l_FinalArgs =
+            l_Args;
         p_Self->invoke(l_FinalArgs);
       }
 
@@ -802,8 +782,8 @@ namespace Low {
         delegate_invoke_script(p_Self, l_Values, l_TypeIds, 1);
       }
 
-      static void delegate_invoke_2(void *p_A, int p_ATypeId, void *p_B,
-                                    int p_BTypeId,
+      static void delegate_invoke_2(void *p_A, int p_ATypeId,
+                                    void *p_B, int p_BTypeId,
                                     Low::Core::Delegate *p_Self)
       {
         const void *l_Values[] = {p_A, p_B};
@@ -811,9 +791,9 @@ namespace Low {
         delegate_invoke_script(p_Self, l_Values, l_TypeIds, 2);
       }
 
-      static void delegate_invoke_3(void *p_A, int p_ATypeId, void *p_B,
-                                    int p_BTypeId, void *p_C,
-                                    int p_CTypeId,
+      static void delegate_invoke_3(void *p_A, int p_ATypeId,
+                                    void *p_B, int p_BTypeId,
+                                    void *p_C, int p_CTypeId,
                                     Low::Core::Delegate *p_Self)
       {
         const void *l_Values[] = {p_A, p_B, p_C};
@@ -821,10 +801,10 @@ namespace Low {
         delegate_invoke_script(p_Self, l_Values, l_TypeIds, 3);
       }
 
-      static void delegate_invoke_4(void *p_A, int p_ATypeId, void *p_B,
-                                    int p_BTypeId, void *p_C,
-                                    int p_CTypeId, void *p_D,
-                                    int p_DTypeId,
+      static void delegate_invoke_4(void *p_A, int p_ATypeId,
+                                    void *p_B, int p_BTypeId,
+                                    void *p_C, int p_CTypeId,
+                                    void *p_D, int p_DTypeId,
                                     Low::Core::Delegate *p_Self)
       {
         const void *l_Values[] = {p_A, p_B, p_C, p_D};
@@ -854,12 +834,14 @@ namespace Low {
             "Delegate<T>", asBEHAVE_CONSTRUCT, "void f(int&in)",
             asFUNCTION(delegate_default_construct),
             asCALL_CDECL_OBJLAST);
-        LOW_ASSERT(r >= 0, "Failed to register Delegate default ctor");
+        LOW_ASSERT(r >= 0,
+                   "Failed to register Delegate default ctor");
 
         r = p_Engine->RegisterObjectBehaviour(
             "Delegate<T>", asBEHAVE_CONSTRUCT,
             "void f(int&in, const Delegate<T> &in)",
-            asFUNCTION(delegate_copy_construct), asCALL_CDECL_OBJLAST);
+            asFUNCTION(delegate_copy_construct),
+            asCALL_CDECL_OBJLAST);
         LOW_ASSERT(r >= 0, "Failed to register Delegate copy ctor");
 
         r = p_Engine->RegisterObjectBehaviour(
@@ -868,7 +850,8 @@ namespace Low {
         LOW_ASSERT(r >= 0, "Failed to register Delegate dtor");
 
         r = p_Engine->RegisterObjectMethod(
-            "Delegate<T>", "Delegate<T> &opAssign(const Delegate<T> &in)",
+            "Delegate<T>",
+            "Delegate<T> &opAssign(const Delegate<T> &in)",
             asFUNCTION(delegate_assign), asCALL_CDECL_OBJLAST);
         LOW_ASSERT(r >= 0, "Failed to register Delegate assignment");
 
@@ -878,8 +861,8 @@ namespace Low {
         LOW_ASSERT(r >= 0, "Failed to register Delegate::is_bound");
 
         r = p_Engine->RegisterObjectMethod(
-            "Delegate<T>", "void unbind()", asFUNCTION(delegate_unbind),
-            asCALL_CDECL_OBJLAST);
+            "Delegate<T>", "void unbind()",
+            asFUNCTION(delegate_unbind), asCALL_CDECL_OBJLAST);
         LOW_ASSERT(r >= 0, "Failed to register Delegate::unbind");
 
         r = p_Engine->RegisterObjectMethod(
@@ -888,20 +871,20 @@ namespace Low {
         LOW_ASSERT(r >= 0, "Failed to register Delegate::bind");
 
         const char *l_InvokeDecls[] = {
-            "void invoke()",
-            "void invoke(?&in)",
+            "void invoke()", "void invoke(?&in)",
             "void invoke(?&in, ?&in)",
             "void invoke(?&in, ?&in, ?&in)",
             "void invoke(?&in, ?&in, ?&in, ?&in)"};
         const char *l_CallDecls[] = {
-            "void opCall()",
-            "void opCall(?&in)",
+            "void opCall()", "void opCall(?&in)",
             "void opCall(?&in, ?&in)",
             "void opCall(?&in, ?&in, ?&in)",
             "void opCall(?&in, ?&in, ?&in, ?&in)"};
         const asSFuncPtr l_InvokeFunctions[] = {
-            asFUNCTION(delegate_invoke_0), asFUNCTION(delegate_invoke_1),
-            asFUNCTION(delegate_invoke_2), asFUNCTION(delegate_invoke_3),
+            asFUNCTION(delegate_invoke_0),
+            asFUNCTION(delegate_invoke_1),
+            asFUNCTION(delegate_invoke_2),
+            asFUNCTION(delegate_invoke_3),
             asFUNCTION(delegate_invoke_4)};
 
         for (int i = 0; i < 5; ++i) {
@@ -1215,6 +1198,19 @@ namespace Low {
 
 #undef VEC_OPT
 
+      static float vector2_magnitude(const Low::Math::Vector2 &p_Self)
+      {
+        return glm::length(p_Self);
+      }
+
+      static Low::Math::Vector2
+      vector2_lerp(const Low::Math::Vector2 &p_From,
+                   const Low::Math::Vector2 &p_To,
+                   const float p_Delta)
+      {
+        return Low::Math::VectorUtil::lerp(p_From, p_To, p_Delta);
+      }
+
       static float vector3_magnitude(const Low::Math::Vector3 &p_Self)
       {
         return Low::Math::VectorUtil::magnitude(p_Self);
@@ -1287,22 +1283,56 @@ namespace Low {
         return Low::Math::QuaternionUtil::slerp(p_From, p_To, p_T);
       }
 
+      static void box2d_default_construct(Low::Math::Box2D *p_Memory)
+      {
+        new (p_Memory) Low::Math::Box2D{
+            Low::Math::Vector2(0.0f), 0.0f, Low::Math::Vector2(0.0f)};
+      }
+
+      static void
+      box2d_init_construct(const Low::Math::Vector2 &p_Center,
+                           float p_RotationRadians,
+                           const Low::Math::Vector2 &p_HalfExtents,
+                           Low::Math::Box2D *p_Memory)
+      {
+        new (p_Memory) Low::Math::Box2D{p_Center, p_RotationRadians,
+                                        p_HalfExtents};
+      }
+
+      static bool
+      box2d_is_in_bounding_box(const Low::Math::Box2D &p_Box,
+                               const Low::Math::Vector2 &p_Position)
+      {
+        return Low::Math::is_in_bounding_box(p_Box, p_Position);
+      }
+
       static void expose_math(asIScriptEngine *p_Engine)
       {
         expose_typedefs(p_Engine);
 
-        int r = p_Engine->RegisterObjectType(
+        int r = p_Engine->SetDefaultNamespace("Math");
+        LOW_ASSERT(r >= 0, "Failed to set Math namespace");
+        r = p_Engine->RegisterGlobalFunction(
+            "float atan2(float y, float x)",
+            asFUNCTION(Low::Math::Util::atan2), asCALL_CDECL);
+        LOW_ASSERT(r >= 0, "Failed to register Math::atan2");
+        r = p_Engine->SetDefaultNamespace("");
+        LOW_ASSERT(r >= 0, "Failed to reset Math namespace");
+
+        r = p_Engine->RegisterObjectType(
             "Vector2", sizeof(Low::Math::Vector2),
             asOBJ_VALUE | asOBJ_POD |
                 asGetTypeTraits<Low::Math::Vector2>() |
-                asOBJ_APP_CLASS_ALLFLOATS);
+                asOBJ_APP_CLASS_ALLFLOATS |
+                asOBJ_APP_CLASS_MORE_CONSTRUCTORS);
         LOW_ASSERT(r >= 0, "Failed to register Vector2");
 
         r = p_Engine->RegisterObjectType(
             "UVector2", sizeof(Low::Math::UVector2),
             asOBJ_VALUE | asOBJ_POD |
                 asGetTypeTraits<Low::Math::UVector2>() |
-                asOBJ_APP_CLASS_ALLINTS);
+                asOBJ_APP_CLASS_ALLINTS |
+                asOBJ_APP_CLASS_MORE_CONSTRUCTORS);
         LOW_ASSERT(r >= 0, "Failed to register UVector2");
 
         r = p_Engine->RegisterObjectType(
@@ -1440,6 +1470,23 @@ namespace Low {
               "Vector2", "bool opEquals(const Vector2& in) const",
               asFUNCTION(vector2_equals_generic), asCALL_GENERIC);
           LOW_ASSERT(r >= 0, "Failed to register Vector2::opEquals");
+
+          r = p_Engine->RegisterObjectMethod(
+              "Vector2", "float get_magnitude() const property",
+              asFUNCTION(vector2_magnitude), asCALL_CDECL_OBJFIRST);
+          LOW_ASSERT(r >= 0, "Failed to register Vector2::magnitude");
+
+          r = p_Engine->SetDefaultNamespace("Vector2");
+          LOW_ASSERT(r >= 0, "Failed to set Vector2 namespace");
+
+          r = p_Engine->RegisterGlobalFunction(
+              "Vector2 lerp(const Vector2 &in, const Vector2 &in, "
+              "float)",
+              asFUNCTION(vector2_lerp), asCALL_CDECL);
+          LOW_ASSERT(r >= 0, "Failed to register Vector2::lerp");
+
+          r = p_Engine->SetDefaultNamespace("");
+          LOW_ASSERT(r >= 0, "Failed to reset namespace");
         }
         // Vec3
         {
@@ -1650,6 +1697,52 @@ namespace Low {
           r = p_Engine->SetDefaultNamespace("");
           LOW_ASSERT(r >= 0, "Failed to reset namespace");
         }
+
+        r = p_Engine->SetDefaultNamespace("Math");
+        LOW_ASSERT(r >= 0, "Failed to set Math namespace");
+
+        r = p_Engine->RegisterObjectType(
+            "Box2D", sizeof(Low::Math::Box2D),
+            asOBJ_VALUE | asOBJ_POD |
+                asGetTypeTraits<Low::Math::Box2D>());
+        LOW_ASSERT(r >= 0, "Failed to register Math::Box2D");
+
+        r = p_Engine->RegisterObjectProperty(
+            "Box2D", "Vector2 center",
+            asOFFSET(Low::Math::Box2D, center));
+        LOW_ASSERT(r >= 0, "Failed to register Box2D::center");
+        r = p_Engine->RegisterObjectProperty(
+            "Box2D", "float rotationRadians",
+            asOFFSET(Low::Math::Box2D, rotationRadians));
+        LOW_ASSERT(r >= 0,
+                   "Failed to register Box2D::rotationRadians");
+        r = p_Engine->RegisterObjectProperty(
+            "Box2D", "Vector2 halfExtents",
+            asOFFSET(Low::Math::Box2D, halfExtents));
+        LOW_ASSERT(r >= 0, "Failed to register Box2D::halfExtents");
+
+        r = p_Engine->RegisterObjectBehaviour(
+            "Box2D", asBEHAVE_CONSTRUCT, "void f()",
+            asFUNCTION(box2d_default_construct),
+            asCALL_CDECL_OBJLAST);
+        LOW_ASSERT(r >= 0,
+                   "Failed to register Box2D default constructor");
+        r = p_Engine->RegisterObjectBehaviour(
+            "Box2D", asBEHAVE_CONSTRUCT,
+            "void f(const Vector2 &in, float, const Vector2 &in)",
+            asFUNCTION(box2d_init_construct), asCALL_CDECL_OBJLAST);
+        LOW_ASSERT(r >= 0,
+                   "Failed to register Box2D value constructor");
+
+        r = p_Engine->RegisterGlobalFunction(
+            "bool is_in_bounding_box(const Box2D &in, "
+            "const Vector2 &in)",
+            asFUNCTION(box2d_is_in_bounding_box), asCALL_CDECL);
+        LOW_ASSERT(r >= 0,
+                   "Failed to register Math::is_in_bounding_box");
+
+        r = p_Engine->SetDefaultNamespace("");
+        LOW_ASSERT(r >= 0, "Failed to reset Math namespace");
       }
       // END REGISTER MATH
       // ------------------------------------------------------
@@ -1901,20 +1994,6 @@ namespace Low {
       }
       // END REGISTER LOGGER
       // BEGIN REGISTER INTERFACES
-      static void
-      register_ui_controller_interface(asIScriptEngine *p_Engine)
-      {
-        int r = 0;
-
-        r = p_Engine->RegisterInterface("UiController");
-        LOW_ASSERT(r >= 0,
-                   "Failed to register interface UiController");
-
-        r = p_Engine->RegisterInterfaceMethod(
-            "UiController", "void on_click(UI::Element p_Element)");
-        LOW_ASSERT(r >= 0,
-                   "Failed to register UiController::on_click");
-      }
       // END REGISTER INTERFACES
 
       static void register_base_types(asIScriptEngine *p_Engine)
@@ -1944,8 +2023,7 @@ namespace Low {
 
       void register_interfaces(asIScriptEngine *p_Engine)
       {
-        register_ui_controller_interface(p_Engine);
       }
     } // namespace Scripting
-  } // namespace Core
+  }   // namespace Core
 } // namespace Low

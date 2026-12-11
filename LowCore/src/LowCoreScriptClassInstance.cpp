@@ -377,6 +377,32 @@ namespace Low {
           // End function: set_member
         }
         {
+          // Function: set_member_handle
+          Low::Util::RTTI::FunctionInfo l_FunctionInfo;
+          l_FunctionInfo.name = N(set_member_handle);
+          l_FunctionInfo.type = Low::Util::RTTI::PropertyType::VOID;
+          l_FunctionInfo.handleType = 0;
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_MemberName);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::NAME;
+            l_ParameterInfo.handleType = 0;
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          {
+            Low::Util::RTTI::ParameterInfo l_ParameterInfo;
+            l_ParameterInfo.name = N(p_Value);
+            l_ParameterInfo.type =
+                Low::Util::RTTI::PropertyType::HANDLE;
+            l_ParameterInfo.handleType =
+                Low::Core::Scripting::ClassInstance::type_id();
+            l_FunctionInfo.parameters.push_back(l_ParameterInfo);
+          }
+          l_TypeInfo.functions[l_FunctionInfo.name] = l_FunctionInfo;
+          // End function: set_member_handle
+        }
+        {
           // Function: set_member_variant
           Low::Util::RTTI::FunctionInfo l_FunctionInfo;
           l_FunctionInfo.name = N(set_member_variant);
@@ -929,6 +955,59 @@ namespace Low {
         // LOW_CODEGEN::END::CUSTOM:FUNCTION_set_member
       }
 
+      void ClassInstance::set_member_handle(
+          Low::Util::Name p_MemberName,
+          Low::Core::Scripting::ClassInstance p_Value)
+      {
+        // LOW_CODEGEN:BEGIN:CUSTOM:FUNCTION_set_member_handle
+        ScriptClass l_Class = get_script_class();
+        const auto l_Member =
+            l_Class.get_members().find(p_MemberName);
+        LOW_ASSERT(l_Member != l_Class.get_members().end(),
+                   "Script class member does not exist.");
+
+        asIScriptObject *l_Object = (asIScriptObject *)get_ptr();
+        const int l_PropertyIndex = l_Member->second.index;
+        int l_TypeId = 0;
+        l_Object->GetObjectType()->GetProperty(l_PropertyIndex,
+                                               nullptr, &l_TypeId);
+        LOW_ASSERT(l_TypeId & asTYPEID_OBJHANDLE,
+                   "Script class member is not an object handle.");
+
+        asITypeInfo *l_MemberType = get_engine()->GetTypeInfoById(
+            l_TypeId &
+            ~(asTYPEID_OBJHANDLE | asTYPEID_HANDLETOCONST));
+        LOW_ASSERT(l_MemberType,
+                   "Could not resolve script class member type.");
+
+        asIScriptObject *l_NewObject = nullptr;
+        if (p_Value.is_alive()) {
+          l_NewObject = (asIScriptObject *)p_Value.get_ptr();
+          asITypeInfo *l_ValueType = l_NewObject->GetObjectType();
+          LOW_ASSERT(
+              l_ValueType == l_MemberType ||
+                  l_ValueType->DerivesFrom(l_MemberType) ||
+                  l_ValueType->Implements(l_MemberType),
+              "Script class member handle type does not match.");
+        }
+
+        asIScriptObject **l_MemberAddress =
+            (asIScriptObject **)l_Object->GetAddressOfProperty(
+                l_PropertyIndex);
+        LOW_ASSERT(l_MemberAddress,
+                   "Could not get script class member address.");
+
+        if (l_NewObject) {
+          l_NewObject->AddRef();
+        }
+        asIScriptObject *l_OldObject = *l_MemberAddress;
+        *l_MemberAddress = l_NewObject;
+        if (l_OldObject) {
+          l_OldObject->Release();
+        }
+        // LOW_CODEGEN::END::CUSTOM:FUNCTION_set_member_handle
+      }
+
       void ClassInstance::set_member_variant(
           Low::Util::Name p_MemberName,
           const Low::Util::Variant &p_Value)
@@ -1010,7 +1089,8 @@ namespace Low {
         u32 l_SlotIndex = 0;
         bool l_FoundIndex = false;
 
-        for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+        for (; !l_FoundIndex &&
+               l_PageIndex < static_cast<u32>(ms_Pages.size());
              ++l_PageIndex) {
           for (l_SlotIndex = 0;
                l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -1050,7 +1130,7 @@ namespace Low {
         ms_Pages.push_back(l_Page);
 
         ms_Capacity = l_Capacity + l_Page->size;
-        return ms_Pages.size() - 1;
+        return static_cast<u32>(ms_Pages.size() - 1);
       }
 
       bool ClassInstance::get_page_for_index(const u32 p_Index,
@@ -1177,6 +1257,26 @@ namespace Low {
         }
 
         const int l_Result = l_Context->Execute();
+        if (l_Result == asEXECUTION_EXCEPTION) {
+          int l_Column = 0;
+          const char *l_Section = nullptr;
+          const int l_Line = l_Context->GetExceptionLineNumber(
+              &l_Column, &l_Section);
+          asIScriptFunction *l_ExceptionFunction =
+              l_Context->GetExceptionFunction();
+          LOW_LOG_ERROR
+              << "AngelScript exception in "
+              << (l_ExceptionFunction
+                      ? l_ExceptionFunction->GetDeclaration()
+                      : p_Declaration)
+              << " at " << (l_Section ? l_Section : "<unknown>")
+              << ":" << l_Line << ":" << l_Column << ": "
+              << l_Context->GetExceptionString() << LOW_LOG_END;
+        } else if (l_Result != asEXECUTION_FINISHED) {
+          LOW_LOG_ERROR << "AngelScript execution of "
+                        << p_Declaration << " stopped with code "
+                        << l_Result << LOW_LOG_END;
+        }
         l_Type->GetEngine()->ReturnContext(l_Context);
 
         return l_Result == asEXECUTION_FINISHED;

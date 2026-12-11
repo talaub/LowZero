@@ -84,6 +84,16 @@ namespace Low {
 
     typedef glm::mat4 Matrix4x4;
 
+    struct Box2D
+    {
+      Vector2 center;
+      float rotationRadians = 0.0f;
+      Vector2 halfExtents;
+    };
+
+    LOW_EXPORT bool is_in_bounding_box(const Box2D &p_Box,
+                                       const Vector2 p_Position);
+
     struct Cylinder
     {
       Vector3 position;
@@ -168,5 +178,5 @@ namespace Low {
 
       LOW_EXPORT u32 next_power_of_two(u32 p_Value);
     } // namespace Util
-  } // namespace Math
+  }   // namespace Math
 } // namespace Low

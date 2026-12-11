@@ -19,7 +19,7 @@ add_dependencies(LowCrashReporter
 )
 
 target_compile_definitions(LowCrashReporter PRIVATE
-  LOW_MODULE_NAME="lowcrashreporter"
+  LOW_MODULE_NAME=lowcrashreporter
   LOW_HIDE_WINDOWS_CONSOLE=$<IF:$<BOOL:${LOW_HIDE_CONSOLE}>,1,0>
 )
 

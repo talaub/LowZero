@@ -4,6 +4,7 @@
 #include "LowCoreScriptAssetGenerator.h"
 #include "LowCoreScriptModule.h"
 #include "LowCoreScripting.h"
+#include "LowCoreUiController.h"
 #include "LowCoreUiText.h"
 #include "LowCoreUiWidgetAsset.h"
 #include "LowCoreUiWidgetInstance.h"
@@ -681,6 +682,18 @@ namespace Low {
             }
             ImGui::Dummy(ImVec2(0, 4.0f));
 
+            show_line("Clickthrough", [&]() -> bool {
+              bool l_ClickThrough =
+                  m_SelectedElement.is_click_passthrough();
+              if (Gui::Checkbox("##clickthroughelement",
+                                &l_ClickThrough)) {
+                m_SelectedElement.set_click_passthrough(
+                    l_ClickThrough);
+                return true;
+              }
+              return false;
+            });
+
             for (auto it = m_DetailsSections.begin();
                  it != m_DetailsSections.end(); ++it) {
               it->render(LOW_DELTA_TIME);
@@ -728,7 +741,9 @@ namespace Low {
         if (l_Io.MouseWheel != 0.0f) {
           float l_ZoomLevel =
               m_Viewport->m_RenderView.get_ui_camera_zoom();
-          l_ZoomLevel += l_Io.MouseWheel * l_Delta * ZOOM_SPEED;
+          l_ZoomLevel = Math::Util::clamp(
+              l_ZoomLevel * (1.0f + l_Io.MouseWheel * 0.1f), 0.1f,
+              8.0f);
           m_Viewport->m_RenderView.set_ui_camera_zoom(l_ZoomLevel);
         }
 
@@ -917,6 +932,25 @@ namespace Low {
           ms_CurrentBindingContext.binding_options);
     }
 
+    static bool
+    types_compatible(const u32 p_PropertyType,
+                     const Core::UI::BindingOption &p_Option)
+    {
+
+      if (p_PropertyType == Util::RTTI::PropertyType::COLOR &&
+          p_Option.property_type ==
+              Util::RTTI::PropertyType::VECTOR4) {
+        return true;
+      }
+      if (p_PropertyType == Util::RTTI::PropertyType::COLORRGB &&
+          p_Option.property_type ==
+              Util::RTTI::PropertyType::VECTOR3) {
+        return true;
+      }
+
+      return p_PropertyType == p_Option.property_type;
+    }
+
     void UiWidgetEditor::render_binding_popup(const float p_Delta)
     {
       if (!ms_CurrentBindingContext.active ||
@@ -989,8 +1023,9 @@ namespace Low {
 
           for (const Core::UI::BindingOption &i_Option :
                ms_CurrentBindingContext.binding_options) {
-            if (i_Option.property_type !=
-                ms_CurrentBindingContext.property_info.type) {
+            if (!types_compatible(
+                    ms_CurrentBindingContext.property_info.type,
+                    i_Option)) {
               continue;
             }
             const Util::String l_Name = i_Option.name.c_str();

@@ -6,6 +6,7 @@
 #include "LowUtilAssert.h"
 #include "LowUtilEnums.h"
 #include "LowCoreGameModeInstance.h"
+#include "LowUtilHandle.h"
 #include "LowUtilLogger.h"
 #include "LowCoreScriptClassInstance.h"
 #include "LowUtilVariant.h"
@@ -79,6 +80,28 @@ namespace Low {
           }
         }
 
+        if (i_System.is_script()) {
+          Scripting::ClassInstance i_ClassInstance =
+              i_Instance.get_value().script.instance;
+
+          for (const auto [i_Field, i_SystemName] :
+               i_System.get_bound_gamemode_systems()) {
+
+            for (GameplaySystemInstance i_CheckInstance :
+                 l_Entry.instance.get_systems()) {
+              if (i_CheckInstance.get_name() == i_SystemName) {
+                GameplaySystem i_CheckSystem =
+                    i_CheckInstance.get_gameplay_system();
+                if (i_CheckSystem.is_script()) {
+                  i_ClassInstance.set_member_handle(
+                      i_Field,
+                      i_CheckInstance.get_value().script.instance);
+                }
+              }
+            }
+          }
+        }
+
         i_Instance.mount();
       }
     }
@@ -122,6 +145,9 @@ namespace Low {
            it != g_GameModeStack.rend(); ++it) {
         for (GameplaySystemInstance i_Instance :
              it->instance.get_systems()) {
+          if (!i_Instance.is_alive()) {
+            continue;
+          }
           GameplaySystem i_System = i_Instance.get_gameplay_system();
           i_Instance.tick(p_Delta);
         }
@@ -138,6 +164,22 @@ namespace Low {
       while (!g_GameModeStack.empty()) {
         pop_gamemode();
       }
+    }
+
+    GameplaySystemInstance
+    find_first_gameplay_system_instance(const Util::Name p_Name)
+    {
+      for (u32 i = g_GameModeStack.size() - 1; i >= 0; --i) {
+        GameModeEntry &i_Entry = g_GameModeStack[i];
+
+        for (GameplaySystemInstance i_Instance :
+             i_Entry.instance.get_systems()) {
+          if (i_Instance.get_name() == p_Name) {
+            return i_Instance;
+          }
+        }
+      }
+      return Util::Handle::DEAD;
     }
   } // namespace Core
 } // namespace Low

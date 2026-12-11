@@ -5,5 +5,8 @@ namespace Low {
     namespace GameplaySystemScripting {
       void initialize();
     }
+    namespace UiControllerScripting {
+      void initialize();
+    }
   } // namespace Core
 } // namespace Low

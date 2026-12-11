@@ -917,27 +917,39 @@ namespace Low {
                                 bool p_Multiline, bool p_RenderLabel)
       {
 
-        char l_Buffer[1024];
-        uint32_t l_NameLength = strlen(p_String.c_str());
-        memcpy(l_Buffer, p_String.c_str(), l_NameLength);
-        l_Buffer[l_NameLength] = '\0';
+        Util::List<char> l_Buffer;
+        l_Buffer.resize(p_String.size() + 1);
+        memcpy(l_Buffer.data(), p_String.c_str(), l_Buffer.size());
+
+        auto l_ResizeCallback = [](ImGuiInputTextCallbackData *p_Data) -> int {
+          auto *l_TextBuffer =
+              static_cast<Util::List<char> *>(p_Data->UserData);
+          l_TextBuffer->resize(p_Data->BufSize);
+          p_Data->Buf = l_TextBuffer->data();
+          return 0;
+        };
 
         Util::String l_Label = "##";
         l_Label += p_Label.c_str();
 
         if (p_Multiline) {
           if (ImGui::InputTextMultiline(
-                  l_Label.c_str(), l_Buffer, 1024,
+                  l_Label.c_str(), l_Buffer.data(), l_Buffer.size(),
                   ImVec2(-FLT_MIN, 90),
                   ImGuiInputTextFlags_EnterReturnsTrue |
-                      ImGuiInputTextFlags_CtrlEnterForNewLine)) {
-            p_String = l_Buffer;
+                      ImGuiInputTextFlags_CtrlEnterForNewLine |
+                      ImGuiInputTextFlags_CallbackResize,
+                  l_ResizeCallback, &l_Buffer)) {
+            p_String = l_Buffer.data();
             return true;
           }
         } else {
-          if (Gui::InputText(l_Label.c_str(), l_Buffer, 1024,
-                             ImGuiInputTextFlags_EnterReturnsTrue)) {
-            p_String = l_Buffer;
+          if (Gui::InputText(l_Label.c_str(), l_Buffer.data(),
+                             l_Buffer.size(),
+                             ImGuiInputTextFlags_EnterReturnsTrue |
+                                 ImGuiInputTextFlags_CallbackResize,
+                             1.0f, l_ResizeCallback, &l_Buffer)) {
+            p_String = l_Buffer.data();
             return true;
           }
         }
@@ -2112,12 +2124,12 @@ namespace Low {
               } else if (p_PropertyInfoBase.type ==
                          Util::RTTI::PropertyType::STRING) {
                 p_PropertyInfoBase.get(p_Handle,
-                                       g_StringScratchBuffer.data());
+                                       &g_StringScratchBuffer);
                 if (render_detail_editor(
                         p_PropertyInfoBase,
-                        g_StringScratchBuffer.data())) {
+                        &g_StringScratchBuffer)) {
                   p_PropertyInfoBase.set(
-                      p_Handle, g_StringScratchBuffer.data());
+                      p_Handle, &g_StringScratchBuffer);
                   return true;
                 }
                 return false;

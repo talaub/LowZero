@@ -47,7 +47,7 @@ target_compile_definitions(LowAppHost PUBLIC
 )
 
 target_compile_definitions(LowAppHost PRIVATE
-  LOW_MODULE_NAME="lowapphost"
+  LOW_MODULE_NAME=lowapphost
   # Backend functions defined in this static lib must not be declared
   # dllimport (the default IMGUI_IMPL_API is IMGUI_API = LOW_GUI_API).
   # Tools should only call LowAppHost, not the backends directly

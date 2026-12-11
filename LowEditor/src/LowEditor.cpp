@@ -41,6 +41,7 @@
 #include "LowCoreTransform.h"
 #include "LowCoreUiWidgetAsset.h"
 #include "LowCoreUiText.h"
+#include "LowCoreUiImage.h"
 #include "LowCoreCamera.h"
 #include "LowCoreConvexHullCollider.h"
 #include "LowCoreGameMode.h"
@@ -1659,6 +1660,59 @@ namespace Low {
       }
     }
 
+    static void
+    register_ui_binding_option(const u16 p_TypeId,
+                               const Util::Name p_PropertyName)
+    {
+      {
+        TypeEditor::register_property_action(
+            p_TypeId, p_PropertyName,
+            PropertyAction{
+                N(bind_to_controller_variable),
+                "Bind to Controller Variable", ICON_LC_LINK,
+                PropertyActionFlags::ContextMenu, 100, nullptr,
+                nullptr, [](const PropertyActionContext &p_Context) {
+                  UiWidgetEditor::open_binding_popup(
+                      p_Context.handle, p_Context.propertyName);
+                }});
+      }
+      {
+        TypeEditor::register_property_action(
+            p_TypeId, p_PropertyName,
+            PropertyAction{
+                N(break_controller_variable_binding), "Break Binding",
+                ICON_LC_LINK_2_OFF, PropertyActionFlags::ContextMenu,
+                110,
+                [](const PropertyActionContext &p_Context) -> bool {
+                  return UiWidgetEditor::has_active_binding(
+                      p_Context.handle, p_Context.propertyName);
+                },
+                nullptr,
+                [](const PropertyActionContext &p_Context) {
+                  Core::UI::WidgetAsset l_Asset =
+                      UiWidgetEditor::resolve_widget_asset(
+                          p_Context.handle);
+                  if (!l_Asset.is_alive()) {
+                    return;
+                  }
+                  l_Asset.clear_bindings(p_Context.handle,
+                                         p_Context.propertyName);
+                }});
+      }
+      {
+        TypeEditor::register_property_action(
+            p_TypeId, p_PropertyName,
+            PropertyAction{
+                N(controller_variable_bound_indicator), "",
+                ICON_LC_LINK, PropertyActionFlags::RowIndicator, 90,
+                [](const PropertyActionContext &p_Context) -> bool {
+                  return UiWidgetEditor::has_active_binding(
+                      p_Context.handle, p_Context.propertyName);
+                },
+                nullptr, nullptr});
+      }
+    }
+
     void initialize()
     {
 
@@ -1851,64 +1905,29 @@ namespace Low {
         }
       }
       {
-          /*
-          TypeEditor::register_action(
-              Renderer::Skeleton::type_id(),
-              TypeAction{
-                  N(skeleton_rename), "Rename",
-                  LOW_EDITOR_ICON_FILE_LOCKED,
-                  TypeActionFlags::ContextMenu, 100, nullptr, nullptr,
-                  [](const TypeActionContext &p_Context) {
-                    Renderer::Skeleton l_Skeleton = p_Context.handle;
-                  }});
-                  */
-      } {
-        TypeEditor::register_property_action(
-            Core::UI::Component::Text::type_id(), N(text),
-            PropertyAction{
-                N(bind_to_controller_variable),
-                "Bind to Controller Variable", ICON_LC_LINK,
-                PropertyActionFlags::ContextMenu, 100, nullptr,
-                nullptr, [](const PropertyActionContext &p_Context) {
-                  UiWidgetEditor::open_binding_popup(
-                      p_Context.handle, p_Context.propertyName);
+        /*
+        TypeEditor::register_action(
+            Renderer::Skeleton::type_id(),
+            TypeAction{
+                N(skeleton_rename), "Rename",
+                LOW_EDITOR_ICON_FILE_LOCKED,
+                TypeActionFlags::ContextMenu, 100, nullptr, nullptr,
+                [](const TypeActionContext &p_Context) {
+                  Renderer::Skeleton l_Skeleton = p_Context.handle;
                 }});
+                */
       }
-      {
-        TypeEditor::register_property_action(
-            Core::UI::Component::Text::type_id(), N(text),
-            PropertyAction{
-                N(break_controller_variable_binding), "Break Binding",
-                ICON_LC_LINK_2_OFF, PropertyActionFlags::ContextMenu,
-                110,
-                [](const PropertyActionContext &p_Context) -> bool {
-                  return UiWidgetEditor::has_active_binding(
-                      p_Context.handle, p_Context.propertyName);
-                },
-                nullptr,
-                [](const PropertyActionContext &p_Context) {
-                  Core::UI::WidgetAsset l_Asset =
-                      UiWidgetEditor::resolve_widget_asset(
-                          p_Context.handle);
-                  if (!l_Asset.is_alive()) {
-                    return;
-                  }
-                  l_Asset.clear_bindings(p_Context.handle,
-                                         p_Context.propertyName);
-                }});
-      }
-      {
-        TypeEditor::register_property_action(
-            Core::UI::Component::Text::type_id(), N(text),
-            PropertyAction{
-                N(controller_variable_bound_indicator), "",
-                ICON_LC_LINK, PropertyActionFlags::RowIndicator, 90,
-                [](const PropertyActionContext &p_Context) -> bool {
-                  return UiWidgetEditor::has_active_binding(
-                      p_Context.handle, p_Context.propertyName);
-                },
-                nullptr, nullptr});
-      }
+
+      register_ui_binding_option(Core::UI::Component::Text::type_id(),
+                                 N(text));
+      register_ui_binding_option(Core::UI::Component::Text::type_id(),
+                                 N(color));
+      register_ui_binding_option(
+          Core::UI::Component::Image::type_id(), N(texture));
+      register_ui_binding_option(
+          Core::UI::Component::Display::type_id(), N(pixel_position));
+      register_ui_binding_option(
+          Core::UI::Component::Display::type_id(), N(pixel_scale));
 
       Util::user_settings().register_setting_struct<UserCodeSettings>(
           N(low_editor_user_code_settings), "Code Settings",

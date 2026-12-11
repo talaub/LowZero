@@ -48,7 +48,7 @@ target_include_directories(LowCoreAnimation PRIVATE
 
 target_compile_definitions(LowCoreAnimation PRIVATE
   lowcore_EXPORTS
-  LOW_MODULE_NAME="lowcore"
+  LOW_MODULE_NAME=lowcore
   LOW_CORE_ANIMATION_INTERNAL
 )
 
@@ -89,7 +89,7 @@ target_include_directories(LowCorePhysics PRIVATE
 
 target_compile_definitions(LowCorePhysics PRIVATE
   lowcore_EXPORTS
-  LOW_MODULE_NAME="lowcore"
+  LOW_MODULE_NAME=lowcore
   LOW_CORE_PHYSICS_INTERNAL
 )
 
@@ -134,7 +134,7 @@ target_include_directories(LowCoreNavigation PRIVATE
 
 target_compile_definitions(LowCoreNavigation PRIVATE
   lowcore_EXPORTS
-  LOW_MODULE_NAME="lowcore"
+  LOW_MODULE_NAME=lowcore
   LOW_CORE_NAVIGATION_INTERNAL
 )
 
@@ -180,7 +180,7 @@ set(LOWCORE_INCLUDE_DIRS
 
 target_compile_definitions(LowCore PRIVATE
   lowcore_EXPORTS
-  LOW_MODULE_NAME="lowcore"
+  LOW_MODULE_NAME=lowcore
 )
 
 #include_directories(

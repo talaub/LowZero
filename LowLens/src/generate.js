@@ -122,10 +122,7 @@ function get_param_direction_override(p_Param) {
 function infer_param_direction(p_Param) {
   const l_Override = get_param_direction_override(p_Param);
   if (l_Override) return l_Override;
-  if (
-    is_const(p_Param.type) &&
-    (is_reference(p_Param.type) || is_pointer(p_Param.type))
-  )
+  if (is_const(p_Param.type) && (is_reference(p_Param.type) || is_pointer(p_Param.type)))
     return "in";
   if (is_reference(p_Param.type) || is_pointer(p_Param.type)) return "inout";
   return "";
@@ -161,15 +158,11 @@ function wrapper_name(p_ModuleName, p_Fn, p_Index) {
 }
 
 function qualified_wrapper_name(p_Fn) {
-  return p_Fn.namespace
-    ? `${p_Fn.namespace}::${p_Fn.wrapper_name}`
-    : p_Fn.wrapper_name;
+  return p_Fn.namespace ? `${p_Fn.namespace}::${p_Fn.wrapper_name}` : p_Fn.wrapper_name;
 }
 
 function native_function_pointer(p_Fn) {
-  const l_FullName = p_Fn.namespace
-    ? `${p_Fn.namespace}::${p_Fn.name}`
-    : p_Fn.name;
+  const l_FullName = p_Fn.namespace ? `${p_Fn.namespace}::${p_Fn.name}` : p_Fn.name;
   const l_Params = p_Fn.params.map((i_Param) => i_Param.type).join(", ");
   return `static_cast<${p_Fn.return_type} (*)(${l_Params})>(&${l_FullName})`;
 }
@@ -203,10 +196,7 @@ function needs_function_wrapper(p_Fn) {
     }
 
     const l_Direction = infer_param_direction(i_Param);
-    if (
-      l_Direction === "value" &&
-      (is_pointer(i_Param.type) || is_reference(i_Param.type))
-    ) {
+    if (l_Direction === "value" && (is_pointer(i_Param.type) || is_reference(i_Param.type))) {
       return true;
     }
   }
@@ -266,13 +256,9 @@ function generate_type_info(
   const l_ElementType = l_IsList ? get_list_element_type(p_Type) : "";
   const l_TypeForKind = l_IsList ? l_ElementType : p_Type;
   t += `${l_I}${p_VarName}.kind = Low::Core::Scripting::TypeKind::${get_type_kind(l_TypeForKind)};\n`;
-  const l_AsType = l_IsList
-    ? get_script_base_type(l_ElementType)
-    : get_script_base_type(p_Type);
+  const l_AsType = l_IsList ? get_script_base_type(l_ElementType) : get_script_base_type(p_Type);
   if (l_AsType) t += `${l_I}${p_VarName}.as_type = "${l_AsType}";\n`;
-  const l_ResolvedForReference = l_IsList
-    ? db.resolve_type(l_ElementType)
-    : l_Resolved;
+  const l_ResolvedForReference = l_IsList ? db.resolve_type(l_ElementType) : l_Resolved;
   if (l_ResolvedForReference.entry) {
     t += `${l_I}${p_VarName}.referenced_type = Low::Util::TypeIdentifier(N(${l_ResolvedForReference.entry.module}), N(${l_ResolvedForReference.entry.name}));\n`;
   }
@@ -285,26 +271,17 @@ function generate_type_info(
   const l_PtrLevel = get_pointer_level(p_Type);
   if (!l_IsList && p_EmitPointerLevel && l_PtrLevel > 0)
     t += `${l_I}${p_VarName}.pointer_level = ${l_PtrLevel};\n`;
-  if (
-    is_const(p_Type) &&
-    (is_reference(p_Type) || is_pointer(p_Type) || l_IsList)
-  ) {
+  if (is_const(p_Type) && (is_reference(p_Type) || is_pointer(p_Type) || l_IsList)) {
     t += `${l_I}${p_VarName}.constant = true;\n`;
   }
-  if (!l_IsList && is_reference(p_Type))
-    t += `${l_I}${p_VarName}.reference = true;\n`;
+  if (!l_IsList && is_reference(p_Type)) t += `${l_I}${p_VarName}.reference = true;\n`;
   return t;
 }
 
 function generate_parameter_type_info(p_VarName, p_Param, p_Indent) {
   const l_I = "  ".repeat(p_Indent);
   const l_Direction = infer_param_direction(p_Param);
-  let t = generate_type_info(
-    p_VarName,
-    p_Param.type,
-    p_Indent,
-    !is_pointer(p_Param.type),
-  );
+  let t = generate_type_info(p_VarName, p_Param.type, p_Indent, !is_pointer(p_Param.type));
 
   if (is_pointer(p_Param.type) || is_list_type(p_Param.type)) {
     t += `${l_I}${p_VarName}.reference = true;\n`;
@@ -340,13 +317,7 @@ function generate_function_registration(p_Fn) {
   t += `    l_FunctionInfo.is_property = ${p_Fn.is_property};\n`;
   t += `    l_FunctionInfo.ptr = (void*)${l_FunctionPtr};\n`;
   t += `\n`;
-  t += generate_type_info(
-    "l_FunctionInfo.return_type",
-    p_Fn.return_type,
-    2,
-    true,
-    true,
-  );
+  t += generate_type_info("l_FunctionInfo.return_type", p_Fn.return_type, 2, true, true);
 
   for (const i_Param of p_Fn.params) {
     t += `\n`;
@@ -358,10 +329,7 @@ function generate_function_registration(p_Fn) {
     t += `    }\n`;
   }
 
-  t += generate_visual_script_info(
-    p_Fn.macro_args.vs,
-    "l_FunctionInfo.visual_script_info",
-  );
+  t += generate_visual_script_info(p_Fn.macro_args.vs, "l_FunctionInfo.visual_script_info");
 
   t += `\n`;
   t += `    Low::Core::Scripting::register_function(l_FunctionInfo);\n`;
@@ -401,10 +369,7 @@ function wrapper_param_type(p_Param) {
   const l_BaseType = clean_type(p_Param.type);
 
   if (is_list_type(p_Param.type)) {
-    if (
-      l_Direction === "value" ||
-      (!is_reference(p_Param.type) && !is_pointer(p_Param.type))
-    ) {
+    if (l_Direction === "value" || (!is_reference(p_Param.type) && !is_pointer(p_Param.type))) {
       return "const CScriptArray &";
     }
     if (is_const(p_Param.type)) {
@@ -414,10 +379,7 @@ function wrapper_param_type(p_Param) {
   }
 
   if (is_string_type(p_Param.type)) {
-    if (
-      l_Direction === "value" ||
-      (!is_reference(p_Param.type) && !is_pointer(p_Param.type))
-    ) {
+    if (l_Direction === "value" || (!is_reference(p_Param.type) && !is_pointer(p_Param.type))) {
       return "std::string";
     }
     if (is_const(p_Param.type)) {
@@ -502,12 +464,7 @@ function wrapper_pre_call(p_Param) {
     if (l_Direction === "out") {
       return `  ${clean_type(p_Param.type)} ${list_wrapper_local_name(p_Param)};\n`;
     }
-    return generate_array_to_list(
-      p_Param.name,
-      p_Param.type,
-      list_wrapper_local_name(p_Param),
-      1,
-    );
+    return generate_array_to_list(p_Param.name, p_Param.type, list_wrapper_local_name(p_Param), 1);
   }
 
   if (!is_string_type(p_Param.type)) return "";
@@ -528,12 +485,7 @@ function wrapper_post_call(p_Param) {
     if (l_Direction !== "out" && l_Direction !== "inout") return "";
 
     const l_ArrayVar = `l_${p_Param.name}_Array`;
-    let t = generate_list_to_array(
-      list_wrapper_local_name(p_Param),
-      p_Param.type,
-      l_ArrayVar,
-      1,
-    );
+    let t = generate_list_to_array(list_wrapper_local_name(p_Param), p_Param.type, l_ArrayVar, 1);
     t += `  ${p_Param.name} = *${l_ArrayVar};\n`;
     t += `  ${l_ArrayVar}->Release();\n`;
     return t;
@@ -589,9 +541,7 @@ function generate_function_wrapper(p_Fn) {
   const l_Params = p_Fn.params
     .map((i_Param) => `${wrapper_param_type(i_Param)} ${i_Param.name}`)
     .join(", ");
-  const l_CallArgs = p_Fn.params
-    .map(wrapper_call_arg_with_conversions)
-    .join(", ");
+  const l_CallArgs = p_Fn.params.map(wrapper_call_arg_with_conversions).join(", ");
 
   let t = "";
   if (p_Fn.namespace) t += `namespace ${p_Fn.namespace} {\n`;
@@ -617,12 +567,7 @@ function generate_function_wrapper(p_Fn) {
     for (const i_Param of p_Fn.params) {
       t += wrapper_post_call(i_Param);
     }
-    t += generate_list_to_array(
-      "l_ReturnValue",
-      p_Fn.return_type,
-      "l_ReturnArray",
-      1,
-    );
+    t += generate_list_to_array("l_ReturnValue", p_Fn.return_type, "l_ReturnArray", 1);
     t += `  return l_ReturnArray;\n`;
   } else {
     t += `  ${p_Fn.return_type} l_ReturnValue = ${l_FullName}(${l_CallArgs});\n`;
@@ -685,10 +630,7 @@ function generate_enum_scripting_registration(p_Enum) {
   t += `    l_ScriptingInfo.identifier = ${l_HelperNs}::IDENTIFIER;\n`;
   t += `    l_ScriptingInfo.entry_name_ptr = (void*)&${l_HelperNs}::entry_name;\n`;
   t += `    l_ScriptingInfo.entry_value_ptr = (void*)&${l_HelperNs}::entry_value;\n`;
-  t += generate_visual_script_info(
-    p_Enum.macro_args.vs,
-    "l_ScriptingInfo.visual_script_info",
-  );
+  t += generate_visual_script_info(p_Enum.macro_args.vs, "l_ScriptingInfo.visual_script_info");
   t += `    Low::Core::Scripting::register_enum(l_ScriptingInfo);\n`;
   t += `  }\n`;
   return t;
@@ -715,7 +657,7 @@ function generate_enum_impl(p_Enum, p_ModuleName) {
     t += `    if (p_Value == ${l_FullType}::${i_Val.name}) return N(${i_Val.name});\n`;
   }
   t += `    LOW_ASSERT(false, "Could not find entry in enum ${p_Enum.name}.");\n`;
-  t += `    return N();\n`;
+  t += `    return Low::Util::Name();\n`;
   t += `  }\n\n`;
 
   // _entry_name (raw u8, for RTTI function pointer)
@@ -754,9 +696,7 @@ function generate_enum_impl(p_Enum, p_ModuleName) {
 // ---------------------------------------------------------------------------
 
 function full_struct_type(p_Struct) {
-  return p_Struct.namespace
-    ? `${p_Struct.namespace}::${p_Struct.name}`
-    : p_Struct.name;
+  return p_Struct.namespace ? `${p_Struct.namespace}::${p_Struct.name}` : p_Struct.name;
 }
 
 function struct_helper_namespace(p_Struct) {
@@ -824,7 +764,11 @@ function generate_struct_header_declarations(p_Struct, p_ApiMacro) {
   t += `  {\n`;
   t += `    const auto *l_Type = p_Node.find("struct_type");\n`;
   t += `    const auto *l_Fields = p_Node.find("fields");\n`;
-  t += `    if (!l_Type || !l_Fields || !l_Fields->is_dict()) return false;\n`;
+  if (p_Struct.fields.length === 0) {
+    t += `    if (!l_Type || (l_Fields && !l_Fields->is_null() && !l_Fields->is_dict())) return false;\n`;
+  } else {
+    t += `    if (!l_Type || !l_Fields || !l_Fields->is_dict()) return false;\n`;
+  }
   t += `    if (static_cast<u64>(l_Type->as<Low::Util::TypeIdentifier>()) !=\n`;
   t += `        static_cast<u64>(${l_FullType}Struct::IDENTIFIER)) return false;\n`;
   t += `    ${l_FullType}Struct::deserialize(p_Node, (void *)&p_Out);\n`;
@@ -838,11 +782,12 @@ function generate_struct_header_declarations(p_Struct, p_ApiMacro) {
 function generate_struct_field_serialization(p_Field) {
   const l_IsList = is_list_type(p_Field.type);
   const l_MaskElementType = get_enum_mask_element_type(p_Field.type);
-  const l_ElementType = l_IsList ? get_list_element_type(p_Field.type)
+  const l_ElementType = l_IsList
+    ? get_list_element_type(p_Field.type)
     : l_MaskElementType || p_Field.type;
   const l_Resolved = db.resolve_type(l_ElementType);
   const l_Value = `l_Instance.${p_Field.name}`;
-  let t = '';
+  let t = "";
 
   if (l_Resolved.kind === db.TypeKind.UNKNOWN) return t;
 
@@ -886,11 +831,12 @@ function generate_struct_field_serialization(p_Field) {
 function generate_struct_field_deserialization(p_Field) {
   const l_IsList = is_list_type(p_Field.type);
   const l_MaskElementType = get_enum_mask_element_type(p_Field.type);
-  const l_ElementType = l_IsList ? get_list_element_type(p_Field.type)
+  const l_ElementType = l_IsList
+    ? get_list_element_type(p_Field.type)
     : l_MaskElementType || p_Field.type;
   const l_Resolved = db.resolve_type(l_ElementType);
   const l_Value = `l_Instance.${p_Field.name}`;
-  let t = '';
+  let t = "";
 
   if (l_Resolved.kind === db.TypeKind.UNKNOWN) return t;
 
@@ -911,8 +857,8 @@ function generate_struct_field_deserialization(p_Field) {
     t += `      for (std::size_t i = 0; i < l_FieldNode->size(); ++i) {\n`;
     if (l_Resolved.kind === db.TypeKind.ENUM || l_Resolved.kind === db.TypeKind.HANDLE) {
       t += `        Low::Util::Serial::Node l_EntryNode = (*l_FieldNode)[i];\n`;
-      const l_Decode = l_Resolved.kind === db.TypeKind.ENUM
-        ? 'deserialize_enum' : 'deserialize_handle';
+      const l_Decode =
+        l_Resolved.kind === db.TypeKind.ENUM ? "deserialize_enum" : "deserialize_handle";
       t += `        ${l_Value}.push_back(static_cast<${l_ElementType}>(Low::Util::Serial::${l_Decode}(l_EntryNode)));\n`;
     } else {
       t += `        ${l_Value}.push_back((*l_FieldNode)[i].as<${l_ElementType}>());\n`;
@@ -920,8 +866,8 @@ function generate_struct_field_deserialization(p_Field) {
     t += `      }\n`;
   } else if (l_Resolved.kind === db.TypeKind.ENUM || l_Resolved.kind === db.TypeKind.HANDLE) {
     t += `      Low::Util::Serial::Node l_EntryNode = *l_FieldNode;\n`;
-    const l_Decode = l_Resolved.kind === db.TypeKind.ENUM
-      ? 'deserialize_enum' : 'deserialize_handle';
+    const l_Decode =
+      l_Resolved.kind === db.TypeKind.ENUM ? "deserialize_enum" : "deserialize_handle";
     t += `      ${l_Value} = static_cast<${p_Field.type}>(Low::Util::Serial::${l_Decode}(l_EntryNode));\n`;
   } else {
     t += `      ${l_Value} = l_FieldNode->as<${p_Field.type}>();\n`;
@@ -962,11 +908,16 @@ function generate_struct_impl(p_Struct, p_ModuleName) {
   t += `  }\n\n`;
 
   t += `  void deserialize(const Low::Util::Serial::Node& p_Node, void* p_Value) {\n`;
-  t += `    auto &l_Instance = *static_cast<${l_FullType} *>(p_Value);\n`;
-  t += `    const auto *l_Fields = p_Node.find("fields");\n`;
-  t += `    LOW_ASSERT(l_Fields && l_Fields->is_dict(), "Node is not a serialized struct");\n`;
-  for (const i_Field of p_Struct.fields) {
-    t += generate_struct_field_deserialization(i_Field);
+  if (p_Struct.fields.length === 0) {
+    t += `    (void)p_Node;\n`;
+    t += `    (void)p_Value;\n`;
+  } else {
+    t += `    auto &l_Instance = *static_cast<${l_FullType} *>(p_Value);\n`;
+    t += `    const auto *l_Fields = p_Node.find("fields");\n`;
+    t += `    LOW_ASSERT(l_Fields && l_Fields->is_dict(), "Node is not a serialized struct");\n`;
+    for (const i_Field of p_Struct.fields) {
+      t += generate_struct_field_deserialization(i_Field);
+    }
   }
   t += `  }\n\n`;
 
@@ -989,12 +940,7 @@ function generate_struct_impl(p_Struct, p_ModuleName) {
       t += `  }\n\n`;
     } else if (p_Struct.scripting && is_list_type(i_Field.type)) {
       t += `  CScriptArray *as_get_${i_Field.name}(const ${l_FullType} &p_Instance)\n  {\n`;
-      t += generate_list_to_array(
-        `p_Instance.${i_Field.name}`,
-        i_Field.type,
-        "l_Array",
-        2,
-      );
+      t += generate_list_to_array(`p_Instance.${i_Field.name}`, i_Field.type, "l_Array", 2);
       t += `    return l_Array;\n`;
       t += `  }\n\n`;
       t += `  void as_set_${i_Field.name}(${l_FullType} &p_Instance, const CScriptArray &p_Value)\n  {\n`;
@@ -1012,10 +958,7 @@ function generate_struct_impl(p_Struct, p_ModuleName) {
   } else {
     t += `  template <typename T>\n  constexpr bool has_equals()\n  {\n`;
     t += `    return ${p_Struct.fields
-      .map(
-        (i_Field) =>
-          `Low::Util::RTTI::IsEqualityComparable<decltype(T::${i_Field.name})>`,
-      )
+      .map((i_Field) => `Low::Util::RTTI::IsEqualityComparable<decltype(T::${i_Field.name})>`)
       .join(" && ")};\n  }\n\n`;
     t += `  template <typename T>\n  bool equals_impl(const T &l_A, const T &l_B)\n  {\n`;
     t += `    if constexpr (has_equals<T>()) {\n`;
@@ -1062,10 +1005,7 @@ function generate_struct_scripting_registration(p_Struct) {
   t += `    l_ScriptingInfo.copy_constructor = (void*)&${l_HelperNs}::as_copy_construct;\n`;
   t += `    l_ScriptingInfo.destructor = (void*)&${l_HelperNs}::as_destruct;\n`;
   t += `    l_ScriptingInfo.assign = (void*)&${l_HelperNs}::as_assign;\n`;
-  t += generate_visual_script_info(
-    p_Struct.macro_args.vs,
-    "l_ScriptingInfo.visual_script_info",
-  );
+  t += generate_visual_script_info(p_Struct.macro_args.vs, "l_ScriptingInfo.visual_script_info");
   t += `    Low::Core::Scripting::register_struct(l_ScriptingInfo);\n`;
   t += `  }\n`;
   return t;
@@ -1143,10 +1083,9 @@ function generate_struct_rtti_registration(p_Struct, p_ModuleName) {
     t += `      l_Field.getter = (void*)&${l_HelperNs}::get_${i_Field.name};\n`;
     t += `      l_Field.setter = (void*)&${l_HelperNs}::set_${i_Field.name};\n`;
     if (i_Field.macro_args.hideEditor) {
-      t += `      l_Field.hide_editor = true;\n`
-    }
-    else {
-      t += `      l_Field.hide_editor = false;\n`
+      t += `      l_Field.hide_editor = true;\n`;
+    } else {
+      t += `      l_Field.hide_editor = false;\n`;
     }
     if (p_Struct.scripting && is_string_type(i_Field.type)) {
       t += `      l_Field.scripting_getter = (void*)&${l_HelperNs}::as_get_${i_Field.name};\n`;
@@ -1200,15 +1139,15 @@ function generate_enum_header_declarations(p_ModuleName, p_Enum, p_ApiMacro) {
   t += `} // namespace ${p_Enum.name}Enum\n`;
   if (l_Ns) t += `} // ${l_Ns}\n`;
 
-  t += `namespace Low::Util::RTTI {\n`
-  t += `  template<>\n`
-  t += `  struct EnumTraits<${l_FullType}> {\n`
-  t += `    static Low::Util::TypeIdentifier identifier()\n`
-  t += `    {\n`
-  t += `      return Low::Util::TypeIdentifier(N(${p_ModuleName}), N(${p_Enum.name}));`
-  t += `    }\n`
-  t += `  };\n`
-  t += `}\n`
+  t += `namespace Low::Util::RTTI {\n`;
+  t += `  template<>\n`;
+  t += `  struct EnumTraits<${l_FullType}> {\n`;
+  t += `    static Low::Util::TypeIdentifier identifier()\n`;
+  t += `    {\n`;
+  t += `      return Low::Util::TypeIdentifier(N(${p_ModuleName}), N(${p_Enum.name}));`;
+  t += `    }\n`;
+  t += `  };\n`;
+  t += `}\n`;
 
   return t;
 }
@@ -1225,17 +1164,15 @@ function generate_struct_variant_header(p_StructVariant, p_ModuleName) {
   }
 
   // Resolve alternative types relative to the variant's namespace.
-  const l_FullTypes = l_Types.map(p_Type => {
-    if (p_Type.startsWith('::')) {
+  const l_FullTypes = l_Types.map((p_Type) => {
+    if (p_Type.startsWith("::")) {
       return p_Type.slice(2);
     }
 
-    return p_StructVariant.namespace
-      ? `${p_StructVariant.namespace}::${p_Type}`
-      : p_Type;
+    return p_StructVariant.namespace ? `${p_StructVariant.namespace}::${p_Type}` : p_Type;
   });
 
-  let t = '';
+  let t = "";
 
   t += `template <>\n`;
   t += `struct Low::Util::Serial::Converter<${l_FullType}, void>\n`;
@@ -1255,8 +1192,7 @@ function generate_struct_variant_header(p_StructVariant, p_ModuleName) {
   t += `                     ${l_FullType} &p_Out)\n`;
   t += `  {\n`;
   t += `    const auto *l_Type = p_Node.find("struct_type");\n`;
-  t += `    const auto *l_Fields = p_Node.find("fields");\n`;
-  t += `    if (!l_Type || !l_Fields || !l_Fields->is_dict()) return false;\n`;
+  t += `    if (!l_Type) return false;\n`;
   t += `\n`;
   t += `    const Low::Util::TypeIdentifier l_Identifier =\n`;
   t += `        l_Type->as<Low::Util::TypeIdentifier>();\n`;
@@ -1280,35 +1216,35 @@ function generate_struct_variant_header(p_StructVariant, p_ModuleName) {
   t += `  }\n`;
   t += `};\n\n`;
 
-  t += `namespace Low::Util::RTTI {\n`
-  t += `  template<>\n`
-  t += `  struct StructVariantTraits<${l_FullType}> {\n`
-  t += `    static Low::Util::TypeIdentifier identifier()\n`
-  t += `    {\n`
-  t += `      return Low::Util::TypeIdentifier(N(${p_ModuleName}), N(${p_StructVariant.name}));`
-  t += `    }\n`
-  t += `    static Low::Util::TypeIdentifier instance_type(const ${l_FullType} &p_Value)\n`
-  t += `    {\n`
+  t += `namespace Low::Util::RTTI {\n`;
+  t += `  template<>\n`;
+  t += `  struct StructVariantTraits<${l_FullType}> {\n`;
+  t += `    static Low::Util::TypeIdentifier identifier()\n`;
+  t += `    {\n`;
+  t += `      return Low::Util::TypeIdentifier(N(${p_ModuleName}), N(${p_StructVariant.name}));`;
+  t += `    }\n`;
+  t += `    static Low::Util::TypeIdentifier instance_type(const ${l_FullType} &p_Value)\n`;
+  t += `    {\n`;
   t += `      return std::visit([](const auto &p_ConcreteValue) -> Low::Util::TypeIdentifier {\n`;
   t += `        using T = std::decay_t<decltype(p_ConcreteValue)>;\n`;
   t += `        return Low::Util::RTTI::StructTraits<T>::identifier();\n`;
   t += `      }, p_Value);\n`;
-  t += `    }\n`
-  t += `    static void* data_ptr(${l_FullType} &p_Value)\n`
-  t += `    {\n`
+  t += `    }\n`;
+  t += `    static void* data_ptr(${l_FullType} &p_Value)\n`;
+  t += `    {\n`;
   t += `      return std::visit([](auto &p_ConcreteValue) -> void* {\n`;
   t += `        return &p_ConcreteValue;\n`;
   t += `      }, p_Value);\n`;
-  t += `    }\n`
-  t += `    static void fill_struct_identifiers(Low::Util::List<TypeIdentifier>& p_List)\n`
-  t += `    {\n`
+  t += `    }\n`;
+  t += `    static void fill_struct_identifiers(Low::Util::List<TypeIdentifier>& p_List)\n`;
+  t += `    {\n`;
   for (const i_Type of l_FullTypes) {
     t += `      p_List.push_back(StructTraits<${i_Type}>::identifier());\n`;
   }
-  t += `    }\n`
-  t += `    static bool emplace_by_identifier(${l_FullType} &p_Value,\n`
-  t += `                                      Low::Util::TypeIdentifier p_Identifier)\n`
-  t += `    {\n`
+  t += `    }\n`;
+  t += `    static bool emplace_by_identifier(${l_FullType} &p_Value,\n`;
+  t += `                                      Low::Util::TypeIdentifier p_Identifier)\n`;
+  t += `    {\n`;
   for (const i_Type of l_FullTypes) {
     t += `      if (static_cast<u64>(p_Identifier) ==\n`;
     t += `          static_cast<u64>(StructTraits<${i_Type}>::identifier()))\n`;
@@ -1317,20 +1253,19 @@ function generate_struct_variant_header(p_StructVariant, p_ModuleName) {
     t += `        return true;\n`;
     t += `      }\n`;
   }
-  t += `      return false;\n`
-  t += `    }\n`
-  t += `    static ${l_FullType} create_by_identifier(Low::Util::TypeIdentifier p_Identifier)\n`
-  t += `    {\n`
-  t += `      ${l_FullType} l_Instance;`
-  t += `      _LOW_ASSERT(emplace_by_identifier(l_Instance, p_Identifier));`
-  t += `      return l_Instance;`
-  t += `    }\n`
-  t += `  };\n`
-  t += `}\n`
+  t += `      return false;\n`;
+  t += `    }\n`;
+  t += `    static ${l_FullType} create_by_identifier(Low::Util::TypeIdentifier p_Identifier)\n`;
+  t += `    {\n`;
+  t += `      ${l_FullType} l_Instance;`;
+  t += `      _LOW_ASSERT(emplace_by_identifier(l_Instance, p_Identifier));`;
+  t += `      return l_Instance;`;
+  t += `    }\n`;
+  t += `  };\n`;
+  t += `}\n`;
 
   return t;
 }
-
 
 // p_Enums/p_Structs: all from one source header
 // p_Api: { macro, header } of the owning module, both optional
@@ -1376,9 +1311,7 @@ function generate_module_file(
   const l_RegFnName = `register_${p_ModuleName.toLowerCase()}`;
   const l_Functions = p_Functions.map((i_Fn, i_Index) => ({
     ...i_Fn,
-    wrapper_name: needs_function_wrapper(i_Fn)
-      ? wrapper_name(p_ModuleName, i_Fn, i_Index)
-      : "",
+    wrapper_name: needs_function_wrapper(i_Fn) ? wrapper_name(p_ModuleName, i_Fn, i_Index) : "",
     pointer_name: `${wrapper_name(p_ModuleName, i_Fn, i_Index)}_ptr`,
   }));
 
@@ -1400,9 +1333,7 @@ function generate_module_file(
   // the exact C++ signature so annotated and unannotated overloads can coexist.
   for (const i_Fn of l_Functions) {
     if (!i_Fn.scripting) continue;
-    t += i_Fn.wrapper_name
-      ? generate_function_wrapper(i_Fn)
-      : generate_function_pointer(i_Fn);
+    t += i_Fn.wrapper_name ? generate_function_wrapper(i_Fn) : generate_function_pointer(i_Fn);
     t += `\n`;
   }
 

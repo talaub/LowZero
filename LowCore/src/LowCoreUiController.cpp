@@ -2,6 +2,9 @@
 
 #include <algorithm>
 
+#include "LowCoreGameplaySystem.h"
+#include "LowCoreGameplaySystemInstance.h"
+#include "LowCoreRuntime.h"
 #include "LowUtil.h"
 #include "LowUtilAssert.h"
 #include "LowUtilLogger.h"
@@ -54,6 +57,10 @@ namespace Low {
             ControllerValue();
         new (ACCESSOR_TYPE_SOA_PTR(l_Handle, Controller, type,
                                    ControllerType)) ControllerType();
+        new (ACCESSOR_TYPE_SOA_PTR(
+            l_Handle, Controller, bound_gameplay_systems,
+            SINGLE_ARG(Low::Util::Map<Util::Name, Util::Name>)))
+            Low::Util::Map<Util::Name, Util::Name>();
         ACCESSOR_TYPE_SOA(l_Handle, Controller, name,
                           Low::Util::Name) = Low::Util::Name(0u);
 
@@ -210,6 +217,43 @@ namespace Low {
           };
           l_TypeInfo.properties[l_PropertyInfo.name] = l_PropertyInfo;
           // End property: type
+        }
+        {
+          // Property: bound_gameplay_systems
+          Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+          l_PropertyInfo.name = N(bound_gameplay_systems);
+          l_PropertyInfo.editorProperty = false;
+          l_PropertyInfo.dataOffset =
+              offsetof(Controller::Data, bound_gameplay_systems);
+          l_PropertyInfo.size =
+              sizeof(Controller::Data::bound_gameplay_systems);
+          l_PropertyInfo.containerType =
+              Low::Util::RTTI::ContainerType::NONE;
+          l_PropertyInfo.type =
+              Low::Util::RTTI::PropertyType::UNKNOWN;
+          l_PropertyInfo.handleType = 0;
+          l_PropertyInfo.get_return =
+              [](Low::Util::Handle p_Handle) -> void const * {
+            Controller l_Handle = p_Handle.get_id();
+            l_Handle.get_bound_gameplay_systems();
+            return (void *)&ACCESSOR_TYPE_SOA(
+                p_Handle, Controller, bound_gameplay_systems,
+                SINGLE_ARG(Low::Util::Map<Util::Name, Util::Name>));
+          };
+          l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                  const void *p_Data) -> void {
+            Controller l_Handle = p_Handle.get_id();
+            l_Handle.set_bound_gameplay_systems(
+                *(Low::Util::Map<Util::Name, Util::Name> *)p_Data);
+          };
+          l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                  void *p_Data) {
+            Controller l_Handle = p_Handle.get_id();
+            *((Low::Util::Map<Util::Name, Util::Name> *)p_Data) =
+                l_Handle.get_bound_gameplay_systems();
+          };
+          l_TypeInfo.properties[l_PropertyInfo.name] = l_PropertyInfo;
+          // End property: bound_gameplay_systems
         }
         {
           // Property: name
@@ -610,6 +654,37 @@ namespace Low {
         broadcast_observable(N(type));
       }
 
+      Low::Util::Map<Util::Name, Util::Name> &
+      Controller::get_bound_gameplay_systems() const
+      {
+        _LOW_ASSERT(is_alive());
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_bound_gameplay_systems
+        // LOW_CODEGEN::END::CUSTOM:GETTER_bound_gameplay_systems
+
+        return TYPE_SOA(
+            Controller, bound_gameplay_systems,
+            SINGLE_ARG(Low::Util::Map<Util::Name, Util::Name>));
+      }
+      void Controller::set_bound_gameplay_systems(
+          Low::Util::Map<Util::Name, Util::Name> &p_Value)
+      {
+        _LOW_ASSERT(is_alive());
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:PRESETTER_bound_gameplay_systems
+        // LOW_CODEGEN::END::CUSTOM:PRESETTER_bound_gameplay_systems
+
+        // Set new value
+        TYPE_SOA(Controller, bound_gameplay_systems,
+                 SINGLE_ARG(Low::Util::Map<Util::Name, Util::Name>)) =
+            p_Value;
+
+        // LOW_CODEGEN:BEGIN:CUSTOM:SETTER_bound_gameplay_systems
+        // LOW_CODEGEN::END::CUSTOM:SETTER_bound_gameplay_systems
+
+        broadcast_observable(N(bound_gameplay_systems));
+      }
+
       Low::Util::Name Controller::get_name() const
       {
         _LOW_ASSERT(is_alive());
@@ -678,6 +753,27 @@ namespace Low {
         if (is_script_controller()) {
           l_Instance.get_value().script.instance =
               get_value().script.sclass.spawn_instance(get_name());
+
+          for (const auto [i_Field, i_SystemName] :
+               get_bound_gameplay_systems()) {
+            GameplaySystemInstance i_SystemInstance =
+                find_first_gameplay_system_instance(i_SystemName);
+
+            if (!i_SystemInstance.is_alive()) {
+              continue;
+            }
+
+            GameplaySystem i_System =
+                i_SystemInstance.get_gameplay_system();
+
+            if (i_System.is_script()) {
+              l_Instance.get_value()
+                  .script.instance.set_member_handle(
+                      i_Field,
+                      i_SystemInstance.get_value().script.instance);
+            }
+          }
+
         } else {
           LOW_ASSERT(false, "Unsupported controller type.");
         }
@@ -729,6 +825,7 @@ namespace Low {
             p_Options.push_back(i_Option);
           }
           for (const auto i_Method : l_Class.get_methods()) {
+
             if (!i_Method.second.parameters.empty() ||
                 i_Method.second.return_type ==
                     Util::RTTI::PropertyType::UNKNOWN) {
@@ -752,7 +849,8 @@ namespace Low {
         u32 l_SlotIndex = 0;
         bool l_FoundIndex = false;
 
-        for (; !l_FoundIndex && l_PageIndex < ms_Pages.size();
+        for (; !l_FoundIndex &&
+               l_PageIndex < static_cast<u32>(ms_Pages.size());
              ++l_PageIndex) {
           for (l_SlotIndex = 0;
                l_SlotIndex < ms_Pages[l_PageIndex]->size;
@@ -792,7 +890,7 @@ namespace Low {
         ms_Pages.push_back(l_Page);
 
         ms_Capacity = l_Capacity + l_Page->size;
-        return ms_Pages.size() - 1;
+        return static_cast<u32>(ms_Pages.size() - 1);
       }
 
       bool Controller::get_page_for_index(const u32 p_Index,

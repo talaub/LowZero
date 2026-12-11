@@ -19,7 +19,7 @@ target_link_libraries(LowCliCore PUBLIC
 )
 
 target_compile_definitions(LowCliCore PRIVATE
-  LOW_MODULE_NAME="lowclicore"
+  LOW_MODULE_NAME=lowclicore
 )
 
 set_target_properties(LowCliCore PROPERTIES FOLDER "LowEngine/Tools")
