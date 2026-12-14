@@ -34,6 +34,7 @@ namespace Low {
             Low::Renderer::Texture texture;
             Low::Renderer::Material material;
             Low::Renderer::UiRenderObject render_object;
+            Low::Math::Color tint;
             Low::Core::UI::Element element;
             Low::Util::UniqueId unique_id;
             bool dirty;
@@ -161,6 +162,9 @@ namespace Low {
           Low::Renderer::UiRenderObject get_render_object() const;
           void
           set_render_object(Low::Renderer::UiRenderObject p_Value);
+
+          Low::Math::Color get_tint() const;
+          void set_tint(Low::Math::Color p_Value);
 
           Low::Core::UI::Element get_element() const;
           void set_element(Low::Core::UI::Element p_Value);

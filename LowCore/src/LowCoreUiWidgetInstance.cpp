@@ -97,6 +97,10 @@ namespace Low {
             get_root().destroy_with_hierarchy();
           }
 
+          if (get_controller_instance().is_alive()) {
+            get_controller_instance().destroy();
+          }
+
           for (WidgetInstance i_Instance : get_widgets()) {
             i_Instance.destroy();
           }

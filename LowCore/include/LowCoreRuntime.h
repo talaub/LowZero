@@ -7,6 +7,13 @@
 
 namespace Low {
   namespace Core {
+    /**
+     * @brief Checks wether playmode is currently active. Always true
+     * for final builds.
+     *
+     * @return <code>true</code> if we are in playmode,
+     * <code>false</code> if we are in editing mode
+     */
     LOW_FUNCTION(scripting, bind_namespace = "Runtime",
                  vs = (category = "Runtime",
                        title = "Is in playmode?"))

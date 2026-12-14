@@ -96,6 +96,8 @@ namespace Low {
 
           l_Handle.set_dirty(true);
 
+          l_Handle.set_tint(Math::Color(1, 1, 1, 1));
+
           p_Element.observe(N(canvas), l_Handle);
           // LOW_CODEGEN::END::CUSTOM:MAKE
 
@@ -296,6 +298,39 @@ namespace Low {
             l_TypeInfo.properties[l_PropertyInfo.name] =
                 l_PropertyInfo;
             // End property: render_object
+          }
+          {
+            // Property: tint
+            Low::Util::RTTI::PropertyInfo l_PropertyInfo;
+            l_PropertyInfo.name = N(tint);
+            l_PropertyInfo.editorProperty = true;
+            l_PropertyInfo.dataOffset = offsetof(Image::Data, tint);
+            l_PropertyInfo.size = sizeof(Image::Data::tint);
+            l_PropertyInfo.containerType =
+                Low::Util::RTTI::ContainerType::NONE;
+            l_PropertyInfo.type =
+                Low::Util::RTTI::PropertyType::COLOR;
+            l_PropertyInfo.handleType = 0;
+            l_PropertyInfo.get_return =
+                [](Low::Util::Handle p_Handle) -> void const * {
+              Image l_Handle = p_Handle.get_id();
+              l_Handle.get_tint();
+              return (void *)&ACCESSOR_TYPE_SOA(p_Handle, Image, tint,
+                                                Low::Math::Color);
+            };
+            l_PropertyInfo.set = [](Low::Util::Handle p_Handle,
+                                    const void *p_Data) -> void {
+              Image l_Handle = p_Handle.get_id();
+              l_Handle.set_tint(*(Low::Math::Color *)p_Data);
+            };
+            l_PropertyInfo.get = [](Low::Util::Handle p_Handle,
+                                    void *p_Data) {
+              Image l_Handle = p_Handle.get_id();
+              *((Low::Math::Color *)p_Data) = l_Handle.get_tint();
+            };
+            l_TypeInfo.properties[l_PropertyInfo.name] =
+                l_PropertyInfo;
+            // End property: tint
           }
           {
             // Property: element
@@ -499,6 +534,7 @@ namespace Low {
           if (get_render_object().is_alive()) {
             l_Handle.set_render_object(get_render_object());
           }
+          l_Handle.set_tint(get_tint());
           l_Handle.set_dirty(is_dirty());
 
           // LOW_CODEGEN:BEGIN:CUSTOM:DUPLICATE
@@ -527,6 +563,7 @@ namespace Low {
         {
           _LOW_ASSERT(is_alive());
 
+          p_Node["tint"] = get_tint();
           p_Node["_unique_id"] = Low::Util::U64Id{get_unique_id()};
 
           // LOW_CODEGEN:BEGIN:CUSTOM:SERIALIZER
@@ -564,6 +601,9 @@ namespace Low {
           Image l_Handle =
               Image::make(p_Creator.get_id(), l_HandleUniqueId);
 
+          if (p_Node["tint"]) {
+            l_Handle.set_tint(p_Node["tint"].as<Low::Math::Color>());
+          }
           if (p_Node["unique_id"]) {
             l_Handle.set_unique_id(
                 p_Node["unique_id"].as<Low::Util::UniqueId>());
@@ -738,6 +778,36 @@ namespace Low {
           // LOW_CODEGEN::END::CUSTOM:SETTER_render_object
 
           broadcast_observable(N(render_object));
+        }
+
+        Low::Math::Color Image::get_tint() const
+        {
+          _LOW_ASSERT(is_alive());
+
+          // LOW_CODEGEN:BEGIN:CUSTOM:GETTER_tint
+          // LOW_CODEGEN::END::CUSTOM:GETTER_tint
+
+          return TYPE_SOA(Image, tint, Low::Math::Color);
+        }
+        void Image::set_tint(Low::Math::Color p_Value)
+        {
+          _LOW_ASSERT(is_alive());
+
+          // LOW_CODEGEN:BEGIN:CUSTOM:PRESETTER_tint
+          // LOW_CODEGEN::END::CUSTOM:PRESETTER_tint
+
+          if (get_tint() != p_Value) {
+            // Set dirty flags
+            mark_dirty();
+
+            // Set new value
+            TYPE_SOA(Image, tint, Low::Math::Color) = p_Value;
+
+            // LOW_CODEGEN:BEGIN:CUSTOM:SETTER_tint
+            // LOW_CODEGEN::END::CUSTOM:SETTER_tint
+
+            broadcast_observable(N(tint));
+          }
         }
 
         Low::Core::UI::Element Image::get_element() const

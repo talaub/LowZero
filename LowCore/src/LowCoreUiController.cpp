@@ -2,9 +2,6 @@
 
 #include <algorithm>
 
-#include "LowCoreGameplaySystem.h"
-#include "LowCoreGameplaySystemInstance.h"
-#include "LowCoreRuntime.h"
 #include "LowUtil.h"
 #include "LowUtilAssert.h"
 #include "LowUtilLogger.h"
@@ -16,6 +13,8 @@
 
 // LOW_CODEGEN:BEGIN:CUSTOM:SOURCE_CODE
 
+#include "LowCoreGameplaySystemInstance.h"
+#include "LowCoreRuntime.h"
 // LOW_CODEGEN::END::CUSTOM:SOURCE_CODE
 
 namespace Low {

@@ -169,7 +169,7 @@ namespace Low {
     GameplaySystemInstance
     find_first_gameplay_system_instance(const Util::Name p_Name)
     {
-      for (u32 i = g_GameModeStack.size() - 1; i >= 0; --i) {
+      for (int i = g_GameModeStack.size() - 1; i >= 0; --i) {
         GameModeEntry &i_Entry = g_GameModeStack[i];
 
         for (GameplaySystemInstance i_Instance :

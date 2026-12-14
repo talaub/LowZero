@@ -1050,44 +1050,54 @@ namespace Low {
                 }
 
                 if (l_DataNode["bindings"]) {
-                  Util::List<BindingOption> l_Options;
-                  l_Asset.get_controller().fill_binding_options(
-                      l_Options);
-                  for (auto it = l_DataNode["bindings"].begin();
-                       it != l_DataNode["bindings"].end(); ++it) {
-                    Util::Serial::Node &i_Node = (*it).value;
+                  if (!l_Asset.get_controller().is_alive()) {
+                    LOW_LOG_WARN
+                        << "Widget asset '" << l_Asset.get_name()
+                        << "' contains binding information but a "
+                           "controller could not be loaded for it."
+                        << LOW_LOG_END;
+                  } else {
+                    Util::List<BindingOption> l_Options;
+                    l_Asset.get_controller().fill_binding_options(
+                        l_Options);
+                    for (auto it = l_DataNode["bindings"].begin();
+                         it != l_DataNode["bindings"].end(); ++it) {
+                      Util::Serial::Node &i_Node = (*it).value;
 
-                    BindingDescription i_Binding;
-                    i_Binding.local_id =
-                        i_Node["local_id"].as<Util::U64Id>();
-                    i_Binding.propertyName =
-                        i_Node["property_name"].as<Util::Name>();
-                    i_Binding.memberName =
-                        i_Node["member_name"].as<Util::Name>();
-                    i_Binding.componentType =
-                        i_Node["component_type"]
-                            .as<Util::TypeIdentifier>();
+                      BindingDescription i_Binding;
+                      i_Binding.local_id =
+                          i_Node["local_id"].as<Util::U64Id>();
+                      i_Binding.propertyName =
+                          i_Node["property_name"].as<Util::Name>();
+                      i_Binding.memberName =
+                          i_Node["member_name"].as<Util::Name>();
+                      i_Binding.componentType =
+                          i_Node["component_type"]
+                              .as<Util::TypeIdentifier>();
 
-                    bool i_BindingFound = false;
-                    for (const BindingOption &i_Option : l_Options) {
-                      if (i_Option.name == i_Binding.memberName) {
-                        i_BindingFound = true;
-                        i_Binding.type = i_Option.type;
-                        break;
+                      bool i_BindingFound = false;
+                      for (const BindingOption &i_Option :
+                           l_Options) {
+                        if (i_Option.name == i_Binding.memberName) {
+                          i_BindingFound = true;
+                          i_Binding.type = i_Option.type;
+                          break;
+                        }
                       }
-                    }
 
-                    if (i_BindingFound) {
-                      l_Asset.get_bindings().push_back(i_Binding);
-                    } else {
-                      LOW_LOG_WARN << "Failed to load binding '"
-                                   << i_Binding.propertyName << " -> "
-                                   << i_Binding.memberName
-                                   << "' for the UI widget "
-                                   << l_Asset.get_name()
-                                   << " because the member could not "
-                                      "be found on the controller."
-                                   << LOW_LOG_END;
+                      if (i_BindingFound) {
+                        l_Asset.get_bindings().push_back(i_Binding);
+                      } else {
+                        LOW_LOG_WARN
+                            << "Failed to load binding '"
+                            << i_Binding.propertyName << " -> "
+                            << i_Binding.memberName
+                            << "' for the UI widget "
+                            << l_Asset.get_name()
+                            << " because the member could not "
+                               "be found on the controller."
+                            << LOW_LOG_END;
+                      }
                     }
                   }
                 }

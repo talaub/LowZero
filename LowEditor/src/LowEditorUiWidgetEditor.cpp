@@ -243,8 +243,18 @@ namespace Low {
               }
               */
 
-              l_DraggedElement.get_display().set_parent(
-                  p_Element.get_display());
+              bool l_Own = false;
+              for (auto i_D = p_Element.get_display(); i_D.is_alive();
+                   i_D = i_D.get_parent()) {
+                l_Own |= i_D == l_DraggedElement.get_display();
+              }
+              if (!l_Own) {
+                l_DraggedElement.get_display().set_parent(
+                    p_Element.get_display());
+              } else {
+                LOW_LOG_ERROR << "Don't create circular references."
+                              << LOW_LOG_END;
+              }
             }
           }
 
@@ -567,7 +577,8 @@ namespace Low {
                 (u64 *)&m_CreateWidget);
 
             if (Gui::AddButton("Create")) {
-              if (m_CreateWidget.is_alive()) {
+              if (m_CreateWidget.is_alive() &&
+                  m_CreateWidget != m_Handle) {
                 Util::AssetManager::load_sync(m_CreateWidget);
                 Core::UI::WidgetInstance l_NewInstance =
                     m_CreateWidget.spawn_instance(
@@ -665,7 +676,7 @@ namespace Low {
                 create_local_controller();
               }
             }
-          } else {
+          } else if (m_SelectedElement.is_alive()) {
             bool l_HasLayout = m_SelectedElement.has_component(
                 Core::UI::Component::Layout::type_id());
             if (Gui::ToggleButtonSimple("Layout##Layouttoggle",

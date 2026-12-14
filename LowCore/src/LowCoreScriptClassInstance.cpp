@@ -1035,8 +1035,15 @@ namespace Low {
 
         asIScriptObject *l_Object = (asIScriptObject *)get_ptr();
 
-        const int l_PropertyIndex =
-            l_Class.get_members()[p_MemberName].index;
+        auto l_MemberPos = l_Class.get_members().find(p_MemberName);
+
+        if (l_MemberPos == l_Class.get_members().end()) {
+          p_Value = nullptr;
+          p_Size = 0;
+          return;
+        }
+
+        const int l_PropertyIndex = l_MemberPos->second.index;
 
         void *l_DataAdr =
             l_Object->GetAddressOfProperty(l_PropertyIndex);

@@ -239,6 +239,10 @@ types:
         handle: true
         skip_deserialization: true
         skip_serialization: true
+      tint:
+        editor_editable: true
+        type: Low::Math::Color
+        dirty_flag: dirty
 
   Text:
     ui_component: true

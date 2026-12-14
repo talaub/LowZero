@@ -59,6 +59,7 @@ namespace Low {
 
                 i_RenderObject.set_material(i_Image.get_material());
                 i_RenderObject.set_texture(i_Image.get_texture());
+                i_RenderObject.set_color(i_Image.get_tint());
 
                 i_Image.set_render_object(i_RenderObject);
 

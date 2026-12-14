@@ -821,6 +821,7 @@ namespace Low {
                   i_RenderObject, i_Canvas, i_GpuSubmesh);
 
               i_DrawCommand.set_texture(i_RenderObject.get_texture());
+              i_DrawCommand.set_color(i_RenderObject.get_color());
 
               if (!i_DrawCommand.get_material().is_alive()) {
                 i_DrawCommand.set_material(
@@ -890,6 +891,7 @@ namespace Low {
             i_DrawCommand.set_rotation2D(
                 i_RenderObject.get_rotation2D());
             i_DrawCommand.set_uv_rect(i_RenderObject.get_uv_rect());
+            i_DrawCommand.set_color(i_RenderObject.get_color());
 
             UiDrawCommandUpload i_Upload;
             i_Upload.position = i_DrawCommand.get_position();
