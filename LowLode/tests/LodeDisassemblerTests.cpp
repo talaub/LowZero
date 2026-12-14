@@ -1,0 +1,29 @@
+#include <gtest/gtest.h>
+
+#include "LodeChunk.h"
+
+TEST(Disassembler, AddsTwoConstants)
+{
+  // Arrange: build the chunk for "2 + 3"
+  Lode::ChunkBuilder l_Builder;
+
+  const u16 l_Two = l_Builder.add_constant(2);
+  const u16 l_Three = l_Builder.add_constant(3);
+
+  l_Builder.emit_op(Lode::Op::PushConst, 1, 1);
+  l_Builder.emit_operand_16(l_Two);
+  l_Builder.emit_op(Lode::Op::PushConst, 1, 5);
+  l_Builder.emit_operand_16(l_Three);
+  l_Builder.emit_op(Lode::Op::AddInt, 1, 3);
+  l_Builder.emit_op(Lode::Op::Return, 1, 1);
+
+  // Act
+  Low::Util::StringBuilder l_Out;
+  Lode::disassemble(l_Builder.build(), l_Out);
+
+  // Assert
+  EXPECT_STREQ(l_Out.get().c_str(), "00000  PushConst 0  ; 2\n"
+                                    "00003  PushConst 1  ; 3\n"
+                                    "00006  AddInt\n"
+                                    "00007  Return\n");
+}

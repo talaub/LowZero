@@ -1,0 +1,13 @@
+#pragma once
+
+#include "LowMath.h"
+
+namespace Lode {
+  enum class Op : u8
+  {
+    PushConst,
+    AddInt,
+    SubInt,
+    Return
+  };
+}

@@ -85,6 +85,12 @@ set(CLI11_PRECOMPILED ON CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 add_subdirectory(CLI11)
 
+if (LOW_BUILD_TESTS)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+  add_subdirectory(googletest)
+endif()
+
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)  # makes ALL targets compile with -fPIC on non-Windows
 
 # Some FreeType trees export 'freetype' (lowercase). Provide the alias msdfgen expects:

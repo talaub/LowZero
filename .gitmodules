@@ -79,3 +79,6 @@
 [submodule "LowDependencies/tracy"]
 	path = LowDependencies/tracy
 	url = https://github.com/wolfpld/tracy.git
+[submodule "LowDependencies/googletest"]
+	path = LowDependencies/googletest
+	url = https://github.com/google/googletest.git

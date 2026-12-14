@@ -9,6 +9,11 @@ option(LOW_RUNTIME_SHADER_COMPILATION
 option(LOW_VULKAN_VALIDATION "Enable the Vulkan validation layers" ON)
 option(LOW_HIDE_CONSOLE "Hide the console window of lowder" OFF)
 
+option(LOW_BUILD_TESTS "Build the engine tests" OFF)
+if (LOW_BUILD_TESTS)
+  enable_testing()
+endif()
+
 SET(LOW_ENABLE_PROFILING ON)
 
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
@@ -181,6 +186,7 @@ endfunction()
 add_subdirectory(LowDependencies)
 add_subdirectory(LowMath)
 add_subdirectory(LowUtil)
+add_subdirectory(LowLode)
 add_subdirectory(LowGui)
 add_subdirectory(LowRenderer)
 add_subdirectory(LowRenderer2)
