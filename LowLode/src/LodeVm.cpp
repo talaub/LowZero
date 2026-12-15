@@ -16,22 +16,25 @@ namespace Lode {
     return stack[--stack_ptr];
   }
 
-  void Vm::start(Fiber &p_Fiber, const u32 p_ChunkIndex)
+  void Vm::push_frame(Fiber &p_Fiber, const u32 p_ChunkIndex)
   {
     const Chunk &l_Chunk = chunks[p_ChunkIndex];
 
-    _LOW_ASSERT((p_Fiber.stack_ptr + l_Chunk.local_count) <
+    const u32 l_ExtraSlots =
+        l_Chunk.local_slots - l_Chunk.param_slots;
+
+    _LOW_ASSERT((p_Fiber.stack_ptr + l_ExtraSlots) <
                 Fiber::STACK_SIZE);
 
     Frame l_Frame;
-    l_Frame.stack_begin = p_Fiber.stack_ptr;
+    l_Frame.stack_begin = p_Fiber.stack_ptr - l_Chunk.param_slots;
     l_Frame.chunk_index = p_ChunkIndex;
 
-    for (u16 i = p_Fiber.stack_ptr;
-         i < p_Fiber.stack_ptr + l_Chunk.local_count; ++i) {
+    for (u32 i = p_Fiber.stack_ptr;
+         i < p_Fiber.stack_ptr + l_ExtraSlots; ++i) {
       p_Fiber.stack[i] = 0;
     }
-    p_Fiber.stack_ptr += l_Chunk.local_count;
+    p_Fiber.stack_ptr += l_ExtraSlots;
 
     p_Fiber.frames.push_back(l_Frame);
   }
@@ -47,7 +50,25 @@ namespace Lode {
       switch (i_Op) {
       case Op::Return: {
         i_ptr++;
-        return RunResult::Ok;
+        _LOW_ASSERT(
+            (p_Fiber.stack_ptr - p_Fiber.cur_frame().stack_begin) >=
+            i_Chunk.return_slots);
+        for (u32 i = 0; i < i_Chunk.return_slots; ++i) {
+          p_Fiber.stack[p_Fiber.cur_frame().stack_begin + i] =
+              p_Fiber
+                  .stack[(p_Fiber.stack_ptr - i_Chunk.return_slots) +
+                         i];
+        }
+
+        p_Fiber.stack_ptr =
+            p_Fiber.cur_frame().stack_begin + i_Chunk.return_slots;
+
+        p_Fiber.frames.pop_back();
+
+        if (p_Fiber.frames.empty()) {
+          return RunResult::Ok;
+        }
+        break;
       }
       case Op::PushConst: {
         i_ptr++;
@@ -115,6 +136,14 @@ namespace Lode {
         const i32 rhs = static_cast<i32>(p_Fiber.pop_stack());
         const i32 lhs = static_cast<i32>(p_Fiber.pop_stack());
         p_Fiber.push_stack(static_cast<u64>(lhs < rhs));
+        break;
+      }
+      case Op::Call: {
+        i_ptr++;
+        const u16 i_ChunkIndex = i_Chunk.parse_u16(i_ptr);
+        i_ptr += 2;
+        _LOW_ASSERT(i_ChunkIndex < chunks.size());
+        push_frame(p_Fiber, static_cast<u32>(i_ChunkIndex));
         break;
       }
       default: {

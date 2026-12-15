@@ -7,6 +7,37 @@
 namespace Lode {
 
   ChunkBuilder &
+  ChunkBuilder::add_parameter_by_bytes(const u32 p_ByteCount)
+  {
+    u32 l_SlotCount = p_ByteCount / static_cast<u32>(sizeof(u64));
+    if (p_ByteCount % static_cast<u32>(sizeof(u64))) {
+      l_SlotCount++;
+    }
+    return add_parameter(l_SlotCount);
+  }
+  ChunkBuilder &ChunkBuilder::add_parameter(const u32 p_SlotCount)
+  {
+    m_Chunk.param_slots += p_SlotCount;
+    m_Chunk.local_slots += p_SlotCount;
+    return *this;
+  }
+
+  ChunkBuilder &
+  ChunkBuilder::add_return_by_bytes(const u32 p_ByteCount)
+  {
+    u32 l_SlotCount = p_ByteCount / static_cast<u32>(sizeof(u64));
+    if (p_ByteCount % static_cast<u32>(sizeof(u64))) {
+      l_SlotCount++;
+    }
+    return add_return(l_SlotCount);
+  }
+  ChunkBuilder &ChunkBuilder::add_return(const u32 p_SlotCount)
+  {
+    m_Chunk.return_slots += p_SlotCount;
+    return *this;
+  }
+
+  ChunkBuilder &
   ChunkBuilder::insert_label(const Low::Util::String &p_Name)
   {
     _LOW_ASSERT(!has_label(p_Name));
@@ -102,7 +133,7 @@ namespace Lode {
 
   ChunkBuilder &ChunkBuilder::add_local(const u32 p_Count)
   {
-    m_Chunk.local_count += p_Count;
+    m_Chunk.local_slots += p_Count;
     return *this;
   }
 
@@ -254,6 +285,15 @@ namespace Lode {
         p_Out.append(l_Separator);
         p_Out.append("; ");
         write_offset(i + i_Offset, p_Out);
+        break;
+      }
+      case Op::Call: {
+        p_Out.append("Call");
+        ++i;
+        p_Out.append(" ");
+        const u16 i_Idx = p_Chunk.parse_u16(i);
+        p_Out.append(i_Idx);
+        i += 2;
         break;
       }
       default: {

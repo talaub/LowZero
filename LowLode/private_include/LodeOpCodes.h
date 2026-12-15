@@ -13,6 +13,7 @@ namespace Lode {
     StoreLocal,
     Jump,
     JumpZero,
-    LessInt
+    LessInt,
+    Call
   };
 }

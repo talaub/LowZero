@@ -20,7 +20,10 @@ namespace Lode {
     Low::Util::List<u8> code;
     Low::Util::List<InstInfo> infos;
 
-    u32 local_count = 0;
+    u32 param_slots = 0;
+    u32 return_slots = 0;
+
+    u32 local_slots = 0;
 
     [[nodiscard]] u16 parse_u16(const u32 p_Offset) const;
     [[nodiscard]] i16 parse_i16(const u32 p_Offset) const;
@@ -38,6 +41,12 @@ namespace Lode {
     };
 
     [[nodiscard]] u16 add_constant(const u64 p_Value);
+
+    ChunkBuilder &add_parameter_by_bytes(const u32 p_ByteCount);
+    ChunkBuilder &add_parameter(const u32 p_SlotCount);
+
+    ChunkBuilder &add_return_by_bytes(const u32 p_ByteCount);
+    ChunkBuilder &add_return(const u32 p_SlotCount);
 
     ChunkBuilder &add_local(const u32 p_Count = 1);
 
