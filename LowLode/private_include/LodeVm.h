@@ -14,9 +14,25 @@ namespace Lode {
     u32 stack_begin = 0;
   };
 
+  enum class ErrorKind
+  {
+    None,
+    StackOverflow
+  };
+
+  struct Error
+  {
+    ErrorKind kind = ErrorKind::None;
+    u32 chunk_index = 0;
+    u32 instruction_offset = 0;
+  };
+
   struct Fiber
   {
     static constexpr u32 STACK_SIZE = 1024;
+    static constexpr u32 MAX_FRAMES = 1024;
+
+    Error error;
 
     Low::Util::Array<u64, STACK_SIZE> stack;
     int stack_ptr = 0;
@@ -30,6 +46,11 @@ namespace Lode {
 
     void push_stack(const u64 p_Value);
     [[nodiscard]] u64 pop_stack();
+
+    [[nodiscard]] inline bool has_error() const
+    {
+      return error.kind != ErrorKind::None;
+    }
   };
 
   enum class RunResult
@@ -44,6 +65,6 @@ namespace Lode {
     Low::Util::List<Chunk> chunks;
 
     [[nodiscard]] RunResult run(Fiber &p_Fiber);
-    void push_frame(Fiber &p_Fiber, const u32 p_ChunkIndex);
+    bool push_frame(Fiber &p_Fiber, const u32 p_ChunkIndex);
   };
 } // namespace Lode

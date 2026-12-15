@@ -331,3 +331,32 @@ TEST(Vm, Fib)
 
   EXPECT_EQ(l_MathResult, 55);
 }
+
+TEST(Vm, InfiniteRecursion)
+{
+  Lode::ChunkBuilder l_FuncBuilder;
+  Lode::ChunkBuilder l_MainBuilder;
+
+  {
+    l_FuncBuilder.emit_op(Lode::Op::Call, 1, 1);
+    l_FuncBuilder.emit_operand_u16(1);
+
+    l_FuncBuilder.emit_op(Lode::Op::Return, 1, 3);
+  }
+
+  {
+    l_MainBuilder.emit_op(Lode::Op::Call, 1, 1);
+    l_MainBuilder.emit_operand_u16(1);
+    l_MainBuilder.emit_op(Lode::Op::Return, 1, 1);
+  }
+
+  Lode::Vm vm;
+  vm.chunks.push_back(l_MainBuilder.build());
+  vm.chunks.push_back(l_FuncBuilder.build());
+
+  Lode::Fiber fiber;
+  vm.push_frame(fiber, 0);
+
+  const Lode::RunResult l_Result = vm.run(fiber);
+  EXPECT_EQ(l_Result, Lode::RunResult::Error);
+}

@@ -16,15 +16,20 @@ namespace Lode {
     return stack[--stack_ptr];
   }
 
-  void Vm::push_frame(Fiber &p_Fiber, const u32 p_ChunkIndex)
+  bool Vm::push_frame(Fiber &p_Fiber, const u32 p_ChunkIndex)
   {
     const Chunk &l_Chunk = chunks[p_ChunkIndex];
 
     const u32 l_ExtraSlots =
         l_Chunk.local_slots - l_Chunk.param_slots;
 
-    _LOW_ASSERT((p_Fiber.stack_ptr + l_ExtraSlots) <
-                Fiber::STACK_SIZE);
+    if ((p_Fiber.stack_ptr + l_ExtraSlots) >= Fiber::STACK_SIZE) {
+      return false;
+    }
+
+    if (p_Fiber.frames.size() >= Fiber::MAX_FRAMES) {
+      return false;
+    }
 
     Frame l_Frame;
     l_Frame.stack_begin = p_Fiber.stack_ptr - l_Chunk.param_slots;
@@ -37,10 +42,15 @@ namespace Lode {
     p_Fiber.stack_ptr += l_ExtraSlots;
 
     p_Fiber.frames.push_back(l_Frame);
+
+    return true;
   }
 
   RunResult Vm::run(Fiber &p_Fiber)
   {
+    if (p_Fiber.has_error()) {
+      return RunResult::Error;
+    }
     while (true) {
       const Chunk &i_Chunk = chunks[p_Fiber.cur_frame().chunk_index];
       u32 &i_ptr = p_Fiber.cur_frame().i_ptr;
@@ -139,11 +149,18 @@ namespace Lode {
         break;
       }
       case Op::Call: {
+        const u32 i_InstOffset = i_ptr;
         i_ptr++;
         const u16 i_ChunkIndex = i_Chunk.parse_u16(i_ptr);
         i_ptr += 2;
         _LOW_ASSERT(i_ChunkIndex < chunks.size());
-        push_frame(p_Fiber, static_cast<u32>(i_ChunkIndex));
+        if (!push_frame(p_Fiber, static_cast<u32>(i_ChunkIndex))) {
+          p_Fiber.error.kind = ErrorKind::StackOverflow;
+          p_Fiber.error.chunk_index = p_Fiber.cur_frame().chunk_index;
+          p_Fiber.error.instruction_offset = i_InstOffset;
+
+          return RunResult::Error;
+        }
         break;
       }
       default: {
