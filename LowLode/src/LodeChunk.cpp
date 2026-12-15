@@ -5,6 +5,79 @@
 #include "LowUtilString.h"
 
 namespace Lode {
+
+  ChunkBuilder &
+  ChunkBuilder::insert_label(const Low::Util::String &p_Name)
+  {
+    _LOW_ASSERT(!has_label(p_Name));
+
+    Label &l_Label = find_or_create_label(p_Name);
+    l_Label.inserted = true;
+    l_Label.offset = m_Chunk.code.size();
+
+    return *this;
+  }
+
+  ChunkBuilder &
+  ChunkBuilder::emit_label_offset(const Low::Util::String &p_Name)
+  {
+    Label &l_Label = find_or_create_label(p_Name);
+    l_Label.patch_offsets.push_back(m_Chunk.code.size());
+
+    emit_operand_i16(0);
+
+    return *this;
+  }
+
+  void ChunkBuilder::patch_labels()
+  {
+    for (const Label &i_Label : m_Labels) {
+      _LOW_ASSERT(i_Label.inserted);
+      for (const u32 i_PatchOffset : i_Label.patch_offsets) {
+
+        const i32 i_Offset32 =
+            static_cast<i32>(i_Label.offset - (i_PatchOffset + 2));
+
+        _LOW_ASSERT(i_Offset32 <= LOW_INT16_MAX &&
+                    i_Offset32 >= LOW_INT16_MIN);
+
+        const i16 i_Offset = static_cast<i16>(i_Offset32);
+
+        u8 low = static_cast<u8>(i_Offset & 0xFF);
+        u8 high = static_cast<u8>(i_Offset >> 8);
+
+        m_Chunk.code[i_PatchOffset] = high;
+        m_Chunk.code[i_PatchOffset + 1] = low;
+      }
+    }
+  }
+
+  bool ChunkBuilder::has_label(const Low::Util::String &p_Name) const
+  {
+    for (const ChunkBuilder::Label &i_Label : m_Labels) {
+      if (i_Label.name == p_Name) {
+        return i_Label.inserted;
+      }
+    }
+    return false;
+  }
+
+  ChunkBuilder::Label &
+  ChunkBuilder::find_or_create_label(const Low::Util::String &p_Name)
+  {
+    for (ChunkBuilder::Label &i_Label : m_Labels) {
+      if (i_Label.name == p_Name) {
+        return i_Label;
+      }
+    }
+
+    Label l_Label;
+    l_Label.name = p_Name;
+    m_Labels.push_back(l_Label);
+
+    return m_Labels.back();
+  }
+
   u16 Chunk::parse_u16(const u32 p_Offset) const
   {
     _LOW_ASSERT(p_Offset <= static_cast<u32>(code.size() - 2));
@@ -15,6 +88,24 @@ namespace Lode {
     return (u16{high} << 8) | low;
   }
 
+  i16 Chunk::parse_i16(const u32 p_Offset) const
+  {
+    _LOW_ASSERT(p_Offset <= static_cast<u32>(code.size() - 2));
+
+    const u8 high = code[p_Offset];
+    const u8 low = code[p_Offset + 1];
+
+    const u16 l_Value = (u16{high} << 8) | low;
+
+    return static_cast<i16>(l_Value);
+  }
+
+  ChunkBuilder &ChunkBuilder::add_local(const u32 p_Count)
+  {
+    m_Chunk.local_count += p_Count;
+    return *this;
+  }
+
   u16 ChunkBuilder::add_constant(const u64 p_Value)
   {
     _LOW_ASSERT(m_Chunk.constants.size() < LOW_UINT16_MAX);
@@ -22,8 +113,9 @@ namespace Lode {
     return static_cast<u16>(m_Chunk.constants.size() - 1);
   }
 
-  void ChunkBuilder::emit_op(const Op p_Operation, const u32 p_Line,
-                             const u32 p_Column)
+  ChunkBuilder &ChunkBuilder::emit_op(const Op p_Operation,
+                                      const u32 p_Line,
+                                      const u32 p_Column)
   {
     m_Chunk.code.push_back(static_cast<u8>(p_Operation));
 
@@ -40,15 +132,30 @@ namespace Lode {
                    l_Info.col) {
       m_Chunk.infos.push_back(l_Info);
     }
+
+    return *this;
   }
 
-  void ChunkBuilder::emit_operand_16(const u16 p_Value)
+  ChunkBuilder &ChunkBuilder::emit_operand_u16(const u16 p_Value)
   {
     u8 low = static_cast<u8>(p_Value & 0xFF);
     u8 high = static_cast<u8>(p_Value >> 8);
 
     m_Chunk.code.push_back(high);
     m_Chunk.code.push_back(low);
+
+    return *this;
+  }
+
+  ChunkBuilder &ChunkBuilder::emit_operand_i16(const i16 p_Value)
+  {
+    u8 low = static_cast<u8>(p_Value & 0xFF);
+    u8 high = static_cast<u8>(p_Value >> 8);
+
+    m_Chunk.code.push_back(high);
+    m_Chunk.code.push_back(low);
+
+    return *this;
   }
 
   static void write_offset(const u32 p_Offset,
@@ -87,6 +194,11 @@ namespace Lode {
         p_Out.append("; ").append(p_Chunk.constants[i_Idx]);
         break;
       }
+      case Op::LessInt: {
+        p_Out.append("LessInt");
+        ++i;
+        break;
+      }
       case Op::AddInt: {
         p_Out.append("AddInt");
         ++i;
@@ -100,6 +212,48 @@ namespace Lode {
       case Op::Return: {
         p_Out.append("Return");
         ++i;
+        break;
+      }
+      case Op::LoadLocal: {
+        p_Out.append("LoadLocal");
+        ++i;
+        p_Out.append(" ");
+        const u16 i_Idx = p_Chunk.parse_u16(i);
+        p_Out.append(i_Idx);
+        i += 2;
+        break;
+      }
+      case Op::StoreLocal: {
+        p_Out.append("StoreLocal");
+        ++i;
+        p_Out.append(" ");
+        const u16 i_Idx = p_Chunk.parse_u16(i);
+        p_Out.append(i_Idx);
+        i += 2;
+        break;
+      }
+      case Op::Jump: {
+        p_Out.append("Jump");
+        ++i;
+        p_Out.append(" ");
+        const i16 i_Offset = p_Chunk.parse_i16(i);
+        i += 2;
+        p_Out.append(i_Offset);
+        p_Out.append(l_Separator);
+        p_Out.append("; ");
+        write_offset(i + i_Offset, p_Out);
+        break;
+      }
+      case Op::JumpZero: {
+        p_Out.append("JumpZero");
+        ++i;
+        p_Out.append(" ");
+        const i16 i_Offset = p_Chunk.parse_i16(i);
+        i += 2;
+        p_Out.append(i_Offset);
+        p_Out.append(l_Separator);
+        p_Out.append("; ");
+        write_offset(i + i_Offset, p_Out);
         break;
       }
       default: {

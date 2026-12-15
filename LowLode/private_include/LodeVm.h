@@ -44,5 +44,6 @@ namespace Lode {
     Low::Util::List<Chunk> chunks;
 
     [[nodiscard]] RunResult run(Fiber &p_Fiber);
+    void start(Fiber &p_Fiber, const u32 p_ChunkIndex);
   };
 } // namespace Lode

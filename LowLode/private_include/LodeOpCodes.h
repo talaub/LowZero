@@ -8,6 +8,11 @@ namespace Lode {
     PushConst,
     AddInt,
     SubInt,
-    Return
+    Return,
+    LoadLocal,
+    StoreLocal,
+    Jump,
+    JumpZero,
+    LessInt
   };
 }

@@ -24,6 +24,8 @@
 #define LOW_UINT8_MIN 0u
 #define LOW_UINT16_MAX std::numeric_limits<uint16_t>::max()
 #define LOW_UINT16_MIN 0u
+#define LOW_INT16_MAX std::numeric_limits<int16_t>::max()
+#define LOW_INT16_MIN std::numeric_limits<int16_t>::min()
 #define LOW_SHORT_MAX std::numeric_limits<short>::max()
 #define LOW_SHORT_MIN std::numeric_limits<short>::min()
 #define LOW_INT_MAX std::numeric_limits<int>::max()
@@ -60,6 +62,7 @@
 
 typedef uint8_t u8;
 typedef uint16_t u16;
+typedef int16_t i16;
 typedef uint32_t u32;
 typedef uint64_t u64;
 typedef int32_t i32;

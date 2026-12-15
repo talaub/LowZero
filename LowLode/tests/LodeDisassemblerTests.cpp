@@ -11,9 +11,9 @@ TEST(Disassembler, AddsTwoConstants)
   const u16 l_Three = l_Builder.add_constant(3);
 
   l_Builder.emit_op(Lode::Op::PushConst, 1, 1);
-  l_Builder.emit_operand_16(l_Two);
+  l_Builder.emit_operand_u16(l_Two);
   l_Builder.emit_op(Lode::Op::PushConst, 1, 5);
-  l_Builder.emit_operand_16(l_Three);
+  l_Builder.emit_operand_u16(l_Three);
   l_Builder.emit_op(Lode::Op::AddInt, 1, 3);
   l_Builder.emit_op(Lode::Op::Return, 1, 1);
 

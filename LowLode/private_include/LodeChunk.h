@@ -20,25 +20,54 @@ namespace Lode {
     Low::Util::List<u8> code;
     Low::Util::List<InstInfo> infos;
 
+    u32 local_count = 0;
+
     [[nodiscard]] u16 parse_u16(const u32 p_Offset) const;
+    [[nodiscard]] i16 parse_i16(const u32 p_Offset) const;
   };
 
   struct ChunkBuilder
   {
+
+    struct Label
+    {
+      Low::Util::String name;
+      u32 offset = 0;
+      bool inserted = false;
+      Low::Util::List<u32> patch_offsets;
+    };
+
     [[nodiscard]] u16 add_constant(const u64 p_Value);
 
-    void emit_op(const Op p_Operation, const u32 p_Line,
-                 const u32 p_Column);
+    ChunkBuilder &add_local(const u32 p_Count = 1);
 
-    void emit_operand_16(const u16 p_Value);
+    ChunkBuilder &emit_op(const Op p_Operation, const u32 p_Line,
+                          const u32 p_Column);
+
+    ChunkBuilder &emit_operand_u16(const u16 p_Value);
+    ChunkBuilder &emit_operand_i16(const i16 p_Value);
+
+    ChunkBuilder &emit_label_offset(const Low::Util::String &p_Label);
+
+    ChunkBuilder &insert_label(const Low::Util::String &p_Label);
 
     [[nodiscard]] Chunk &build()
     {
+      patch_labels();
       return m_Chunk;
     }
 
   private:
     Chunk m_Chunk;
+
+    Low::Util::List<Label> m_Labels;
+
+    void patch_labels();
+
+    [[nodiscard]] Label &
+    find_or_create_label(const Low::Util::String &p_Name);
+    [[nodiscard]] bool
+    has_label(const Low::Util::String &p_Name) const;
   };
 
   void disassemble(const Chunk &p_Chunk,
