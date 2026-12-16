@@ -296,6 +296,15 @@ namespace Lode {
         i += 2;
         break;
       }
+      case Op::NativeCall: {
+        p_Out.append("NativeCall");
+        ++i;
+        p_Out.append(" ");
+        const u16 i_Idx = p_Chunk.parse_u16(i);
+        p_Out.append(i_Idx);
+        i += 2;
+        break;
+      }
       default: {
         _LOW_ASSERT(false);
       }

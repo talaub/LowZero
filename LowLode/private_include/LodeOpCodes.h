@@ -14,6 +14,7 @@ namespace Lode {
     Jump,
     JumpZero,
     LessInt,
-    Call
+    Call,
+    NativeCall
   };
 }

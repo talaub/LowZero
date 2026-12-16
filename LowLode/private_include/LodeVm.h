@@ -17,7 +17,8 @@ namespace Lode {
   enum class ErrorKind
   {
     None,
-    StackOverflow
+    StackOverflow,
+    Native
   };
 
   struct Error
@@ -53,6 +54,36 @@ namespace Lode {
     }
   };
 
+  struct Vm;
+  struct NativeFunction;
+
+  struct NativeContext
+  {
+    NativeContext(const NativeFunction &p_Native, Fiber &p_Fiber)
+        : fiber(p_Fiber), native(p_Native)
+    {
+    }
+
+    [[nodiscard]] u64 read_arg_slot(const u32 p_Slot) const;
+    void write_return_slot(const u32 p_Slot, const u64 p_Value);
+
+    Fiber &fiber;
+    u32 args_start = 0;
+    const NativeFunction &native;
+
+    void raise_error();
+  };
+
+  using NativeFn = void (*)(NativeContext &);
+
+  struct NativeFunction
+  {
+    Low::Util::String name;
+    NativeFn fn = nullptr;
+    u32 param_slots = 0;
+    u32 return_slots = 0;
+  };
+
   enum class RunResult
   {
     Ok,
@@ -63,8 +94,12 @@ namespace Lode {
   struct Vm
   {
     Low::Util::List<Chunk> chunks;
+    Low::Util::List<NativeFunction> natives;
+
+    [[nodiscard]] u32 register_native(const NativeFunction &p_Native);
 
     [[nodiscard]] RunResult run(Fiber &p_Fiber);
     bool push_frame(Fiber &p_Fiber, const u32 p_ChunkIndex);
   };
+
 } // namespace Lode

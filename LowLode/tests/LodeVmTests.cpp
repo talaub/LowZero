@@ -360,3 +360,99 @@ TEST(Vm, InfiniteRecursion)
   const Lode::RunResult l_Result = vm.run(fiber);
   EXPECT_EQ(l_Result, Lode::RunResult::Error);
 }
+
+int add(int x, int y)
+{
+  return x + y;
+}
+
+void add_wrapper(Lode::NativeContext &context)
+{
+  const int x = static_cast<int>(context.read_arg_slot(0));
+  const int y = static_cast<int>(context.read_arg_slot(1));
+
+  const int result = add(x, y);
+
+  context.write_return_slot(0, static_cast<u64>(result));
+}
+
+TEST(Vm, NativeCall)
+{
+  Lode::ChunkBuilder l_MainBuilder;
+
+  const u16 l_Val = l_MainBuilder.add_constant(21);
+  const u16 l_Val2 = l_MainBuilder.add_constant(12);
+
+  Lode::Vm vm;
+
+  Lode::NativeFunction l_Native;
+  l_Native.name = "add(int, int)";
+  l_Native.fn = &add_wrapper;
+  l_Native.param_slots = 2;
+  l_Native.return_slots = 1;
+
+  const u16 l_NativeIndex = vm.register_native(l_Native);
+
+  {
+    l_MainBuilder.add_return(1);
+    l_MainBuilder.emit_op(Lode::Op::PushConst, 1, 1);
+    l_MainBuilder.emit_operand_u16(l_Val);
+    l_MainBuilder.emit_op(Lode::Op::PushConst, 1, 1);
+    l_MainBuilder.emit_operand_u16(l_Val2);
+    l_MainBuilder.emit_op(Lode::Op::NativeCall, 1, 1);
+    l_MainBuilder.emit_operand_u16(l_NativeIndex);
+    l_MainBuilder.emit_op(Lode::Op::Return, 1, 1);
+  }
+
+  vm.chunks.push_back(l_MainBuilder.build());
+
+  Lode::Fiber fiber;
+  vm.push_frame(fiber, 0);
+
+  const Lode::RunResult l_Result = vm.run(fiber);
+  EXPECT_EQ(l_Result, Lode::RunResult::Ok);
+
+  const i32 l_MathResult = static_cast<i32>(fiber.pop_stack());
+
+  EXPECT_EQ(l_MathResult, 33);
+}
+
+void failing_wrapper(Lode::NativeContext &context)
+{
+  context.raise_error();
+}
+
+TEST(Vm, NativeError)
+{
+  Lode::ChunkBuilder l_MainBuilder;
+
+  const u16 l_Val = l_MainBuilder.add_constant(21);
+
+  Lode::Vm vm;
+
+  Lode::NativeFunction l_Native;
+  l_Native.name = "failing(int)";
+  l_Native.fn = &failing_wrapper;
+  l_Native.param_slots = 1;
+  l_Native.return_slots = 1;
+
+  const u16 l_NativeIndex = vm.register_native(l_Native);
+
+  {
+    l_MainBuilder.add_return(1);
+    l_MainBuilder.emit_op(Lode::Op::PushConst, 1, 1);
+    l_MainBuilder.emit_operand_u16(l_Val);
+    l_MainBuilder.emit_op(Lode::Op::NativeCall, 1, 1);
+    l_MainBuilder.emit_operand_u16(l_NativeIndex);
+    l_MainBuilder.emit_op(Lode::Op::Return, 1, 1);
+  }
+
+  vm.chunks.push_back(l_MainBuilder.build());
+
+  Lode::Fiber fiber;
+  vm.push_frame(fiber, 0);
+
+  const Lode::RunResult l_Result = vm.run(fiber);
+  EXPECT_EQ(l_Result, Lode::RunResult::Error);
+  EXPECT_EQ(fiber.error.kind, Lode::ErrorKind::Native);
+}

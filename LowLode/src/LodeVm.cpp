@@ -3,6 +3,26 @@
 #include "LowUtilAssert.h"
 
 namespace Lode {
+  u64 NativeContext::read_arg_slot(const u32 p_Slot) const
+  {
+    _LOW_ASSERT(p_Slot < native.param_slots);
+
+    return fiber.stack[args_start + p_Slot];
+  }
+
+  void NativeContext::write_return_slot(const u32 p_Slot,
+                                        const u64 p_Value)
+  {
+    _LOW_ASSERT(p_Slot < native.return_slots);
+
+    fiber.stack[args_start + native.param_slots + p_Slot] = p_Value;
+  }
+
+  void NativeContext::raise_error()
+  {
+    fiber.error.kind = ErrorKind::Native;
+  }
+
   void Fiber::push_stack(const u64 p_Value)
   {
     _LOW_ASSERT(stack_ptr < STACK_SIZE);
@@ -14,6 +34,16 @@ namespace Lode {
     _LOW_ASSERT(stack_ptr > 0);
 
     return stack[--stack_ptr];
+  }
+
+  u32 Vm::register_native(const NativeFunction &p_Native)
+  {
+    for (const NativeFunction &i_Native : natives) {
+      _LOW_ASSERT(i_Native.name != p_Native.name);
+    }
+    natives.push_back(p_Native);
+
+    return natives.size() - 1;
   }
 
   bool Vm::push_frame(Fiber &p_Fiber, const u32 p_ChunkIndex)
@@ -161,6 +191,48 @@ namespace Lode {
 
           return RunResult::Error;
         }
+        break;
+      }
+      case Op::NativeCall: {
+        const u32 i_InstOffset = i_ptr;
+        i_ptr++;
+        const u16 i_NativeIndex = i_Chunk.parse_u16(i_ptr);
+        i_ptr += 2;
+        _LOW_ASSERT(i_NativeIndex < natives.size());
+
+        NativeContext i_Context(natives[i_NativeIndex], p_Fiber);
+
+        _LOW_ASSERT(p_Fiber.stack_ptr >=
+                    i_Context.native.param_slots);
+
+        i_Context.args_start =
+            p_Fiber.stack_ptr - i_Context.native.param_slots;
+
+        if (p_Fiber.stack_ptr + i_Context.native.return_slots >
+            Fiber::STACK_SIZE) {
+          p_Fiber.error.kind = ErrorKind::StackOverflow;
+          p_Fiber.error.chunk_index = p_Fiber.cur_frame().chunk_index;
+          p_Fiber.error.instruction_offset = i_InstOffset;
+
+          return RunResult::Error;
+        }
+
+        i_Context.native.fn(i_Context);
+        if (p_Fiber.has_error()) {
+          p_Fiber.error.chunk_index = p_Fiber.cur_frame().chunk_index;
+          p_Fiber.error.instruction_offset = i_InstOffset;
+          return RunResult::Error;
+        }
+
+        for (u32 i = 0; i < i_Context.native.return_slots; ++i) {
+          p_Fiber.stack[i_Context.args_start + i] =
+              p_Fiber.stack[i_Context.args_start +
+                            i_Context.native.param_slots + i];
+        }
+
+        p_Fiber.stack_ptr =
+            i_Context.args_start + i_Context.native.return_slots;
+
         break;
       }
       default: {
