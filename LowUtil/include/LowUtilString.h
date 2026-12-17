@@ -20,6 +20,13 @@ namespace Low {
       {
         m_String = p_S;
       }
+
+      StringBuilder &operator=(Util::StringView p_S)
+      {
+        m_String = p_S;
+        return *this;
+      }
+
       LOW_EXPORT StringBuilder &append(String p_String);
       LOW_EXPORT StringBuilder &append(const char *p_String);
       LOW_EXPORT StringBuilder &append(float p_Float);
