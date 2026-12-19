@@ -60,6 +60,11 @@ namespace Lode {
     {
       return kind != TokenKind::Unknown;
     }
+
+    inline u32 end() const
+    {
+      return start + length;
+    }
   };
 
   void tokenize(const Low::Util::String &p_Input,

@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "LodeDiagnostics.h"
-#include "LodeNameTable.h".h "
+#include "LodeNameTable.h"
 #include "LowUtilString.h"
 #include "LowUtilContainers.h"
 

@@ -25,7 +25,12 @@ namespace Lode {
   {
     UnterminatedBlockComment,
     UnrecognizedToken,
-    UnexpectedToken
+    UnexpectedToken,
+    ExpectedExpression,
+    ExpectedName,
+    ExpectedType,
+    ExpectedBlock,
+    ExpectedDeclaration
   };
 
   struct Diagnostic

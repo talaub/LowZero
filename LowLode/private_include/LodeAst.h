@@ -212,6 +212,11 @@ namespace Lode {
       return static_cast<NodeKind>(detail.index());
     }
 
+    u32 end() const
+    {
+      return start + length;
+    }
+
     template <typename T> const T &as() const
     {
       const T *l_Detail = std::get_if<T>(&detail);
