@@ -1,0 +1,290 @@
+#include "LodeCompiler.h"
+
+#include "LodeAst.h"
+#include "LodeChecker.h"
+#include "LodeChunk.h"
+#include "LodeDiagnostics.h"
+#include "LodeLineMap.h"
+#include "LodeOpCodes.h"
+#include "LodeOperators.h"
+#include "LodeTypes.h"
+#include "LodeVm.h"
+#include "LowMath.h"
+#include "LowUtilAssert.h"
+#include "LowUtilContainers.h"
+
+namespace Lode {
+
+  struct Compiler
+  {
+    const Ast &ast;
+    const CheckResult &check;
+    Vm &vm;
+    Low::Util::List<Diagnostic> &diagnostics;
+    LineMap line_map;
+
+    u32 first_chunk = 0;
+
+    ChunkBuilder builder;
+    Low::Util::List<u32> symbol_slots; // indexed by SymbolId.index
+    u32 next_slot = 0;
+
+    Compiler(const Low::Util::StringView p_Code, const Ast &p_Ast,
+             const CheckResult &p_Check, Vm &p_Vm,
+             Low::Util::List<Diagnostic> &p_Diagnostics)
+        : ast(p_Ast), check(p_Check), vm(p_Vm),
+          diagnostics(p_Diagnostics), line_map(p_Code),
+          first_chunk(static_cast<u32>(p_Vm.chunks.size()))
+    {
+    }
+
+    void emit(const Op p_Op, const NodeId p_NodeId)
+    {
+      const LineCol l_LineCol =
+          line_map.locate(ast.get(p_NodeId).start);
+
+      builder.emit_op(p_Op, l_LineCol.line, l_LineCol.col);
+    }
+
+    void compile_all()
+    {
+      const Node &l_Root = ast.get(ast.root);
+
+      switch (l_Root.kind()) {
+      case NodeKind::SourceFile: {
+        const SourceFile &l_File = l_Root.as<SourceFile>();
+        for (const NodeId i_Node : ast.get_children(l_File.items)) {
+          if (ast.get(i_Node).kind() == NodeKind::FuncDecl) {
+            compile_function(i_Node);
+          } else {
+            make_diagnostic(DiagnosticsCode::Unsupported, i_Node);
+          }
+        }
+        break;
+      }
+      case NodeKind::FuncDecl: {
+        compile_function(ast.root);
+        break;
+      }
+      default:
+        make_diagnostic(DiagnosticsCode::Unsupported, ast.root);
+        break;
+      }
+    }
+
+    void set_slot(const SymbolId p_SymbolId, const u32 p_Slot)
+    {
+      if (p_SymbolId.index >= symbol_slots.size()) {
+        symbol_slots.resize(p_SymbolId.index + 1);
+      }
+      symbol_slots[p_SymbolId.index] = p_Slot;
+    }
+
+    u32 slot_of(const SymbolId p_SymbolId)
+    {
+      _LOW_ASSERT(p_SymbolId.index < symbol_slots.size());
+      return symbol_slots[p_SymbolId.index];
+    }
+
+    void compile_function(const NodeId p_NodeId)
+    {
+      // Resetting
+      builder = ChunkBuilder();
+      symbol_slots.clear();
+      next_slot = 0;
+
+      const Node &l_Node = ast.get(p_NodeId);
+      const FuncDecl &l_Decl = l_Node.as<FuncDecl>();
+
+      for (const NodeId i_ParamNodeId :
+           ast.get_children(l_Decl.parameters)) {
+        // TODO: Currently hardcoded to 1 slot
+        builder.add_parameter(1);
+        const SymbolId i_SymbolId =
+            check.node_symbols[i_ParamNodeId.index];
+        set_slot(i_SymbolId, next_slot);
+        ++next_slot;
+      }
+
+      const FunctionSignature &l_Signature =
+          check.symbols.get_function(
+              check.node_functions[p_NodeId.index]);
+
+      if (l_Signature.return_type != g_TypeVoid) {
+        // TODO: Currently hardcoded
+        builder.add_return(1);
+      }
+
+      if (l_Decl.body.is_valid()) {
+        compile_block(l_Decl.body);
+      }
+
+      emit(Op::Return, p_NodeId);
+
+      _LOW_ASSERT(check.node_functions[p_NodeId.index].index ==
+                  vm.chunks.size() - first_chunk);
+      vm.chunks.push_back(builder.build());
+    }
+
+    void compile_block(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      const StmtBlock &l_Block = l_Node.as<StmtBlock>();
+
+      for (const NodeId i_NodeId :
+           ast.get_children(l_Block.statements)) {
+        compile_statement(i_NodeId);
+      }
+    }
+
+    void compile_statement(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+
+      switch (l_Node.kind()) {
+      case NodeKind::ReturnStmt: {
+        const ReturnStmt &l_Return = l_Node.as<ReturnStmt>();
+        if (l_Return.value.is_valid()) {
+          compile_expression(l_Return.value);
+        }
+        emit(Op::Return, p_NodeId);
+        break;
+      }
+      case NodeKind::VarDecl: {
+        const VarDecl &l_Decl = l_Node.as<VarDecl>();
+
+        if (l_Decl.initializer.is_valid()) {
+          compile_expression(l_Decl.initializer);
+        } else {
+          const u16 l_Constant =
+              builder.add_constant(static_cast<u64>(0));
+          emit(Op::PushConst, p_NodeId);
+          builder.emit_operand_u16(l_Constant);
+        }
+
+        // TODO: Harcoded to size 1
+        builder.add_local(1);
+
+        const u32 l_Slot = next_slot++;
+        set_slot(check.node_symbols[p_NodeId.index], l_Slot);
+        emit(Op::StoreLocal, p_NodeId);
+        builder.emit_operand_u16(static_cast<u16>(l_Slot));
+
+      } break;
+      default: {
+        compile_expression(p_NodeId);
+        if (check.node_types[p_NodeId.index] != g_TypeVoid) {
+          // TODO: Pop more often based on expression slot size
+          emit(Op::Pop, p_NodeId);
+        }
+        break;
+      }
+      }
+    }
+
+    void compile_expression(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+
+      switch (l_Node.kind()) {
+      case NodeKind::IntLiteralExpr: {
+        const IntLiteralExpr l_Expr = l_Node.as<IntLiteralExpr>();
+        const u16 l_Constant =
+            builder.add_constant(static_cast<u64>(l_Expr.value));
+        emit(Op::PushConst, p_NodeId);
+        builder.emit_operand_u16(l_Constant);
+        break;
+      }
+      case NodeKind::IdentifierExpr: {
+        emit(Op::LoadLocal, p_NodeId);
+        builder.emit_operand_u16(static_cast<u16>(
+            slot_of(check.node_symbols[p_NodeId.index])));
+        break;
+      }
+      case NodeKind::UnaryExpr: {
+        const UnaryExpr l_Expr = l_Node.as<UnaryExpr>();
+        compile_expression(l_Expr.operand);
+        const UnaryOpEntry *l_Entry = find_unary_op(
+            l_Expr.op, check.node_types[l_Expr.operand.index]);
+        _LOW_ASSERT(l_Entry);
+
+        emit(l_Entry->instruction, p_NodeId);
+        break;
+      }
+      case NodeKind::BinaryExpr: {
+        const BinaryExpr l_Expr = l_Node.as<BinaryExpr>();
+        compile_expression(l_Expr.lhs);
+        compile_expression(l_Expr.rhs);
+
+        const BinaryOpEntry *l_Entry = find_binary_op(
+            l_Expr.op, check.node_types[l_Expr.lhs.index],
+            check.node_types[l_Expr.rhs.index]);
+        _LOW_ASSERT(l_Entry);
+
+        emit(l_Entry->instruction, p_NodeId);
+        break;
+      }
+      case NodeKind::CallExpr: {
+        const CallExpr l_Expr = l_Node.as<CallExpr>();
+        for (const NodeId i_Arg :
+             ast.get_children(l_Expr.arguments)) {
+          compile_expression(i_Arg);
+        }
+        const FunctionId l_FunctionId =
+            check.node_functions[p_NodeId.index];
+        _LOW_ASSERT(first_chunk + l_FunctionId.index <
+                    LOW_UINT16_MAX);
+
+        emit(Op::Call, p_NodeId);
+        builder.emit_operand_u16(
+            static_cast<u16>(first_chunk + l_FunctionId.index));
+        break;
+      }
+      default:
+        LOW_ASSERT(false, "Unsupported expression");
+        break;
+      }
+    }
+
+    Diagnostic &make_diagnostic(const DiagnosticsCode p_Code,
+                                const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      const LineCol l_LineCol = line_map.locate(l_Node.start);
+
+      Diagnostic l_Diagnostic;
+      l_Diagnostic.reporter = DiagnosticReporter::Codegen;
+      l_Diagnostic.severity = Severity::Error;
+      l_Diagnostic.code = p_Code;
+      l_Diagnostic.start = l_Node.start;
+      l_Diagnostic.length = l_Node.length;
+      l_Diagnostic.line = l_LineCol.line;
+      l_Diagnostic.col = l_LineCol.col;
+
+      diagnostics.push_back(l_Diagnostic);
+
+      return diagnostics.back();
+    }
+  };
+
+  bool compile(const Low::Util::StringView p_Code, const Ast &p_Ast,
+               const CheckResult &p_Check, Vm &p_Vm,
+               Low::Util::List<Diagnostic> &p_Diagnostics,
+               CompileResult &p_Result)
+  {
+    const u32 l_FirstNew = static_cast<u32>(p_Diagnostics.size());
+
+    Compiler l_Compiler(p_Code, p_Ast, p_Check, p_Vm, p_Diagnostics);
+    l_Compiler.compile_all();
+
+    p_Result.first_chunk = l_Compiler.first_chunk;
+
+    for (u32 i = l_FirstNew; i < p_Diagnostics.size(); ++i) {
+      if (p_Diagnostics[i].severity == Severity::Error) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+} // namespace Lode

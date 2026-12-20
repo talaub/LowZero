@@ -240,6 +240,31 @@ namespace Lode {
         ++i;
         break;
       }
+      case Op::MulInt: {
+        p_Out.append("MulInt");
+        ++i;
+        break;
+      }
+      case Op::DivInt: {
+        p_Out.append("DivInt");
+        ++i;
+        break;
+      }
+      case Op::NegInt: {
+        p_Out.append("NegInt");
+        ++i;
+        break;
+      }
+      case Op::Not: {
+        p_Out.append("Not");
+        ++i;
+        break;
+      }
+      case Op::Pop: {
+        p_Out.append("Pop");
+        ++i;
+        break;
+      }
       case Op::Return: {
         p_Out.append("Return");
         ++i;

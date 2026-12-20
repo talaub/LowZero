@@ -131,6 +131,51 @@ namespace Lode {
         p_Fiber.push_stack(static_cast<u64>(lhs - rhs));
         break;
       }
+      case Op::MulInt: {
+        i_ptr++;
+        const u32 rhs = static_cast<u32>(p_Fiber.pop_stack());
+        const u32 lhs = static_cast<u32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs * rhs));
+        break;
+      }
+      case Op::DivInt: {
+        const u32 i_InstOffset = i_ptr;
+        i_ptr++;
+        const i32 rhs = static_cast<i32>(p_Fiber.pop_stack());
+        const i32 lhs = static_cast<i32>(p_Fiber.pop_stack());
+
+        if (rhs == 0) {
+          p_Fiber.error.kind = ErrorKind::DivideByZero;
+          p_Fiber.error.chunk_index = p_Fiber.cur_frame().chunk_index;
+          p_Fiber.error.instruction_offset = i_InstOffset;
+          return RunResult::Error;
+        }
+
+        // INT_MIN / -1 does not fit an i32 and traps on x86, so wrap
+        // like negation
+        const u32 i_Result = (rhs == -1)
+                                 ? (0u - static_cast<u32>(lhs))
+                                 : static_cast<u32>(lhs / rhs);
+        p_Fiber.push_stack(static_cast<u64>(i_Result));
+        break;
+      }
+      case Op::NegInt: {
+        i_ptr++;
+        const u32 operand = static_cast<u32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(0u - operand));
+        break;
+      }
+      case Op::Not: {
+        i_ptr++;
+        const u32 operand = static_cast<u32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(operand == 0 ? 1 : 0));
+        break;
+      }
+      case Op::Pop: {
+        i_ptr++;
+        p_Fiber.pop_stack();
+        break;
+      }
       case Op::LoadLocal: {
         i_ptr++;
         const u16 i_StackOffset = i_Chunk.parse_u16(i_ptr);

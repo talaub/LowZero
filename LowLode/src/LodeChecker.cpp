@@ -1,0 +1,535 @@
+#include "LodeChecker.h"
+
+#include "LodeAst.h"
+#include "LodeDiagnostics.h"
+#include "LodeScopes.h"
+#include "LodeTypes.h"
+#include "LowUtilAssert.h"
+#include "LowUtilContainers.h"
+
+#include "LodeLineMap.h"
+#include "LodeOperators.h"
+
+#include <utility>
+
+namespace Lode {
+
+  struct Checker
+  {
+    Low::Util::StringView code;
+    const Ast &ast;
+    const NameTable &names;
+    Low::Util::List<Diagnostic> &diagnostics;
+
+    TypeTable types;
+    SymbolTable symbols;
+    ScopeStack scopes;
+
+    Low::Util::List<TypeId> node_types;
+    Low::Util::List<SymbolId> node_symbols;
+    Low::Util::List<FunctionId> node_functions;
+
+    LineMap line_map;
+
+    FunctionId current_function;
+
+    Checker(const Low::Util::StringView p_Code, const Ast &p_Ast,
+            NameTable &p_NameTable,
+            Low::Util::List<Diagnostic> &p_Diagnostics)
+        : code(p_Code), ast(p_Ast), names(p_NameTable),
+          diagnostics(p_Diagnostics), line_map(p_Code)
+    {
+      node_types.resize(p_Ast.nodes.size());
+      node_symbols.resize(p_Ast.nodes.size());
+      node_functions.resize(p_Ast.nodes.size());
+    }
+
+    TypeId resolve_type(const NodeId p_TypeNode)
+    {
+      if (ast.get(p_TypeNode).kind() == NodeKind::ErrorNode) {
+        node_types[p_TypeNode.index] = g_TypeError;
+        return g_TypeError;
+      }
+
+      const TypeRef &l_Type = ast.get(p_TypeNode).as<TypeRef>();
+
+      const Low::Util::StringView l_Name =
+          names.get_string(l_Type.name.id);
+
+      TypeId l_TypeId = types.find(l_Name);
+
+      if (!l_TypeId.is_valid()) {
+        make_diagnostic(DiagnosticsCode::UnknownType, p_TypeNode);
+        l_TypeId = g_TypeError;
+      }
+
+      node_types[p_TypeNode.index] = l_TypeId;
+
+      return l_TypeId;
+    }
+
+    void collect_item(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+
+      _LOW_ASSERT(l_Node.kind() == NodeKind::FuncDecl);
+
+      const FuncDecl &l_Decl = l_Node.as<FuncDecl>();
+
+      FunctionSignature l_Signature;
+      l_Signature.name = l_Decl.name.id;
+      l_Signature.declaration = p_NodeId;
+
+      l_Signature.return_type = l_Decl.return_type.is_valid()
+                                    ? resolve_type(l_Decl.return_type)
+                                    : g_TypeVoid;
+
+      for (const NodeId i_ParamNodeId :
+           ast.get_children(l_Decl.parameters)) {
+        const Node &i_Node = ast.get(i_ParamNodeId);
+        const FuncParamDecl &i_ParamDecl = i_Node.as<FuncParamDecl>();
+        TypeId i_TypeId = resolve_type(i_ParamDecl.type);
+        if (i_TypeId == g_TypeVoid) {
+          i_TypeId = g_TypeError;
+          make_diagnostic(DiagnosticsCode::VoidValue,
+                          i_ParamDecl.type);
+        }
+        l_Signature.parameters.push_back(i_TypeId);
+      }
+
+      const FunctionId l_ExistingId = symbols.find_function_exact(
+          l_Signature.name, l_Signature.parameters);
+      if (l_ExistingId.is_valid()) {
+        make_diagnostic(DiagnosticsCode::DuplicateFunction, p_NodeId);
+      }
+
+      const FunctionId l_Id = symbols.add_function(l_Signature);
+      node_functions[p_NodeId.index] = l_Id;
+    }
+    void collect_signatures()
+    {
+      const Node &l_Root = ast.get(ast.root);
+
+      switch (l_Root.kind()) {
+      case NodeKind::SourceFile: {
+        const SourceFile &l_File = l_Root.as<SourceFile>();
+        for (const NodeId i_Node : ast.get_children(l_File.items)) {
+          if (ast.get(i_Node).kind() == NodeKind::FuncDecl) {
+            collect_item(i_Node);
+          }
+        }
+        break;
+      }
+      case NodeKind::FuncDecl: {
+        collect_item(ast.root);
+        break;
+      }
+      default:
+        break;
+      }
+    }
+
+    void check_function(const NodeId p_NodeId)
+    {
+      const FunctionId l_FunctionId = node_functions[p_NodeId.index];
+      const Node &l_FunctionNode = ast.get(p_NodeId);
+      const FuncDecl &l_Decl = l_FunctionNode.as<FuncDecl>();
+
+      const FunctionId l_PreviousFunc = current_function;
+
+      current_function = l_FunctionId;
+
+      scopes.push();
+
+      const FunctionSignature l_Signature =
+          symbols.get_function(l_FunctionId);
+
+      u32 index = 0;
+      for (const NodeId i_ParamId :
+           ast.get_children(l_Decl.parameters)) {
+        const Node &i_ParamNode = ast.get(i_ParamId);
+        const FuncParamDecl &i_ParamDecl =
+            i_ParamNode.as<FuncParamDecl>();
+
+        Symbol i_Symbol;
+        i_Symbol.is_mutable = false;
+        i_Symbol.kind = SymbolKind::Param;
+        i_Symbol.declaration = i_ParamId;
+        i_Symbol.name = i_ParamDecl.name.id;
+        i_Symbol.type = l_Signature.parameters[index];
+
+        const SymbolId i_SymbolId = symbols.add_symbol(i_Symbol);
+
+        if (!scopes.declare(i_ParamDecl.name.id, i_SymbolId)) {
+          make_diagnostic(DiagnosticsCode::DuplicateName, i_ParamId);
+        }
+
+        node_symbols[i_ParamId.index] = i_SymbolId;
+
+        ++index;
+      }
+
+      if (l_Decl.body.is_valid()) {
+        check_block(l_Decl.body);
+
+        if (l_Signature.return_type != g_TypeVoid &&
+            l_Signature.return_type != g_TypeError) {
+          const Node &l_BlockNode = ast.get(l_Decl.body);
+          const StmtBlock &l_Block = l_BlockNode.as<StmtBlock>();
+
+          bool l_HasReturn = false;
+
+          for (const NodeId i_NodeId :
+               ast.get_children(l_Block.statements)) {
+            if (ast.get(i_NodeId).kind() == NodeKind::ReturnStmt) {
+              l_HasReturn = true;
+              break;
+            }
+          }
+          if (!l_HasReturn) {
+            make_diagnostic(DiagnosticsCode::MissingReturn, p_NodeId);
+          }
+        }
+      }
+
+      current_function = l_PreviousFunc;
+
+      scopes.pop();
+    }
+
+    TypeId check_expression(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+
+      TypeId l_TypeId;
+
+      switch (l_Node.kind()) {
+      case NodeKind::CallExpr: {
+        const CallExpr l_Expr = l_Node.as<CallExpr>();
+
+        Low::Util::List<TypeId> l_ArgumentTypes;
+
+        for (const NodeId i_ArgNodeId :
+             ast.get_children(l_Expr.arguments)) {
+          l_ArgumentTypes.push_back(check_expression(i_ArgNodeId));
+        }
+
+        const Node &l_CalleeNode = ast.get(l_Expr.callee);
+
+        if (l_CalleeNode.kind() != NodeKind::IdentifierExpr) {
+          make_diagnostic(DiagnosticsCode::NotCallable,
+                          l_Expr.callee);
+          l_TypeId = g_TypeError;
+          break;
+        }
+
+        const IdentifierExpr &l_CalleeExpr =
+            l_CalleeNode.as<IdentifierExpr>();
+
+        const FunctionId l_FunctionId = symbols.find_function(
+            l_CalleeExpr.name.id, l_ArgumentTypes);
+        node_functions[p_NodeId.index] = l_FunctionId;
+
+        if (!l_FunctionId.is_valid()) {
+          if (symbols.has_function_with_name(l_CalleeExpr.name.id)) {
+            make_diagnostic(DiagnosticsCode::NoMatchingFunction,
+                            p_NodeId);
+          } else if (scopes.lookup(l_CalleeExpr.name.id).is_valid()) {
+            make_diagnostic(DiagnosticsCode::NotCallable,
+                            l_Expr.callee);
+          } else {
+            make_diagnostic(DiagnosticsCode::UnknownName,
+                            l_Expr.callee);
+          }
+          l_TypeId = g_TypeError;
+        } else {
+          const FunctionSignature &l_Signature =
+              symbols.get_function(l_FunctionId);
+          l_TypeId = l_Signature.return_type;
+        }
+
+        break;
+      }
+      case NodeKind::UnaryExpr: {
+        const UnaryExpr l_Expr = l_Node.as<UnaryExpr>();
+        const TypeId l_Operand = check_expression(l_Expr.operand);
+        const UnaryOpEntry *l_Entry =
+            find_unary_op(l_Expr.op, l_Operand);
+        if (l_Entry != nullptr) {
+          l_TypeId = l_Entry->result;
+        } else {
+          if (l_Operand != g_TypeError) {
+            make_diagnostic(DiagnosticsCode::OperatorNotDefined,
+                            p_NodeId);
+          }
+
+          l_TypeId = g_TypeError;
+        }
+        break;
+      }
+      case NodeKind::BinaryExpr: {
+        const BinaryExpr l_Expr = l_Node.as<BinaryExpr>();
+        const TypeId l_Lhs = check_expression(l_Expr.lhs);
+        const TypeId l_Rhs = check_expression(l_Expr.rhs);
+        const BinaryOpEntry *l_Entry =
+            find_binary_op(l_Expr.op, l_Lhs, l_Rhs);
+        if (l_Entry != nullptr) {
+          l_TypeId = l_Entry->result;
+        } else {
+          if (l_Rhs != g_TypeError && l_Lhs != g_TypeError) {
+            make_diagnostic(DiagnosticsCode::OperatorNotDefined,
+                            p_NodeId);
+          }
+
+          l_TypeId = g_TypeError;
+        }
+        break;
+      }
+      case NodeKind::IntLiteralExpr: {
+        l_TypeId = g_TypeInt;
+        const IntLiteralExpr l_Expr = l_Node.as<IntLiteralExpr>();
+        const i64 l_Val = static_cast<i64>(l_Expr.value);
+        if (l_Val > LOW_INT_MAX || l_Val < LOW_INT_MIN) {
+          make_diagnostic(DiagnosticsCode::IntegerOutOfRange,
+                          p_NodeId);
+        }
+        break;
+      }
+      case NodeKind::IdentifierExpr: {
+        const IdentifierExpr l_Ident = l_Node.as<IdentifierExpr>();
+        const SymbolId l_SymbolId = scopes.lookup(l_Ident.name.id);
+        node_symbols[p_NodeId.index] = l_SymbolId;
+        if (!l_SymbolId.is_valid()) {
+          make_diagnostic(DiagnosticsCode::UnknownName, p_NodeId);
+          l_TypeId = g_TypeError;
+          break;
+        }
+        const Symbol &l_Symbol = symbols.get(l_SymbolId);
+        l_TypeId = l_Symbol.type;
+        break;
+      }
+      case NodeKind::ErrorNode:
+        l_TypeId = g_TypeError;
+        break;
+      default:
+        l_TypeId = g_TypeError;
+        break;
+      }
+
+      node_types[p_NodeId.index] = l_TypeId;
+
+      return l_TypeId;
+    }
+
+    void check_var_decl(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      const VarDecl l_Decl = l_Node.as<VarDecl>();
+
+      const bool l_HasType = l_Decl.type.is_valid();
+      const bool l_HasInitializer = l_Decl.initializer.is_valid();
+
+      TypeId l_TypeId;
+      if (l_HasType) {
+        l_TypeId = resolve_type(l_Decl.type);
+
+        if (l_TypeId == g_TypeVoid) {
+          l_TypeId = g_TypeError;
+          make_diagnostic(DiagnosticsCode::VoidValue, l_Decl.type);
+        }
+      }
+
+      TypeId l_InitTypeId;
+      if (l_HasInitializer) {
+        l_InitTypeId = check_expression(l_Decl.initializer);
+
+        if (l_InitTypeId == g_TypeVoid) {
+          make_diagnostic(DiagnosticsCode::VoidValue,
+                          l_Decl.initializer);
+          l_InitTypeId = g_TypeError;
+        }
+      }
+
+      Symbol l_Symbol;
+      l_Symbol.kind = SymbolKind::Local;
+      l_Symbol.is_mutable = l_Decl.kind == VarKind::Var;
+      l_Symbol.declaration = p_NodeId;
+      l_Symbol.name = l_Decl.name.id;
+
+      if (l_HasType && l_HasInitializer) {
+        if (!is_assignable(l_InitTypeId, l_TypeId)) {
+          make_diagnostic(DiagnosticsCode::TypeMismatch,
+                          l_Decl.initializer);
+        }
+        l_Symbol.type = l_TypeId;
+      } else if (l_HasType) {
+
+        l_Symbol.type = l_TypeId;
+        if (l_TypeId != g_TypeError) {
+          const TypeEntry &l_TypeEntry = types.get(l_TypeId);
+          if (!l_TypeEntry.has_default) {
+            make_diagnostic(DiagnosticsCode::NoDefaultValue,
+                            l_Decl.type);
+          }
+        }
+      } else if (l_HasInitializer) {
+        l_Symbol.type = l_InitTypeId;
+      } else {
+        l_Symbol.type = g_TypeError;
+        make_diagnostic(DiagnosticsCode::CannotInferType, p_NodeId);
+      }
+
+      if (l_Decl.name.id.is_valid()) {
+        const SymbolId l_SymbolId = symbols.add_symbol(l_Symbol);
+        if (!scopes.declare(l_Decl.name.id, l_SymbolId)) {
+          make_diagnostic(DiagnosticsCode::DuplicateName, p_NodeId);
+        }
+
+        node_symbols[p_NodeId.index] = l_SymbolId;
+      }
+
+      node_types[p_NodeId.index] = l_Symbol.type;
+    }
+
+    void check_statement(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+
+      switch (l_Node.kind()) {
+      case NodeKind::VarDecl:
+        check_var_decl(p_NodeId);
+        break;
+      case NodeKind::CallExpr:
+      case NodeKind::UnaryExpr:
+      case NodeKind::BinaryExpr:
+      case NodeKind::IdentifierExpr:
+      case NodeKind::IntLiteralExpr:
+        check_expression(p_NodeId);
+        break;
+      case NodeKind::ReturnStmt: {
+        const ReturnStmt l_Return = l_Node.as<ReturnStmt>();
+        if (!current_function.is_valid()) {
+          make_diagnostic(DiagnosticsCode::OutOfLineStatement,
+                          p_NodeId);
+          return;
+        }
+        const FunctionSignature &l_Signature =
+            symbols.get_function(current_function);
+
+        if (l_Return.value.is_valid()) {
+          const TypeId l_ExprType = check_expression(l_Return.value);
+          if (!is_assignable(l_ExprType, l_Signature.return_type)) {
+            make_diagnostic(DiagnosticsCode::TypeMismatch,
+                            l_Return.value);
+          }
+        } else {
+          if (!is_assignable(g_TypeVoid, l_Signature.return_type)) {
+            make_diagnostic(DiagnosticsCode::TypeMismatch, p_NodeId);
+          }
+        }
+        break;
+      }
+      default:
+        break;
+      }
+    }
+
+    void check_block(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      const StmtBlock &l_Block = l_Node.as<StmtBlock>();
+
+      scopes.push();
+
+      for (const NodeId i_NodeId :
+           ast.get_children(l_Block.statements)) {
+        check_statement(i_NodeId);
+      }
+
+      scopes.pop();
+    }
+
+    void check_bodies()
+    {
+      const Node &l_Root = ast.get(ast.root);
+
+      switch (l_Root.kind()) {
+      case NodeKind::SourceFile: {
+        const SourceFile &l_File = l_Root.as<SourceFile>();
+        for (const NodeId i_Node : ast.get_children(l_File.items)) {
+          if (ast.get(i_Node).kind() == NodeKind::FuncDecl) {
+            check_function(i_Node);
+          }
+        }
+        break;
+      }
+      case NodeKind::FuncDecl: {
+        check_function(ast.root);
+        break;
+      }
+      default:
+        break;
+      }
+    }
+
+    Diagnostic &
+    make_diagnostic(const DiagnosticsCode p_Code, const u32 p_Start,
+                    const u32 p_Length, const u32 p_Line,
+                    const u32 p_Col,
+                    const Severity p_Severity = Severity::Error)
+    {
+      Diagnostic l_Diagnostic;
+      l_Diagnostic.reporter = DiagnosticReporter::TypeChecker;
+      l_Diagnostic.line = p_Line;
+      l_Diagnostic.col = p_Col;
+      l_Diagnostic.severity = p_Severity;
+      l_Diagnostic.code = p_Code;
+      l_Diagnostic.start = p_Start;
+      l_Diagnostic.length = p_Length;
+
+      diagnostics.push_back(l_Diagnostic);
+
+      return diagnostics.back();
+    }
+
+    Diagnostic &
+    make_diagnostic(const DiagnosticsCode p_Code,
+                    const NodeId p_NodeId,
+                    const Severity p_Severity = Severity::Error)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+
+      const LineCol l_LineCol = line_map.locate(l_Node.start);
+
+      return make_diagnostic(p_Code, l_Node.start, l_Node.length,
+                             l_LineCol.line, l_LineCol.col,
+                             p_Severity);
+    }
+  };
+
+  bool check(const Low::Util::StringView p_Code, const Ast &p_Ast,
+             NameTable &p_NameTable,
+             Low::Util::List<Diagnostic> &p_Diagnostics,
+             CheckResult &p_Result)
+  {
+    const u32 l_FirstNew = static_cast<u32>(p_Diagnostics.size());
+
+    Checker l_Checker(p_Code, p_Ast, p_NameTable, p_Diagnostics);
+    l_Checker.collect_signatures();
+    l_Checker.check_bodies();
+
+    p_Result.types = std::move(l_Checker.types);
+    p_Result.symbols = std::move(l_Checker.symbols);
+    p_Result.node_types = std::move(l_Checker.node_types);
+    p_Result.node_symbols = std::move(l_Checker.node_symbols);
+    p_Result.node_functions = std::move(l_Checker.node_functions);
+
+    for (u32 i = l_FirstNew; i < p_Diagnostics.size(); ++i) {
+      if (p_Diagnostics[i].severity == Severity::Error) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+} // namespace Lode

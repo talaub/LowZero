@@ -30,7 +30,22 @@ namespace Lode {
     ExpectedName,
     ExpectedType,
     ExpectedBlock,
-    ExpectedDeclaration
+    ExpectedDeclaration,
+    UnknownType,
+    DuplicateName,
+    UnknownName,
+    TypeMismatch,
+    OutOfLineStatement,
+    CannotInferType,
+    NoDefaultValue,
+    OperatorNotDefined,
+    NotCallable,
+    NoMatchingFunction,
+    DuplicateFunction,
+    MissingReturn,
+    IntegerOutOfRange,
+    Unsupported,
+    VoidValue
   };
 
   struct Diagnostic

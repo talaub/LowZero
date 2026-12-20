@@ -1,0 +1,68 @@
+#pragma once
+
+#include "LowUtilContainers.h"
+
+#include "LowMath.h"
+
+namespace Lode {
+  struct TypeId
+  {
+    static constexpr u32 INVALID = 0xFFFFFFFF;
+
+    u32 index = INVALID;
+
+    bool is_valid() const
+    {
+      return index != INVALID;
+    }
+
+    bool operator==(const TypeId &p_Other) const
+    {
+      return index == p_Other.index;
+    }
+
+    bool operator!=(const TypeId &p_Other) const
+    {
+      return index != p_Other.index;
+    }
+  };
+
+  inline constexpr TypeId g_TypeError{0};
+  inline constexpr TypeId g_TypeNever{1};
+  inline constexpr TypeId g_TypeVoid{2};
+  inline constexpr TypeId g_TypeInt{3};
+  inline constexpr TypeId g_TypeBool{4};
+
+  enum class TypeKind : u8
+  {
+    Error,
+    Never,
+    Void,
+    Int,
+    Bool
+  };
+
+  struct TypeEntry
+  {
+    TypeKind kind;
+    Low::Util::String name;
+    bool has_default;
+  };
+
+  struct TypeTable
+  {
+    TypeTable();
+
+    TypeId add(const TypeKind p_Kind,
+               const Low::Util::StringView p_Name, bool p_HasDefault);
+    const TypeEntry &get(const TypeId p_TypeId) const;
+    Low::Util::StringView name(const TypeId p_TypeId) const;
+
+    TypeId find(const Low::Util::StringView p_String) const;
+
+  private:
+    Low::Util::List<TypeEntry> entries;
+  };
+
+  bool is_assignable(const TypeId p_From, const TypeId p_To);
+} // namespace Lode

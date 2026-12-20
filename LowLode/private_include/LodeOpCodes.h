@@ -15,6 +15,11 @@ namespace Lode {
     JumpZero,
     LessInt,
     Call,
-    NativeCall
+    NativeCall,
+    MulInt,
+    DivInt,
+    NegInt,
+    Not,
+    Pop
   };
 }

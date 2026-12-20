@@ -18,7 +18,8 @@ namespace Lode {
   {
     None,
     StackOverflow,
-    Native
+    Native,
+    DivideByZero
   };
 
   struct Error
@@ -46,7 +47,7 @@ namespace Lode {
     }
 
     void push_stack(const u64 p_Value);
-    [[nodiscard]] u64 pop_stack();
+    u64 pop_stack();
 
     [[nodiscard]] inline bool has_error() const
     {
