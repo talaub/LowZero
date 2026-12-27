@@ -45,6 +45,11 @@ namespace Lode {
     {
     }
 
+    u32 slots_of(const TypeId p_Type)
+    {
+      return check.slots_of(p_Type);
+    }
+
     void emit(const Op p_Op, const NodeId p_NodeId)
     {
       const LineCol l_LineCol =
@@ -105,12 +110,12 @@ namespace Lode {
 
       for (const NodeId i_ParamNodeId :
            ast.get_children(l_Decl.parameters)) {
-        // TODO: Currently hardcoded to 1 slot
-        builder.add_parameter(1);
+        builder.add_parameter(
+            slots_of(check.node_types[i_ParamNodeId.index]));
         const SymbolId i_SymbolId =
             check.node_symbols[i_ParamNodeId.index];
         set_slot(i_SymbolId, next_slot);
-        ++next_slot;
+        next_slot += slots_of(check.node_types[i_ParamNodeId.index]);
       }
 
       const FunctionSignature &l_Signature =
@@ -118,8 +123,7 @@ namespace Lode {
               check.node_functions[p_NodeId.index]);
 
       if (l_Signature.return_type != g_TypeVoid) {
-        // TODO: Currently hardcoded
-        builder.add_return(1);
+        builder.add_return(slots_of(l_Signature.return_type));
       }
 
       if (l_Decl.body.is_valid()) {
@@ -208,10 +212,10 @@ namespace Lode {
           builder.emit_operand_u16(l_Constant);
         }
 
-        // TODO: Harcoded to size 1
-        builder.add_local(1);
+        builder.add_local(slots_of(check.node_types[p_NodeId.index]));
 
-        const u32 l_Slot = next_slot++;
+        const u32 l_Slot = next_slot;
+        next_slot += slots_of(check.node_types[p_NodeId.index]);
         set_slot(check.node_symbols[p_NodeId.index], l_Slot);
         emit(Op::StoreLocal, p_NodeId);
         builder.emit_operand_u16(static_cast<u16>(l_Slot));
@@ -253,9 +257,8 @@ namespace Lode {
       }
       default: {
         compile_expression(p_NodeId);
-        if (check.node_types[p_NodeId.index] != g_TypeVoid &&
-            check.node_types[p_NodeId.index] != g_TypeNever) {
-          // TODO: Pop more often based on expression slot size
+        for (u32 i = 0;
+             i < slots_of(check.node_types[p_NodeId.index]); ++i) {
           emit(Op::Pop, p_NodeId);
         }
         break;
@@ -373,13 +376,15 @@ namespace Lode {
         emit(Op::LoadLocal, l_Expr.target);
 
         builder.emit_operand_u16(l_LocalSlot);
-        pending_temporaries++;
+        pending_temporaries +=
+            slots_of(check.node_types[l_Expr.target.index]);
       }
 
       compile_expression(l_Expr.value);
 
       if (l_IsCompound) {
-        pending_temporaries--;
+        pending_temporaries -=
+            slots_of(check.node_types[l_Expr.target.index]);
 
         const BinaryOp l_BinaryOp = to_binary_op(l_Expr.op);
         const BinaryOpEntry *l_Entry = find_binary_op(
@@ -490,9 +495,11 @@ namespace Lode {
           builder.insert_label(l_After);
         } else {
           compile_expression(l_Expr.lhs);
-          pending_temporaries++;
+          pending_temporaries +=
+              slots_of(check.node_types[l_Expr.lhs.index]);
           compile_expression(l_Expr.rhs);
-          pending_temporaries--;
+          pending_temporaries -=
+              slots_of(check.node_types[l_Expr.lhs.index]);
 
           const BinaryOpEntry *l_Entry = find_binary_op(
               l_Expr.op, check.node_types[l_Expr.lhs.index],
@@ -508,12 +515,14 @@ namespace Lode {
         for (const NodeId i_Arg :
              ast.get_children(l_Expr.arguments)) {
           compile_expression(i_Arg);
-          pending_temporaries++;
+          pending_temporaries +=
+              slots_of(check.node_types[i_Arg.index]);
         }
 
         for (const NodeId i_Arg :
              ast.get_children(l_Expr.arguments)) {
-          pending_temporaries--;
+          pending_temporaries -=
+              slots_of(check.node_types[i_Arg.index]);
         }
 
         const FunctionId l_FunctionId =

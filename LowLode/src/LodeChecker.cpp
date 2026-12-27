@@ -175,6 +175,7 @@ namespace Lode {
         }
 
         node_symbols[i_ParamId.index] = i_SymbolId;
+        node_types[i_ParamId.index] = i_Symbol.type;
 
         ++index;
       }
@@ -756,4 +757,10 @@ namespace Lode {
 
     return true;
   }
+
+  u32 CheckResult::slots_of(const TypeId p_Type) const
+  {
+    return types.get(p_Type).slots;
+  }
+
 } // namespace Lode

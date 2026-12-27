@@ -3,21 +3,21 @@
 namespace Lode {
   TypeTable::TypeTable()
   {
-    add(TypeKind::Error, "<error>", false);
-    add(TypeKind::Never, "Never", false);
-    add(TypeKind::Void, "void", false);
-    add(TypeKind::Int, "int", true);
-    add(TypeKind::Bool, "bool", true);
+    add(TypeKind::Error, "<error>", false, 0);
+    add(TypeKind::Never, "Never", false, 0);
+    add(TypeKind::Void, "void", false, 0);
+    add(TypeKind::Int, "int", true, 1);
+    add(TypeKind::Bool, "bool", true, 1);
   }
 
   TypeId TypeTable::add(const TypeKind p_Kind,
                         const Low::Util::StringView p_Name,
-                        const bool p_HasDefault)
+                        const bool p_HasDefault, const u32 p_Slots)
   {
     TypeId l_Id;
     l_Id.index = static_cast<u32>(entries.size());
     entries.push_back(
-        {p_Kind, Low::Util::String(p_Name), p_HasDefault});
+        {p_Kind, Low::Util::String(p_Name), p_HasDefault, p_Slots});
     return l_Id;
   }
 

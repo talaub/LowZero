@@ -47,6 +47,7 @@ namespace Lode {
     TypeKind kind;
     Low::Util::String name;
     bool has_default;
+    u32 slots = 1;
   };
 
   struct TypeTable
@@ -54,7 +55,8 @@ namespace Lode {
     TypeTable();
 
     TypeId add(const TypeKind p_Kind,
-               const Low::Util::StringView p_Name, bool p_HasDefault);
+               const Low::Util::StringView p_Name, bool p_HasDefault,
+               const u32 p_Slots);
     const TypeEntry &get(const TypeId p_TypeId) const;
     Low::Util::StringView name(const TypeId p_TypeId) const;
 
@@ -65,4 +67,5 @@ namespace Lode {
   };
 
   bool is_assignable(const TypeId p_From, const TypeId p_To);
+
 } // namespace Lode

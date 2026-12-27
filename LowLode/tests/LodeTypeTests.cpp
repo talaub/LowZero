@@ -25,7 +25,7 @@ TEST(Types, AddAfterBuiltins)
 {
   Lode::TypeTable l_Table;
   const Lode::TypeId l_Id =
-      l_Table.add(Lode::TypeKind::Int, "myint", true);
+      l_Table.add(Lode::TypeKind::Int, "myint", true, 1);
 
   EXPECT_TRUE(l_Id.is_valid());
   EXPECT_EQ(l_Id.index, 5u);
@@ -79,9 +79,10 @@ TEST(Types, BuiltinsKnowTheirDefaults)
 TEST(Types, AddedTypeKeepsItsDefaultFlag)
 {
   Lode::TypeTable l_Table;
-  const Lode::TypeId l_With = l_Table.add(Lode::TypeKind::Int, "a", true);
+  const Lode::TypeId l_With =
+      l_Table.add(Lode::TypeKind::Int, "a", true, 1);
   const Lode::TypeId l_Without =
-      l_Table.add(Lode::TypeKind::Int, "b", false);
+      l_Table.add(Lode::TypeKind::Int, "b", false, 1);
 
   EXPECT_TRUE(l_Table.get(l_With).has_default);
   EXPECT_FALSE(l_Table.get(l_Without).has_default);
