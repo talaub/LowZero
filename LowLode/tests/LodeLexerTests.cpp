@@ -153,6 +153,63 @@ TEST(Lexer, Keywords)
   }
 }
 
+TEST(Lexer, BoolKeywords)
+{
+  Low::Util::List<Lode::Token> stream;
+  Low::Util::List<Lode::Diagnostic> diagnostics;
+  Lode::tokenize("true false truex falsey", stream, diagnostics);
+
+  EXPECT_EQ(diagnostics.size(), 0);
+
+  ASSERT_EQ(stream.size(), 5);
+  EXPECT_EQ(stream[0].kind, Lode::TokenKind::KwTrue);
+  EXPECT_EQ(stream[0].length, 4u);
+  EXPECT_EQ(stream[1].kind, Lode::TokenKind::KwFalse);
+  EXPECT_EQ(stream[1].length, 5u);
+  // longer words that merely start with a keyword are names
+  EXPECT_EQ(stream[2].kind, Lode::TokenKind::Identifier);
+  EXPECT_EQ(stream[3].kind, Lode::TokenKind::Identifier);
+  EXPECT_EQ(stream[4].kind, Lode::TokenKind::EndOfFile);
+}
+
+TEST(Lexer, ComparisonOperators)
+{
+  Low::Util::List<Lode::Token> stream;
+  Low::Util::List<Lode::Diagnostic> diagnostics;
+  Lode::tokenize("< <= > >= == != =", stream, diagnostics);
+
+  EXPECT_EQ(diagnostics.size(), 0);
+
+  ASSERT_EQ(stream.size(), 8);
+  EXPECT_EQ(stream[0].kind, Lode::TokenKind::OpLess);
+  EXPECT_EQ(stream[0].length, 1u);
+  EXPECT_EQ(stream[1].kind, Lode::TokenKind::OpLessEqual);
+  EXPECT_EQ(stream[1].length, 2u);
+  EXPECT_EQ(stream[2].kind, Lode::TokenKind::OpGreater);
+  EXPECT_EQ(stream[2].length, 1u);
+  EXPECT_EQ(stream[3].kind, Lode::TokenKind::OpGreaterEqual);
+  EXPECT_EQ(stream[3].length, 2u);
+  EXPECT_EQ(stream[4].kind, Lode::TokenKind::OpEquals);
+  EXPECT_EQ(stream[5].kind, Lode::TokenKind::OpNotEquals);
+  EXPECT_EQ(stream[6].kind, Lode::TokenKind::OpAssign);
+}
+
+TEST(Lexer, ComparisonOperatorsWithoutSpaces)
+{
+  Low::Util::List<Lode::Token> stream;
+  Low::Util::List<Lode::Diagnostic> diagnostics;
+  Lode::tokenize("a<=b>c", stream, diagnostics);
+
+  EXPECT_EQ(diagnostics.size(), 0);
+
+  ASSERT_EQ(stream.size(), 6);
+  EXPECT_EQ(stream[0].kind, Lode::TokenKind::Identifier);
+  EXPECT_EQ(stream[1].kind, Lode::TokenKind::OpLessEqual);
+  EXPECT_EQ(stream[2].kind, Lode::TokenKind::Identifier);
+  EXPECT_EQ(stream[3].kind, Lode::TokenKind::OpGreater);
+  EXPECT_EQ(stream[4].kind, Lode::TokenKind::Identifier);
+}
+
 TEST(Lexer, LineComments)
 {
   {

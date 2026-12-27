@@ -37,12 +37,22 @@ namespace Lode {
     return *this;
   }
 
-  ChunkBuilder &
-  ChunkBuilder::insert_label(const Low::Util::String &p_Name)
+  LabelId ChunkBuilder::create_label()
   {
-    _LOW_ASSERT(!has_label(p_Name));
+    LabelId l_Id;
+    l_Id.index = m_Labels.size();
 
-    Label &l_Label = find_or_create_label(p_Name);
+    m_Labels.emplace_back();
+
+    return l_Id;
+  }
+
+  ChunkBuilder &ChunkBuilder::insert_label(const LabelId p_LabelId)
+  {
+    _LOW_ASSERT(p_LabelId.is_valid());
+
+    Label &l_Label = m_Labels[p_LabelId.index];
+    _LOW_ASSERT(!l_Label.inserted);
     l_Label.inserted = true;
     l_Label.offset = m_Chunk.code.size();
 
@@ -50,9 +60,11 @@ namespace Lode {
   }
 
   ChunkBuilder &
-  ChunkBuilder::emit_label_offset(const Low::Util::String &p_Name)
+  ChunkBuilder::emit_label_offset(const LabelId p_LabelId)
   {
-    Label &l_Label = find_or_create_label(p_Name);
+    _LOW_ASSERT(p_LabelId.is_valid());
+
+    Label &l_Label = m_Labels[p_LabelId.index];
     l_Label.patch_offsets.push_back(m_Chunk.code.size());
 
     emit_operand_i16(0);
@@ -63,9 +75,11 @@ namespace Lode {
   void ChunkBuilder::patch_labels()
   {
     for (const Label &i_Label : m_Labels) {
+      if (i_Label.patch_offsets.empty()) {
+        continue;
+      }
       _LOW_ASSERT(i_Label.inserted);
       for (const u32 i_PatchOffset : i_Label.patch_offsets) {
-
         const i32 i_Offset32 =
             static_cast<i32>(i_Label.offset - (i_PatchOffset + 2));
 
@@ -81,32 +95,6 @@ namespace Lode {
         m_Chunk.code[i_PatchOffset + 1] = low;
       }
     }
-  }
-
-  bool ChunkBuilder::has_label(const Low::Util::String &p_Name) const
-  {
-    for (const ChunkBuilder::Label &i_Label : m_Labels) {
-      if (i_Label.name == p_Name) {
-        return i_Label.inserted;
-      }
-    }
-    return false;
-  }
-
-  ChunkBuilder::Label &
-  ChunkBuilder::find_or_create_label(const Low::Util::String &p_Name)
-  {
-    for (ChunkBuilder::Label &i_Label : m_Labels) {
-      if (i_Label.name == p_Name) {
-        return i_Label;
-      }
-    }
-
-    Label l_Label;
-    l_Label.name = p_Name;
-    m_Labels.push_back(l_Label);
-
-    return m_Labels.back();
   }
 
   u16 Chunk::parse_u16(const u32 p_Offset) const
@@ -247,6 +235,31 @@ namespace Lode {
       }
       case Op::DivInt: {
         p_Out.append("DivInt");
+        ++i;
+        break;
+      }
+      case Op::LessEqInt: {
+        p_Out.append("LessEqInt");
+        ++i;
+        break;
+      }
+      case Op::GreaterInt: {
+        p_Out.append("GreaterInt");
+        ++i;
+        break;
+      }
+      case Op::GreaterEqInt: {
+        p_Out.append("GreaterEqInt");
+        ++i;
+        break;
+      }
+      case Op::EqSlot: {
+        p_Out.append("EqSlot");
+        ++i;
+        break;
+      }
+      case Op::NEqSlot: {
+        p_Out.append("NEqSlot");
         ++i;
         break;
       }

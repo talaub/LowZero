@@ -1,4 +1,6 @@
 #include "LodeOperators.h"
+#include "LodeTypes.h"
+#include "LowUtilAssert.h"
 
 namespace Lode {
   static constexpr BinaryOpEntry g_BinaryOps[] = {
@@ -6,6 +8,21 @@ namespace Lode {
       {BinaryOp::Sub, g_TypeInt, g_TypeInt, g_TypeInt, Op::SubInt},
       {BinaryOp::Mul, g_TypeInt, g_TypeInt, g_TypeInt, Op::MulInt},
       {BinaryOp::Div, g_TypeInt, g_TypeInt, g_TypeInt, Op::DivInt},
+      {BinaryOp::Less, g_TypeInt, g_TypeInt, g_TypeBool, Op::LessInt},
+      {BinaryOp::LessEqual, g_TypeInt, g_TypeInt, g_TypeBool,
+       Op::LessEqInt},
+      {BinaryOp::Greater, g_TypeInt, g_TypeInt, g_TypeBool,
+       Op::GreaterInt},
+      {BinaryOp::GreaterEqual, g_TypeInt, g_TypeInt, g_TypeBool,
+       Op::GreaterEqInt},
+      {BinaryOp::Equals, g_TypeInt, g_TypeInt, g_TypeBool,
+       Op::EqSlot},
+      {BinaryOp::NotEquals, g_TypeInt, g_TypeInt, g_TypeBool,
+       Op::NEqSlot},
+      {BinaryOp::NotEquals, g_TypeBool, g_TypeBool, g_TypeBool,
+       Op::NEqSlot},
+      {BinaryOp::Equals, g_TypeBool, g_TypeBool, g_TypeBool,
+       Op::EqSlot},
   };
 
   static constexpr UnaryOpEntry g_UnaryOps[] = {
@@ -13,6 +30,28 @@ namespace Lode {
       {UnaryOp::Not, g_TypeInt, g_TypeBool, Op::Not},
       {UnaryOp::Not, g_TypeBool, g_TypeBool, Op::Not},
   };
+
+  BinaryOp to_binary_op(const AssignOp p_Op)
+  {
+    switch (p_Op) {
+    case AssignOp::Add: {
+      return BinaryOp::Add;
+    }
+    case AssignOp::Sub: {
+      return BinaryOp::Sub;
+    }
+    case AssignOp::Mul: {
+      return BinaryOp::Mul;
+    }
+    case AssignOp::Div: {
+      return BinaryOp::Div;
+    }
+    default: {
+      _LOW_ASSERT(false);
+      return BinaryOp::Add;
+    }
+    }
+  }
 
   const BinaryOpEntry *find_binary_op(const BinaryOp p_Op,
                                       const TypeId p_Lhs,

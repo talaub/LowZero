@@ -223,6 +223,41 @@ namespace Lode {
         p_Fiber.push_stack(static_cast<u64>(lhs < rhs));
         break;
       }
+      case Op::LessEqInt: {
+        i_ptr++;
+        const i32 rhs = static_cast<i32>(p_Fiber.pop_stack());
+        const i32 lhs = static_cast<i32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs <= rhs));
+        break;
+      }
+      case Op::GreaterInt: {
+        i_ptr++;
+        const i32 rhs = static_cast<i32>(p_Fiber.pop_stack());
+        const i32 lhs = static_cast<i32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs > rhs));
+        break;
+      }
+      case Op::GreaterEqInt: {
+        i_ptr++;
+        const i32 rhs = static_cast<i32>(p_Fiber.pop_stack());
+        const i32 lhs = static_cast<i32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs >= rhs));
+        break;
+      }
+      case Op::EqSlot: {
+        i_ptr++;
+        const i32 rhs = static_cast<i32>(p_Fiber.pop_stack());
+        const i32 lhs = static_cast<i32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs == rhs));
+        break;
+      }
+      case Op::NEqSlot: {
+        i_ptr++;
+        const i32 rhs = static_cast<i32>(p_Fiber.pop_stack());
+        const i32 lhs = static_cast<i32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs != rhs));
+        break;
+      }
       case Op::Call: {
         const u32 i_InstOffset = i_ptr;
         i_ptr++;

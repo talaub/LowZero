@@ -145,6 +145,7 @@ TEST(Vm, JumpLabels)
   const u16 l_Four = l_Builder.add_constant(4);
 
   const i16 l_Offset = 1;
+  const Lode::LabelId l_JumpTarget = l_Builder.create_label();
 
   l_Builder.add_return(1);
 
@@ -153,9 +154,9 @@ TEST(Vm, JumpLabels)
   l_Builder.emit_op(Lode::Op::PushConst, 1, 5);
   l_Builder.emit_operand_u16(l_Three);
   l_Builder.emit_op(Lode::Op::Jump, 1, 4);
-  l_Builder.emit_label_offset("JumpTarget");
+  l_Builder.emit_label_offset(l_JumpTarget);
   l_Builder.emit_op(Lode::Op::AddInt, 1, 3);
-  l_Builder.insert_label("JumpTarget");
+  l_Builder.insert_label(l_JumpTarget);
   l_Builder.emit_op(Lode::Op::PushConst, 1, 5);
   l_Builder.emit_operand_u16(l_Four);
   l_Builder.emit_op(Lode::Op::AddInt, 1, 3);
@@ -272,6 +273,8 @@ TEST(Vm, Fib)
   const u16 l_One = l_FuncBuilder.add_constant(1);
 
   {
+    const Lode::LabelId l_Recurse = l_FuncBuilder.create_label();
+
     l_FuncBuilder.add_parameter(1);
 
     l_FuncBuilder.add_return(1);
@@ -282,12 +285,12 @@ TEST(Vm, Fib)
     l_FuncBuilder.emit_operand_u16(l_Two);
     l_FuncBuilder.emit_op(Lode::Op::LessInt, 1, 3);
     l_FuncBuilder.emit_op(Lode::Op::JumpZero, 1, 4);
-    l_FuncBuilder.emit_label_offset("recurse");
+    l_FuncBuilder.emit_label_offset(l_Recurse);
     l_FuncBuilder.emit_op(Lode::Op::LoadLocal, 1, 5);
     l_FuncBuilder.emit_operand_u16(0);
     l_FuncBuilder.emit_op(Lode::Op::Return, 1, 3);
 
-    l_FuncBuilder.insert_label("recurse");
+    l_FuncBuilder.insert_label(l_Recurse);
     l_FuncBuilder.emit_op(Lode::Op::LoadLocal, 1, 5);
     l_FuncBuilder.emit_operand_u16(0);
     l_FuncBuilder.emit_op(Lode::Op::PushConst, 1, 1);
@@ -516,6 +519,72 @@ TEST(VmOps, BinaryOps)
     EXPECT_EQ(run_op(i_Row.op, {i_Row.lhs, i_Row.rhs}, l_Fiber),
               Lode::RunResult::Ok);
 
+    EXPECT_EQ(l_Fiber.stack_ptr, 1);
+    EXPECT_EQ(l_Fiber.stack[0], i_Row.expected);
+  }
+}
+
+TEST(VmOps, Comparisons)
+{
+  struct Row
+  {
+    Lode::Op op;
+    i32 lhs;
+    i32 rhs;
+    u64 expected;
+  };
+
+  const Row l_Rows[] = {
+      {Lode::Op::LessInt, 1, 2, 1},
+      {Lode::Op::LessInt, 2, 2, 0},
+      {Lode::Op::LessInt, 3, 2, 0},
+      // signed: a negative number is smaller than a positive one
+      {Lode::Op::LessInt, -1, 1, 1},
+      {Lode::Op::LessInt, 1, -1, 0},
+      {Lode::Op::LessInt, LOW_INT_MIN, LOW_INT_MAX, 1},
+
+      {Lode::Op::LessEqInt, 1, 2, 1},
+      {Lode::Op::LessEqInt, 2, 2, 1},
+      {Lode::Op::LessEqInt, 3, 2, 0},
+      {Lode::Op::LessEqInt, -5, -5, 1},
+      {Lode::Op::LessEqInt, 1, -1, 0},
+
+      {Lode::Op::GreaterInt, 3, 2, 1},
+      {Lode::Op::GreaterInt, 2, 2, 0},
+      {Lode::Op::GreaterInt, 1, 2, 0},
+      {Lode::Op::GreaterInt, 1, -1, 1},
+      {Lode::Op::GreaterInt, LOW_INT_MAX, LOW_INT_MIN, 1},
+
+      {Lode::Op::GreaterEqInt, 3, 2, 1},
+      {Lode::Op::GreaterEqInt, 2, 2, 1},
+      {Lode::Op::GreaterEqInt, 1, 2, 0},
+      {Lode::Op::GreaterEqInt, -1, 1, 0},
+
+      {Lode::Op::EqSlot, 5, 5, 1},
+      {Lode::Op::EqSlot, 5, 6, 0},
+      {Lode::Op::EqSlot, -3, -3, 1},
+      {Lode::Op::EqSlot, 0, 0, 1},
+      // bools are the slots 0 and 1
+      {Lode::Op::EqSlot, 1, 1, 1},
+      {Lode::Op::EqSlot, 1, 0, 0},
+
+      {Lode::Op::NEqSlot, 5, 5, 0},
+      {Lode::Op::NEqSlot, 5, 6, 1},
+      {Lode::Op::NEqSlot, -3, 3, 1},
+      {Lode::Op::NEqSlot, 1, 0, 1},
+      {Lode::Op::NEqSlot, 0, 0, 0},
+  };
+
+  for (const Row &i_Row : l_Rows) {
+    SCOPED_TRACE(static_cast<int>(i_Row.op));
+    SCOPED_TRACE(i_Row.lhs);
+    SCOPED_TRACE(i_Row.rhs);
+
+    Lode::Fiber l_Fiber;
+    EXPECT_EQ(run_op(i_Row.op, {i_Row.lhs, i_Row.rhs}, l_Fiber),
+              Lode::RunResult::Ok);
+
+    // exactly one slot, and it is a clean 0 or 1
     EXPECT_EQ(l_Fiber.stack_ptr, 1);
     EXPECT_EQ(l_Fiber.stack[0], i_Row.expected);
   }

@@ -6,21 +6,45 @@
 #include <charconv>
 
 namespace Lode {
-  static constexpr u8 g_PrefixPower = 7;
+  static constexpr u8 g_PrefixPower = 15;
 
   struct Operator
   {
     TokenKind token;
     u8 left;
     u8 right;
-    BinaryOp op;
+    OperatorKind kind;
+    BinaryOp op = BinaryOp::Add;
+    AssignOp assign_op = AssignOp::Assign;
   };
 
   static constexpr Operator g_Operators[] = {
-      {TokenKind::OpAdd, 3, 4, BinaryOp::Add},
-      {TokenKind::OpSub, 3, 4, BinaryOp::Sub},
-      {TokenKind::OpMul, 5, 6, BinaryOp::Mul},
-      {TokenKind::OpDiv, 5, 6, BinaryOp::Div},
+      {TokenKind::OpAssign, 2, 1, OperatorKind::Assign, BinaryOp::Add,
+       AssignOp::Assign},
+      {TokenKind::OpAddAssign, 2, 1, OperatorKind::Assign,
+       BinaryOp::Add, AssignOp::Add},
+      {TokenKind::OpSubAssign, 2, 1, OperatorKind::Assign,
+       BinaryOp::Add, AssignOp::Sub},
+      {TokenKind::OpMulAssign, 2, 1, OperatorKind::Assign,
+       BinaryOp::Add, AssignOp::Mul},
+      {TokenKind::OpDivAssign, 2, 1, OperatorKind::Assign,
+       BinaryOp::Add, AssignOp::Div},
+      {TokenKind::OpEquals, 7, 8, OperatorKind::Binary,
+       BinaryOp::Equals},
+      {TokenKind::OpNotEquals, 7, 8, OperatorKind::Binary,
+       BinaryOp::NotEquals},
+      {TokenKind::OpLess, 9, 10, OperatorKind::Binary,
+       BinaryOp::Less},
+      {TokenKind::OpLessEqual, 9, 10, OperatorKind::Binary,
+       BinaryOp::LessEqual},
+      {TokenKind::OpGreater, 9, 10, OperatorKind::Binary,
+       BinaryOp::Greater},
+      {TokenKind::OpGreaterEqual, 9, 10, OperatorKind::Binary,
+       BinaryOp::GreaterEqual},
+      {TokenKind::OpAdd, 11, 12, OperatorKind::Binary, BinaryOp::Add},
+      {TokenKind::OpSub, 11, 12, OperatorKind::Binary, BinaryOp::Sub},
+      {TokenKind::OpMul, 13, 14, OperatorKind::Binary, BinaryOp::Mul},
+      {TokenKind::OpDiv, 13, 14, OperatorKind::Binary, BinaryOp::Div},
   };
 
   static const Operator *get_operator(const TokenKind p_Kind)
@@ -35,27 +59,9 @@ namespace Lode {
     return nullptr;
   }
 
-  static u8 op_left(const TokenKind p_Kind)
-  {
-    return get_operator(p_Kind)->left;
-  }
-
-  static u8 op_right(const TokenKind p_Kind)
-  {
-    return get_operator(p_Kind)->right;
-  }
-
   static bool is_infix(const Token &p_Token)
   {
-    switch (p_Token.kind) {
-    case TokenKind::OpAdd:
-    case TokenKind::OpSub:
-    case TokenKind::OpMul:
-    case TokenKind::OpDiv:
-      return true;
-    default:
-      return false;
-    }
+    return get_operator(p_Token.kind) != nullptr;
   }
 
   struct Parser
@@ -223,6 +229,7 @@ namespace Lode {
       case TokenKind::CurlyBraceRight:
       case TokenKind::Comma:
       case TokenKind::Semicolon:
+      case TokenKind::KwElse:
         return true;
       default:
         return false;
@@ -235,13 +242,47 @@ namespace Lode {
     }
   };
 
+  static const NodeId parse_block(Parser &parser);
+  static const NodeId parse_statement(Parser &parser);
   static const NodeId parse_expression(Parser &parser,
                                        const u8 p_MinPower = 0);
 
   static const NodeId parse_atom(Parser &parser)
   {
     const Token &l_Token = parser.peek();
-    if (l_Token.kind == TokenKind::ParenLeft) {
+    if (l_Token.kind == TokenKind::KwIf) {
+      IfExpr l_Expr;
+
+      parser.advance();
+      parser.expect(TokenKind::ParenLeft);
+      parser.bracket_depth++;
+
+      l_Expr.condition = parse_expression(parser);
+
+      parser.expect(TokenKind::ParenRight);
+      parser.bracket_depth--;
+
+      if (parser.peek_kind() == TokenKind::CurlyBraceLeft) {
+        l_Expr.block = parse_block(parser);
+      } else {
+        l_Expr.block = parse_statement(parser);
+      }
+
+      if (parser.peek_kind() == TokenKind::KwElse) {
+        parser.advance();
+
+        if (parser.peek_kind() == TokenKind::CurlyBraceLeft) {
+          l_Expr.else_block = parse_block(parser);
+        } else {
+          l_Expr.else_block = parse_statement(parser);
+        }
+      }
+
+      return parser.ast.add(l_Token.start,
+                            parser.previous().end() - l_Token.start,
+                            l_Expr);
+
+    } else if (l_Token.kind == TokenKind::ParenLeft) {
       parser.advance();
       parser.bracket_depth++;
       const NodeId node = parse_expression(parser);
@@ -269,6 +310,14 @@ namespace Lode {
       parser.advance();
       IntLiteralExpr expr{parser.parse_int_value(l_Token)};
 
+      return parser.ast.add(l_Token.start, l_Token.length, expr);
+    } else if (l_Token.kind == TokenKind::KwTrue) {
+      parser.advance();
+      BoolLiteralExpr expr{true};
+      return parser.ast.add(l_Token.start, l_Token.length, expr);
+    } else if (l_Token.kind == TokenKind::KwFalse) {
+      parser.advance();
+      BoolLiteralExpr expr{false};
       return parser.ast.add(l_Token.start, l_Token.length, expr);
     } else {
       parser.make_diagnostic(DiagnosticsCode::ExpectedExpression);
@@ -298,6 +347,13 @@ namespace Lode {
 
       while (parser.peek_kind() != TokenKind::ParenRight &&
              parser.peek_kind() != TokenKind::EndOfFile) {
+
+        if (parser.peek_kind() == TokenKind::Identifier &&
+            parser.peek(1).kind == TokenKind::OpAssign) {
+          // Reserved for name arguments
+          parser.make_diagnostic(DiagnosticsCode::Unsupported,
+                                 parser.peek(1));
+        }
 
         const NodeId i_Arg = parse_expression(parser);
         parser.scratch.push_back(i_Arg);
@@ -330,18 +386,33 @@ namespace Lode {
       }
       parser.advance();
       const NodeId right = parse_expression(parser, op->right);
-      BinaryExpr expr;
-      expr.lhs = left;
-      expr.op = op->op;
-      expr.rhs = right;
+      if (op->kind == OperatorKind::Assign) {
+        AssignExpr expr;
+        expr.target = left;
+        expr.op = op->assign_op;
+        expr.value = right;
 
-      const Node &leftNode = parser.ast.get(left);
-      const Node &rightNode = parser.ast.get(right);
+        const Node &leftNode = parser.ast.get(left);
+        const Node &rightNode = parser.ast.get(right);
 
-      const u32 rightEnd = rightNode.start + rightNode.length;
+        const u32 rightEnd = rightNode.start + rightNode.length;
 
-      left = parser.ast.add(leftNode.start, rightEnd - leftNode.start,
-                            expr);
+        left = parser.ast.add(leftNode.start,
+                              rightEnd - leftNode.start, expr);
+      } else {
+        BinaryExpr expr;
+        expr.lhs = left;
+        expr.op = op->op;
+        expr.rhs = right;
+
+        const Node &leftNode = parser.ast.get(left);
+        const Node &rightNode = parser.ast.get(right);
+
+        const u32 rightEnd = rightNode.start + rightNode.length;
+
+        left = parser.ast.add(leftNode.start,
+                              rightEnd - leftNode.start, expr);
+      }
     }
 
     return left;
@@ -420,6 +491,32 @@ namespace Lode {
         parser.previous().end() - l_ReturnToken.start, detail);
   }
 
+  static const NodeId parse_while(Parser &parser)
+  {
+    const Token &l_WhileToken = parser.peek();
+    parser.advance();
+
+    WhileStmt l_Stmt;
+
+    parser.expect(TokenKind::ParenLeft);
+    parser.bracket_depth++;
+
+    l_Stmt.condition = parse_expression(parser);
+
+    parser.expect(TokenKind::ParenRight);
+    parser.bracket_depth--;
+
+    if (parser.peek_kind() == TokenKind::CurlyBraceLeft) {
+      l_Stmt.block = parse_block(parser);
+    } else {
+      l_Stmt.block = parse_statement(parser);
+    }
+
+    return parser.ast.add(
+        l_WhileToken.start,
+        parser.previous().end() - l_WhileToken.start, l_Stmt);
+  }
+
   static const NodeId parse_statement(Parser &parser)
   {
     NodeId l_Node;
@@ -430,6 +527,9 @@ namespace Lode {
       break;
     case TokenKind::KwReturn:
       l_Node = parse_return(parser);
+      break;
+    case TokenKind::KwWhile:
+      l_Node = parse_while(parser);
       break;
     default: {
       l_Node = parse_expression(parser);

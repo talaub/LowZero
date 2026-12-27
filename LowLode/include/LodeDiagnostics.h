@@ -45,7 +45,9 @@ namespace Lode {
     MissingReturn,
     IntegerOutOfRange,
     Unsupported,
-    VoidValue
+    VoidValue,
+    NotAssignable,
+    ImmutableAssign,
   };
 
   struct Diagnostic

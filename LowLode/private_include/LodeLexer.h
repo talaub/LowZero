@@ -41,7 +41,16 @@ namespace Lode {
     OpDiv,
     Arrow,
     OpInc,
-    OpDec
+    OpDec,
+    OpLess,
+    OpLessEqual,
+    OpGreater,
+    OpGreaterEqual,
+    KwElse,
+    OpAddAssign,
+    OpSubAssign,
+    OpMulAssign,
+    OpDivAssign,
   };
 
   struct Token

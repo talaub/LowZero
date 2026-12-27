@@ -7,8 +7,31 @@
 #include "LowUtilString.h"
 
 namespace Lode {
+  struct LabelId
+  {
+    static constexpr u32 INVALID = 0xFFFFFFFF;
+
+    u32 index = INVALID;
+
+    bool is_valid() const
+    {
+      return index != INVALID;
+    }
+
+    bool operator==(const LabelId &p_Other) const
+    {
+      return index == p_Other.index;
+    }
+
+    bool operator!=(const LabelId &p_Other) const
+    {
+      return index != p_Other.index;
+    }
+  };
+
   struct Chunk
   {
+
     struct InstInfo
     {
       u32 start_offset;
@@ -34,7 +57,6 @@ namespace Lode {
 
     struct Label
     {
-      Low::Util::String name;
       u32 offset = 0;
       bool inserted = false;
       Low::Util::List<u32> patch_offsets;
@@ -56,9 +78,9 @@ namespace Lode {
     ChunkBuilder &emit_operand_u16(const u16 p_Value);
     ChunkBuilder &emit_operand_i16(const i16 p_Value);
 
-    ChunkBuilder &emit_label_offset(const Low::Util::String &p_Label);
-
-    ChunkBuilder &insert_label(const Low::Util::String &p_Label);
+    LabelId create_label();
+    ChunkBuilder &emit_label_offset(const LabelId p_Label);
+    ChunkBuilder &insert_label(const LabelId p_Label);
 
     [[nodiscard]] Chunk &build()
     {
@@ -72,11 +94,6 @@ namespace Lode {
     Low::Util::List<Label> m_Labels;
 
     void patch_labels();
-
-    [[nodiscard]] Label &
-    find_or_create_label(const Low::Util::String &p_Name);
-    [[nodiscard]] bool
-    has_label(const Low::Util::String &p_Name) const;
   };
 
   void disassemble(const Chunk &p_Chunk,

@@ -22,6 +22,9 @@ namespace Lode {
     Op instruction;
   };
 
+  // Only for compound operators, plain Assign has no binary op
+  [[nodiscard]] BinaryOp to_binary_op(const AssignOp p_Op);
+
   [[nodiscard]] const BinaryOpEntry *
   find_binary_op(const BinaryOp p_Op, const TypeId p_Lhs,
                  const TypeId p_Rhs);

@@ -34,6 +34,74 @@ TEST(CheckerOps, Diagnostics)
       {"func f(a: int): int {\n  val y = a * 2\n  val ok = !a\n  return y\n}",
        {}},
 
+      // bool literals are bools
+      {func_returning("", "bool", "true"), {}},
+      {func_returning("", "bool", "false"), {}},
+      {func_returning("", "bool", "!true"), {}},
+      {func_returning("", "bool", "!!false"), {}},
+      {"func f(): bool {\n  val ok = true\n  val b: bool = false\n"
+       "  return !ok\n}",
+       {}},
+      {func_returning("", "int", "true"), {{DC::TypeMismatch, 1}}},
+      {"func f() {\n  val x: int = true\n}", {{DC::TypeMismatch, 2}}},
+      {"func f() {\n  val x: bool = 1\n}", {{DC::TypeMismatch, 2}}},
+      // no arithmetic on bools, once and without a cascade
+      {func_returning("", "int", "true + 1"), {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "int", "1 * false"), {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "int", "-true"), {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "int", "(true + 1) * 2"),
+       {{DC::OperatorNotDefined, 1}}},
+
+      // comparisons give bool
+      {func_returning("a: int, b: int", "bool", "a < b"), {}},
+      {func_returning("a: int, b: int", "bool", "a <= b"), {}},
+      {func_returning("a: int, b: int", "bool", "a > b"), {}},
+      {func_returning("a: int, b: int", "bool", "a >= b"), {}},
+      {func_returning("a: int, b: int", "bool", "a == b"), {}},
+      {func_returning("a: int, b: int", "bool", "a != b"), {}},
+      {func_returning("a: bool, b: bool", "bool", "a == b"), {}},
+      {func_returning("a: bool, b: bool", "bool", "a != b"), {}},
+      {func_returning("", "int", "1 < 2"), {{DC::TypeMismatch, 1}}},
+      {"func f() {\n  val x: int = 1 == 2\n}", {{DC::TypeMismatch, 2}}},
+      {"func f(): int {\n  val ok = 1 < 2\n  return ok\n}",
+       {{DC::TypeMismatch, 3}}},
+
+      // arithmetic inside, comparison of comparisons outside
+      {func_returning("a: int", "bool", "a + 1 < a * 2"), {}},
+      {func_returning("a: int", "bool", "a < 1 == true"), {}},
+      {func_returning("a: int", "bool", "(a < 1) != (a > 5)"), {}},
+      {func_returning("a: int", "bool", "!(a < 1)"), {}},
+
+      // ordering is only defined for ints
+      {func_returning("a: bool, b: bool", "bool", "a < b"),
+       {{DC::OperatorNotDefined, 1}}},
+      {func_returning("a: bool, b: bool", "bool", "a >= b"),
+       {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "bool", "true <= 1"),
+       {{DC::OperatorNotDefined, 1}}},
+
+      // equality needs the same type on both sides
+      {func_returning("", "bool", "1 == true"),
+       {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "bool", "false != 0"),
+       {{DC::OperatorNotDefined, 1}}},
+
+      // chains are ordinary left to right operators; the types decide
+      {func_returning("", "bool", "1 < 2 < 3"),
+       {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "bool", "1 == 2 == 3"),
+       {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "bool", "true == false == true"), {}},
+      {func_returning("", "bool", "1 < 2 == true"), {}},
+
+      // one mistake gives one diagnostic, even inside bigger expressions
+      {func_returning("", "bool", "(1 < true) == false"),
+       {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "int", "(1 < true) + 2"),
+       {{DC::OperatorNotDefined, 1}}},
+      {func_returning("", "bool", "!(true < false)"),
+       {{DC::OperatorNotDefined, 1}}},
+
       // literals must fit the VM's int, and -2147483648 is rejected too
       // (one rule: a literal is never negative)
       {func_returning("", "int", "2147483647"), {}},
@@ -91,6 +159,14 @@ TEST(CheckerOps, ResultTypes)
       {"a: int", "!a", Lode::g_TypeBool},
       {"b: bool", "!b", Lode::g_TypeBool},
       {"a: int", "!!a", Lode::g_TypeBool},
+      {"", "true", Lode::g_TypeBool},
+      {"", "false", Lode::g_TypeBool},
+      {"", "!true", Lode::g_TypeBool},
+      {"a: int, b: int", "a < b", Lode::g_TypeBool},
+      {"a: int, b: int", "a >= b", Lode::g_TypeBool},
+      {"a: int, b: int", "a == b", Lode::g_TypeBool},
+      {"a: bool, b: bool", "a != b", Lode::g_TypeBool},
+      {"a: int", "a + 1 < 3 * a", Lode::g_TypeBool},
       // a failed operator and an unknown name are both Error
       {"a: int, b: bool", "a + b", Lode::g_TypeError},
       {"a: int", "(x + 1) * 2", Lode::g_TypeError},
@@ -153,6 +229,19 @@ TEST(CheckerOps, OperatorResultIsInferredIntoALocal)
   EXPECT_EQ(l_Checked.result.symbols.get(local_symbol(l_Checked, 0, 0)).type,
             Lode::g_TypeInt);
   EXPECT_EQ(l_Checked.result.symbols.get(local_symbol(l_Checked, 0, 1)).type,
+            Lode::g_TypeBool);
+}
+
+TEST(CheckerOps, BoolLiteralIsInferredIntoALocal)
+{
+  Checked l_Checked;
+  check_file(l_Checked, "func f(): bool {\n"
+                        "  val ok = true\n"
+                        "  return !ok\n"
+                        "}");
+
+  EXPECT_TRUE(l_Checked.ok);
+  EXPECT_EQ(l_Checked.result.symbols.get(local_symbol(l_Checked, 0, 0)).type,
             Lode::g_TypeBool);
 }
 

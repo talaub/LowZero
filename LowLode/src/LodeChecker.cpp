@@ -2,6 +2,7 @@
 
 #include "LodeAst.h"
 #include "LodeDiagnostics.h"
+#include "LodeOpCodes.h"
 #include "LodeScopes.h"
 #include "LodeTypes.h"
 #include "LowUtilAssert.h"
@@ -32,6 +33,12 @@ namespace Lode {
     LineMap line_map;
 
     FunctionId current_function;
+
+    inline bool is_condition(const TypeId p_TypeId)
+    {
+      return p_TypeId == g_TypeInt || p_TypeId == g_TypeBool ||
+             p_TypeId == g_TypeError;
+    }
 
     Checker(const Low::Util::StringView p_Code, const Ast &p_Ast,
             NameTable &p_NameTable,
@@ -173,22 +180,9 @@ namespace Lode {
         check_block(l_Decl.body);
 
         if (l_Signature.return_type != g_TypeVoid &&
-            l_Signature.return_type != g_TypeError) {
-          const Node &l_BlockNode = ast.get(l_Decl.body);
-          const StmtBlock &l_Block = l_BlockNode.as<StmtBlock>();
-
-          bool l_HasReturn = false;
-
-          for (const NodeId i_NodeId :
-               ast.get_children(l_Block.statements)) {
-            if (ast.get(i_NodeId).kind() == NodeKind::ReturnStmt) {
-              l_HasReturn = true;
-              break;
-            }
-          }
-          if (!l_HasReturn) {
-            make_diagnostic(DiagnosticsCode::MissingReturn, p_NodeId);
-          }
+            l_Signature.return_type != g_TypeError &&
+            node_types[l_Decl.body.index] != g_TypeNever) {
+          make_diagnostic(DiagnosticsCode::MissingReturn, p_NodeId);
         }
       }
 
@@ -204,6 +198,67 @@ namespace Lode {
       TypeId l_TypeId;
 
       switch (l_Node.kind()) {
+      case NodeKind::AssignExpr: {
+        const AssignExpr l_Expr = l_Node.as<AssignExpr>();
+
+        const Node &l_TargetNode = ast.get(l_Expr.target);
+
+        const TypeId l_TargetType = check_expression(l_Expr.target);
+        const TypeId l_ValueType = check_expression(l_Expr.value);
+
+        if (l_TargetNode.kind() != NodeKind::IdentifierExpr) {
+          make_diagnostic(DiagnosticsCode::NotAssignable,
+                          l_Expr.target);
+          l_TypeId = g_TypeError;
+          break;
+        }
+
+        if (l_Expr.op == AssignOp::Assign) {
+          if (!is_assignable(l_ValueType, l_TargetType)) {
+            make_diagnostic(DiagnosticsCode::TypeMismatch,
+                            l_Expr.value);
+          }
+        } else {
+          const BinaryOp l_Op = to_binary_op(l_Expr.op);
+
+          TypeId l_RightType = l_ValueType;
+
+          const BinaryOpEntry *l_Entry =
+              find_binary_op(l_Op, l_TargetType, l_ValueType);
+
+          if (!l_Entry) {
+            l_RightType = g_TypeError;
+            if (l_TargetType != g_TypeError &&
+                l_ValueType != g_TypeError) {
+              make_diagnostic(DiagnosticsCode::OperatorNotDefined,
+                              p_NodeId);
+            }
+          } else {
+            l_RightType = l_Entry->result;
+          }
+
+          if (!is_assignable(l_RightType, l_TargetType)) {
+            make_diagnostic(DiagnosticsCode::TypeMismatch,
+                            l_Expr.value);
+          }
+        }
+
+        const IdentifierExpr l_Target =
+            l_TargetNode.as<IdentifierExpr>();
+        const SymbolId l_SymbolId = node_symbols[l_Expr.target.index];
+        if (!l_SymbolId.is_valid()) {
+          l_TypeId = g_TypeError;
+          break;
+        }
+        if (!symbols.get(l_SymbolId).is_mutable) {
+          make_diagnostic(DiagnosticsCode::ImmutableAssign,
+                          l_Expr.target);
+        }
+
+        l_TypeId = l_TargetType;
+
+        break;
+      }
       case NodeKind::CallExpr: {
         const CallExpr l_Expr = l_Node.as<CallExpr>();
 
@@ -295,6 +350,10 @@ namespace Lode {
         }
         break;
       }
+      case NodeKind::BoolLiteralExpr: {
+        l_TypeId = g_TypeBool;
+        break;
+      }
       case NodeKind::IdentifierExpr: {
         const IdentifierExpr l_Ident = l_Node.as<IdentifierExpr>();
         const SymbolId l_SymbolId = scopes.lookup(l_Ident.name.id);
@@ -306,6 +365,50 @@ namespace Lode {
         }
         const Symbol &l_Symbol = symbols.get(l_SymbolId);
         l_TypeId = l_Symbol.type;
+        break;
+      }
+      case NodeKind::IfExpr: {
+        const IfExpr l_Expr = l_Node.as<IfExpr>();
+        scopes.push();
+
+        if (l_Expr.condition.is_valid()) {
+          const TypeId l_CondType =
+              check_expression(l_Expr.condition);
+          if (!is_condition(l_CondType)) {
+            make_diagnostic(DiagnosticsCode::TypeMismatch,
+                            l_Expr.condition);
+          }
+        }
+
+        TypeId l_IfType = g_TypeVoid;
+
+        if (l_Expr.block.is_valid()) {
+          check_stmt_or_block(l_Expr.block);
+          l_IfType = node_types[l_Expr.block.index];
+        } else {
+          l_IfType = g_TypeError;
+        }
+
+        if (l_Expr.else_block.is_valid()) {
+          check_stmt_or_block(l_Expr.else_block);
+
+          const TypeId l_ElseType =
+              node_types[l_Expr.else_block.index];
+
+          if (l_IfType == g_TypeNever) {
+            l_IfType = l_ElseType;
+          } else if (!is_assignable(l_ElseType, l_IfType)) {
+            make_diagnostic(DiagnosticsCode::TypeMismatch,
+                            l_Expr.else_block);
+            l_IfType = g_TypeError;
+          }
+        } else if (l_IfType != g_TypeError) {
+          l_IfType = g_TypeVoid;
+        }
+
+        scopes.pop();
+
+        l_TypeId = l_IfType;
         break;
       }
       case NodeKind::ErrorNode:
@@ -391,6 +494,29 @@ namespace Lode {
       node_types[p_NodeId.index] = l_Symbol.type;
     }
 
+    void check_while(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+
+      const WhileStmt l_Stmt = l_Node.as<WhileStmt>();
+      scopes.push();
+
+      if (l_Stmt.condition.is_valid()) {
+        const TypeId l_CondType = check_expression(l_Stmt.condition);
+        if (!is_condition(l_CondType)) {
+          make_diagnostic(DiagnosticsCode::TypeMismatch,
+                          l_Stmt.condition);
+        }
+      }
+
+      if (l_Stmt.block.is_valid()) {
+        check_stmt_or_block(l_Stmt.block);
+      }
+
+      node_types[p_NodeId.index] = g_TypeVoid;
+      scopes.pop();
+    }
+
     void check_statement(const NodeId p_NodeId)
     {
       const Node &l_Node = ast.get(p_NodeId);
@@ -399,12 +525,8 @@ namespace Lode {
       case NodeKind::VarDecl:
         check_var_decl(p_NodeId);
         break;
-      case NodeKind::CallExpr:
-      case NodeKind::UnaryExpr:
-      case NodeKind::BinaryExpr:
-      case NodeKind::IdentifierExpr:
-      case NodeKind::IntLiteralExpr:
-        check_expression(p_NodeId);
+      case NodeKind::WhileStmt:
+        check_while(p_NodeId);
         break;
       case NodeKind::ReturnStmt: {
         const ReturnStmt l_Return = l_Node.as<ReturnStmt>();
@@ -427,9 +549,11 @@ namespace Lode {
             make_diagnostic(DiagnosticsCode::TypeMismatch, p_NodeId);
           }
         }
+        node_types[p_NodeId.index] = g_TypeNever;
         break;
       }
       default:
+        check_expression(p_NodeId);
         break;
       }
     }
@@ -441,12 +565,45 @@ namespace Lode {
 
       scopes.push();
 
-      for (const NodeId i_NodeId :
-           ast.get_children(l_Block.statements)) {
+      Low::Util::Span<const NodeId> l_Statements =
+          ast.get_children(l_Block.statements);
+
+      TypeId l_TypeId;
+
+      for (u32 i = 0; i < l_Statements.size(); ++i) {
+        const NodeId i_NodeId = l_Statements[i];
         check_statement(i_NodeId);
+
+        if (node_types[i_NodeId.index] == g_TypeNever) {
+          l_TypeId = g_TypeNever;
+        }
+
+        if (!l_TypeId.is_valid() && i == l_Statements.size() - 1) {
+          const Node &i_Node = ast.get(i_NodeId);
+          if (i_Node.kind() != NodeKind::VarDecl) {
+            l_TypeId = node_types[i_NodeId.index];
+          }
+        }
       }
 
+      if (!l_TypeId.is_valid()) {
+        l_TypeId = g_TypeVoid;
+      }
+
+      node_types[p_NodeId.index] = l_TypeId;
+
       scopes.pop();
+    }
+
+    void check_stmt_or_block(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+
+      if (l_Node.kind() == NodeKind::StmtBlock) {
+        check_block(p_NodeId);
+      } else {
+        check_statement(p_NodeId);
+      }
     }
 
     void check_bodies()

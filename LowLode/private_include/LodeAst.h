@@ -33,18 +33,39 @@ namespace Lode {
     }
   };
 
+  enum class OperatorKind : u8
+  {
+    Assign,
+    Binary
+  };
+
   enum class BinaryOp : u8
   {
     Add,
     Sub,
     Mul,
-    Div
+    Div,
+    Equals,
+    NotEquals,
+    Less,
+    LessEqual,
+    Greater,
+    GreaterEqual
   };
 
   enum class UnaryOp : u8
   {
     Neg,
     Not
+  };
+
+  enum class AssignOp : u8
+  {
+    Assign,
+    Add,
+    Sub,
+    Mul,
+    Div
   };
 
   enum class VarKind : u8
@@ -115,6 +136,11 @@ namespace Lode {
     u64 value = 0;
   };
 
+  struct BoolLiteralExpr
+  {
+    bool value = false;
+  };
+
   struct IdentifierExpr
   {
     Name name;
@@ -133,10 +159,30 @@ namespace Lode {
     NodeId rhs;
   };
 
+  struct AssignExpr
+  {
+    AssignOp op = AssignOp::Assign;
+    NodeId target;
+    NodeId value;
+  };
+
   struct CallExpr
   {
     NodeId callee;
     Children arguments;
+  };
+
+  struct IfExpr
+  {
+    NodeId condition;
+    NodeId block;
+    NodeId else_block;
+  };
+
+  struct WhileStmt
+  {
+    NodeId condition;
+    NodeId block;
   };
 
   struct ErrorNode
@@ -157,6 +203,10 @@ namespace Lode {
     BinaryExpr,
     CallExpr,
     ErrorNode,
+    BoolLiteralExpr,
+    IfExpr,
+    WhileStmt,
+    AssignExpr,
     Count
   };
 
@@ -164,7 +214,8 @@ namespace Lode {
       std::variant<StmtBlock, FuncParamDecl, FuncDecl, SourceFile,
                    TypeRef, VarDecl, ReturnStmt, IntLiteralExpr,
                    IdentifierExpr, UnaryExpr, BinaryExpr, CallExpr,
-                   ErrorNode>;
+                   ErrorNode, BoolLiteralExpr, IfExpr, WhileStmt,
+                   AssignExpr>;
 
   template <NodeKind TKind>
   using NodeDetailAt =
@@ -199,6 +250,11 @@ namespace Lode {
       std::is_same_v<NodeDetailAt<NodeKind::CallExpr>, CallExpr>);
   static_assert(
       std::is_same_v<NodeDetailAt<NodeKind::ErrorNode>, ErrorNode>);
+  static_assert(
+      std::is_same_v<NodeDetailAt<NodeKind::BoolLiteralExpr>,
+                     BoolLiteralExpr>);
+  static_assert(
+      std::is_same_v<NodeDetailAt<NodeKind::AssignExpr>, AssignExpr>);
 
   struct Node
   {

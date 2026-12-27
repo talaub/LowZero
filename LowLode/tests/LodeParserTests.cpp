@@ -185,6 +185,24 @@ static void print_node(const Lode::Ast &p_Ast,
     case Lode::BinaryOp::Div:
       l_Op = "/";
       break;
+    case Lode::BinaryOp::Equals:
+      l_Op = "==";
+      break;
+    case Lode::BinaryOp::NotEquals:
+      l_Op = "!=";
+      break;
+    case Lode::BinaryOp::Less:
+      l_Op = "<";
+      break;
+    case Lode::BinaryOp::LessEqual:
+      l_Op = "<=";
+      break;
+    case Lode::BinaryOp::Greater:
+      l_Op = ">";
+      break;
+    case Lode::BinaryOp::GreaterEqual:
+      l_Op = ">=";
+      break;
     }
 
     p_Out.append("(");
@@ -194,6 +212,33 @@ static void print_node(const Lode::Ast &p_Ast,
     p_Out.append(" ");
     print_node(p_Ast, p_NameTable, l_Expr.rhs, p_Out);
     p_Out.append(")");
+    break;
+  }
+  case Lode::NodeKind::IfExpr: {
+    const Lode::IfExpr &l_Expr = l_Node.as<Lode::IfExpr>();
+    p_Out.append("(if ");
+    print_node(p_Ast, p_NameTable, l_Expr.condition, p_Out);
+    p_Out.append(" ");
+    print_node(p_Ast, p_NameTable, l_Expr.block, p_Out);
+    if (l_Expr.else_block.is_valid()) {
+      p_Out.append(" ");
+      print_node(p_Ast, p_NameTable, l_Expr.else_block, p_Out);
+    }
+    p_Out.append(")");
+    break;
+  }
+  case Lode::NodeKind::WhileStmt: {
+    const Lode::WhileStmt &l_Stmt = l_Node.as<Lode::WhileStmt>();
+    p_Out.append("(while ");
+    print_node(p_Ast, p_NameTable, l_Stmt.condition, p_Out);
+    p_Out.append(" ");
+    print_node(p_Ast, p_NameTable, l_Stmt.block, p_Out);
+    p_Out.append(")");
+    break;
+  }
+  case Lode::NodeKind::BoolLiteralExpr: {
+    p_Out.append(l_Node.as<Lode::BoolLiteralExpr>().value ? "true"
+                                                          : "false");
     break;
   }
   case Lode::NodeKind::ErrorNode: {
@@ -237,6 +282,14 @@ TEST(Parser, Trees)
       // atoms
       {"5", "5"},
       {"x", "x"},
+      {"true", "true"},
+      {"false", "false"},
+      // the parser does not care about types: that is the checker's job
+      {"!true", "(not true)"},
+      {"true+1", "(+ true 1)"},
+      {"-false", "(neg false)"},
+      {"f(true, 1)", "(call f true 1)"},
+      {"(false)", "false"},
 
       // precedence and grouping
       {"1+2", "(+ 1 2)"},
@@ -244,6 +297,48 @@ TEST(Parser, Trees)
       {"1*2+3", "(+ (* 1 2) 3)"},
       {"1-2-3", "(- (- 1 2) 3)"},
       {"8/4/2", "(/ (/ 8 4) 2)"},
+
+      // every comparison and equality operator
+      {"a<b", "(< a b)"},
+      {"a<=b", "(<= a b)"},
+      {"a>b", "(> a b)"},
+      {"a>=b", "(>= a b)"},
+      {"a==b", "(== a b)"},
+      {"a!=b", "(!= a b)"},
+
+      // arithmetic binds tighter than comparison, comparison tighter than equality
+      {"1+2<3", "(< (+ 1 2) 3)"},
+      {"1<2+3", "(< 1 (+ 2 3))"},
+      {"1+2==3", "(== (+ 1 2) 3)"},
+      {"1==2+3", "(== 1 (+ 2 3))"},
+      {"1*2>=3*4", "(>= (* 1 2) (* 3 4))"},
+      {"a<b==c<d", "(== (< a b) (< c d))"},
+      {"a==b<c", "(== a (< b c))"},
+      {"a!=b>=c", "(!= a (>= b c))"},
+
+      // prefix binds tighter than any of them
+      {"-a<b", "(< (neg a) b)"},
+      {"!a==b", "(== (not a) b)"},
+      {"-a*b<c", "(< (* (neg a) b) c)"},
+
+      // they chain to the left like + and -, whether or not they type-check
+      {"a<b<c", "(< (< a b) c)"},
+      {"a==b==c", "(== (== a b) c)"},
+      {"a<b>c", "(> (< a b) c)"},
+      {"a!=b==c", "(== (!= a b) c)"},
+
+      // parentheses override
+      {"a<(b<c)", "(< a (< b c))"},
+      {"(a==b)==c", "(== (== a b) c)"},
+      {"(1+2)*3==9", "(== (* (+ 1 2) 3) 9)"},
+
+      // calls and literals
+      {"f(1)<g(2)", "(< (call f 1) (call g 2))"},
+      {"true==false", "(== true false)"},
+
+      // missing sides still give a tree
+      {"a<", "(< a <error>)"},
+      {"<", "<error>"},
 
       // prefix
       {"-x", "(neg x)"},
@@ -965,6 +1060,247 @@ TEST(Parser, FileRange)
                 l_Diagnostics);
 
     ASSERT_TRUE(l_Ast.root.is_valid());
+    EXPECT_EQ(l_Ast.get(l_Ast.root).start, 0);
+    EXPECT_EQ(l_Ast.get(l_Ast.root).length, l_Lengths[i]);
+  }
+}
+
+TEST(Parser, If)
+{
+  const TreeCase l_Cases[] = {
+      // bodies are blocks or single statements, else is optional
+      {"if (a) b", "(if a b)"},
+      {"if (a) b else c", "(if a b c)"},
+      {"if (a) { b }", "(if a (block b))"},
+      {"if (a) { b } else { c }", "(if a (block b) (block c))"},
+      {"if (a) {}", "(if a (block))"},
+      {"if (a) {} else {}", "(if a (block) (block))"},
+      {"if (a) { b } else c", "(if a (block b) c)"},
+      {"if (a) b else { c }", "(if a b (block c))"},
+      {"if (a) return 1 else return 2", "(if a (return 1) (return 2))"},
+      {"if (a) { return 1 }", "(if a (block (return 1)))"},
+
+      // the condition is any expression
+      {"if (a < b) c", "(if (< a b) c)"},
+      {"if (f(1)) c", "(if (call f 1) c)"},
+      {"if (!a) c", "(if (not a) c)"},
+      {"if (true) c", "(if true c)"},
+      {"if ((a)) c", "(if a c)"},
+
+      // else if is an else whose body is an if
+      {"if (a) b else if (c) d", "(if a b (if c d))"},
+      {"if (a) b else if (c) d else e", "(if a b (if c d e))"},
+      {"if (a) {} else if (b) {} else {}",
+       "(if a (block) (if b (block) (block)))"},
+
+      // an else belongs to the nearest if
+      {"if (a) if (b) c else d", "(if a (if b c d))"},
+      {"if (a) { if (b) c } else d", "(if a (block (if b c)) d)"},
+
+      // semicolons and newlines before else
+      {"if (a) b; else c", "(if a b c)"},
+      {"if (a) b\nelse c", "(if a b c)"},
+      {"if (a) { b }\nelse { c }", "(if a (block b) (block c))"},
+
+      // an if is an expression
+      {"val x = if (a) 1 else 2", "(val x <none> (if a 1 2))"},
+      {"val x = if (a) { 1 } else { 2 }",
+       "(val x <none> (if a (block 1) (block 2)))"},
+      {"1 + if (a) 2 else 3", "(+ 1 (if a 2 3))"},
+      {"f(if (a) 1 else 2)", "(call f (if a 1 2))"},
+      {"return if (a) 1 else 2", "(return (if a 1 2))"},
+      // the else body is a whole statement, so it takes the rest of the expression
+      {"if (a) 1 else 2 + 3", "(if a 1 (+ 2 3))"},
+
+      // inside blocks
+      {"{ if (a) { return 1 }\n return 2 }",
+       "(block (if a (block (return 1))) (return 2))"},
+      {"{ if (a) b\n else c }", "(block (if a b c))"},
+      {"{ if (a) { val x = 1 } }",
+       "(block (if a (block (val x <none> 1))))"},
+      {"{ if (a) { }\n(1) }", "(block (if a (block)) 1)"},
+
+      // broken input still gives a tree, and else is not swallowed
+      {"if (a) else x", "(if a <error> x)"},
+      {"if () b", "(if <error> b)"},
+      {"if (a)", "(if a <error>)"},
+  };
+
+  for (const TreeCase &i_Case : l_Cases) {
+    SCOPED_TRACE(i_Case.code);
+    EXPECT_STREQ(parse_to_string(i_Case.code).c_str(), i_Case.tree);
+  }
+}
+
+TEST(Parser, IfDiagnostics)
+{
+  {
+    const auto l_Diagnostics = parse_diagnostics("if (a) { b } else { c }");
+    EXPECT_EQ(l_Diagnostics.size(), 0);
+  }
+  {
+    const auto l_Diagnostics = parse_diagnostics("if (a) b else if (c) d");
+    EXPECT_EQ(l_Diagnostics.size(), 0);
+  }
+  {
+    // one mistake, and the else is still found
+    const auto l_Diagnostics = parse_diagnostics("if (a) else x");
+    ASSERT_EQ(l_Diagnostics.size(), 1);
+    EXPECT_EQ(l_Diagnostics[0].code,
+              Lode::DiagnosticsCode::ExpectedExpression);
+  }
+  {
+    const auto l_Diagnostics = parse_diagnostics("if () b");
+    ASSERT_EQ(l_Diagnostics.size(), 1);
+    EXPECT_EQ(l_Diagnostics[0].code,
+              Lode::DiagnosticsCode::ExpectedExpression);
+  }
+}
+
+TEST(Parser, IfRange)
+{
+  const char *l_Codes[] = {"if (a) b", "if (a) { b }", "if (a) b else c",
+                           "if (a) { b } else { c }"};
+  const u32 l_Lengths[] = {8, 12, 15, 23};
+
+  for (u32 i = 0; i < 4; ++i) {
+    SCOPED_TRACE(l_Codes[i]);
+
+    Lode::Ast l_Ast;
+    Low::Util::List<Lode::Diagnostic> l_Diagnostics;
+    Lode::NameTable l_NameTable;
+    Low::Util::List<Lode::Token> l_TokenStream;
+    const Low::Util::String l_Code = l_Codes[i];
+
+    Lode::tokenize(l_Code, l_TokenStream, l_Diagnostics);
+    Lode::parse_snippet(l_Code, l_TokenStream, l_NameTable, l_Ast,
+                        l_Diagnostics);
+
+    ASSERT_TRUE(l_Ast.root.is_valid());
+    EXPECT_EQ(l_Ast.get(l_Ast.root).kind(), Lode::NodeKind::IfExpr);
+    EXPECT_EQ(l_Ast.get(l_Ast.root).start, 0);
+    EXPECT_EQ(l_Ast.get(l_Ast.root).length, l_Lengths[i]);
+  }
+}
+
+TEST(Parser, While)
+{
+  const TreeCase l_Cases[] = {
+      // the body is a block or a single statement
+      {"while (a) b", "(while a b)"},
+      {"while (a) { b }", "(while a (block b))"},
+      {"while (a) {}", "(while a (block))"},
+      {"while (a) { b c }", "(while a (block b c))"},
+      {"while (a) return 1", "(while a (return 1))"},
+      {"while (a)\nb", "(while a b)"},
+      {"while (a)\n{ b }", "(while a (block b))"},
+
+      // the condition is any expression
+      {"while (a < b) c", "(while (< a b) c)"},
+      {"while (f(1)) c", "(while (call f 1) c)"},
+      {"while (!a) c", "(while (not a) c)"},
+      {"while (true) c", "(while true c)"},
+      {"while ((a)) c", "(while a c)"},
+      {"while (a == b) { c }", "(while (== a b) (block c))"},
+
+      // loops nest, and the inner one belongs to the outer body
+      {"while (a) while (b) c", "(while a (while b c))"},
+      {"while (a) { while (b) { c } }",
+       "(while a (block (while b (block c))))"},
+      {"while (a) { while (b) { c } d }",
+       "(while a (block (while b (block c)) d))"},
+
+      // together with if
+      {"if (a) while (b) c", "(if a (while b c))"},
+      {"if (a) while (b) c else d", "(if a (while b c) d)"},
+      {"if (a) b else while (c) d", "(if a b (while c d))"},
+      {"while (a) if (b) c else d", "(while a (if b c d))"},
+      {"while (a) { if (b) { return 1 } }",
+       "(while a (block (if b (block (return 1)))))"},
+
+      // inside blocks
+      {"{ while (a) { b }\n c }", "(block (while a (block b)) c)"},
+      {"{ while (a) b\n c }", "(block (while a b) c)"},
+      {"{ while (a) b; c }", "(block (while a b) c)"},
+      {"{ val i = 0\n while (i < 3) { i } }",
+       "(block (val i <none> 0) (while (< i 3) (block i)))"},
+      {"{ while (a) { }\n(1) }", "(block (while a (block)) 1)"},
+      {"{ while (a) { val x = 1 } }",
+       "(block (while a (block (val x <none> 1))))"},
+
+      // broken input still gives a tree
+      {"while () b", "(while <error> b)"},
+      {"while (a)", "(while a <error>)"},
+  };
+
+  for (const TreeCase &i_Case : l_Cases) {
+    SCOPED_TRACE(i_Case.code);
+    EXPECT_STREQ(parse_to_string(i_Case.code).c_str(), i_Case.tree);
+  }
+}
+
+TEST(Parser, WhileDiagnostics)
+{
+  {
+    const auto l_Diagnostics =
+        parse_diagnostics("while (a) { b }");
+    EXPECT_EQ(l_Diagnostics.size(), 0);
+  }
+  {
+    const auto l_Diagnostics =
+        parse_diagnostics("{ while (a) { while (b) c } d }");
+    EXPECT_EQ(l_Diagnostics.size(), 0);
+  }
+  {
+    const auto l_Diagnostics = parse_diagnostics("while () b");
+    ASSERT_EQ(l_Diagnostics.size(), 1);
+    EXPECT_EQ(l_Diagnostics[0].code,
+              Lode::DiagnosticsCode::ExpectedExpression);
+  }
+  {
+    // the body is missing
+    const auto l_Diagnostics = parse_diagnostics("while (a)");
+    ASSERT_EQ(l_Diagnostics.size(), 1);
+    EXPECT_EQ(l_Diagnostics[0].code,
+              Lode::DiagnosticsCode::ExpectedExpression);
+  }
+  {
+    // a while has no value, so the parser refuses it where an expression is expected
+    const auto l_Diagnostics =
+        parse_diagnostics("val x = while (a) b");
+    ASSERT_GE(l_Diagnostics.size(), 1);
+    EXPECT_EQ(l_Diagnostics[0].code,
+              Lode::DiagnosticsCode::ExpectedExpression);
+  }
+  {
+    const auto l_Diagnostics = parse_diagnostics("1 + while (a) b");
+    ASSERT_GE(l_Diagnostics.size(), 1);
+    EXPECT_EQ(l_Diagnostics[0].code,
+              Lode::DiagnosticsCode::ExpectedExpression);
+  }
+}
+
+TEST(Parser, WhileRange)
+{
+  const char *l_Codes[] = {"while (a) b", "while (a) { b }",
+                           "while (a) return 1"};
+  const u32 l_Lengths[] = {11, 15, 18};
+
+  for (u32 i = 0; i < 3; ++i) {
+    SCOPED_TRACE(l_Codes[i]);
+
+    Lode::Ast l_Ast;
+    Low::Util::List<Lode::Diagnostic> l_Diagnostics;
+    Lode::NameTable l_NameTable;
+    Low::Util::List<Lode::Token> l_TokenStream;
+    const Low::Util::String l_Code = l_Codes[i];
+
+    Lode::tokenize(l_Code, l_TokenStream, l_Diagnostics);
+    Lode::parse_snippet(l_Code, l_TokenStream, l_NameTable, l_Ast,
+                        l_Diagnostics);
+
+    ASSERT_TRUE(l_Ast.root.is_valid());
+    EXPECT_EQ(l_Ast.get(l_Ast.root).kind(), Lode::NodeKind::WhileStmt);
     EXPECT_EQ(l_Ast.get(l_Ast.root).start, 0);
     EXPECT_EQ(l_Ast.get(l_Ast.root).length, l_Lengths[i]);
   }

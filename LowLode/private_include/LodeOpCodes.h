@@ -20,6 +20,11 @@ namespace Lode {
     DivInt,
     NegInt,
     Not,
-    Pop
+    Pop,
+    EqSlot,
+    NEqSlot,
+    LessEqInt,
+    GreaterInt,
+    GreaterEqInt
   };
 }

@@ -126,6 +126,45 @@ namespace Lode {
       vm.chunks.push_back(builder.build());
     }
 
+    void compile_body(const NodeId p_NodeId, const bool p_KeepValue)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      NodeId l_Last;
+
+      if (l_Node.kind() == NodeKind::StmtBlock) {
+        const StmtBlock &l_Block = l_Node.as<StmtBlock>();
+        Low::Util::Span<const NodeId> l_Statements =
+            ast.get_children(l_Block.statements);
+
+        for (u32 i = 0; i + 1 < l_Statements.size(); ++i) {
+          compile_statement(l_Statements[i]);
+        }
+
+        if (!l_Statements.empty()) {
+          l_Last = l_Statements[l_Statements.size() - 1];
+        }
+
+      } else {
+        l_Last = p_NodeId;
+      }
+
+      bool l_Statement = true;
+
+      if (p_KeepValue && l_Last.is_valid()) {
+        const Node &l_LastNode = ast.get(l_Last);
+        if (l_LastNode.kind() != NodeKind::VarDecl &&
+            check.node_types[l_Last.index] != g_TypeVoid &&
+            check.node_types[l_Last.index] != g_TypeNever) {
+          l_Statement = false;
+          compile_expression(l_Last);
+        }
+      }
+
+      if (l_Statement && l_Last.is_valid()) {
+        compile_statement(l_Last);
+      }
+    }
+
     void compile_block(const NodeId p_NodeId)
     {
       const Node &l_Node = ast.get(p_NodeId);
@@ -171,9 +210,18 @@ namespace Lode {
         builder.emit_operand_u16(static_cast<u16>(l_Slot));
 
       } break;
+      case NodeKind::WhileStmt: {
+        compile_while(p_NodeId);
+        break;
+      }
+      case NodeKind::AssignExpr: {
+        compile_assign(p_NodeId, false);
+        break;
+      }
       default: {
         compile_expression(p_NodeId);
-        if (check.node_types[p_NodeId.index] != g_TypeVoid) {
+        if (check.node_types[p_NodeId.index] != g_TypeVoid &&
+            check.node_types[p_NodeId.index] != g_TypeNever) {
           // TODO: Pop more often based on expression slot size
           emit(Op::Pop, p_NodeId);
         }
@@ -182,13 +230,110 @@ namespace Lode {
       }
     }
 
+    void compile_while(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      const WhileStmt &l_Stmt = l_Node.as<WhileStmt>();
+
+      const LabelId l_StartLabel = builder.create_label();
+      const LabelId l_EndLabel = builder.create_label();
+
+      builder.insert_label(l_StartLabel);
+
+      compile_expression(l_Stmt.condition);
+      emit(Op::JumpZero, p_NodeId);
+      builder.emit_label_offset(l_EndLabel);
+
+      compile_body(l_Stmt.block, false);
+      emit(Op::Jump, p_NodeId);
+      builder.emit_label_offset(l_StartLabel);
+
+      builder.insert_label(l_EndLabel);
+    }
+
+    void compile_if(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      const IfExpr &l_Expr = l_Node.as<IfExpr>();
+
+      const bool l_Keep =
+          check.node_types[p_NodeId.index] != g_TypeVoid &&
+          check.node_types[p_NodeId.index] != g_TypeNever;
+
+      const LabelId l_ElseLabel = builder.create_label();
+
+      compile_expression(l_Expr.condition);
+      emit(Op::JumpZero, p_NodeId);
+      builder.emit_label_offset(l_ElseLabel);
+
+      compile_body(l_Expr.block, l_Keep);
+
+      if (l_Expr.else_block.is_valid()) {
+        const LabelId l_EndLabel = builder.create_label();
+        emit(Op::Jump, l_Expr.else_block);
+        builder.emit_label_offset(l_EndLabel);
+        builder.insert_label(l_ElseLabel);
+        compile_body(l_Expr.else_block, l_Keep);
+        builder.insert_label(l_EndLabel);
+      } else {
+        builder.insert_label(l_ElseLabel);
+      }
+    }
+
+    void compile_assign(const NodeId p_NodeId, const bool p_Keep)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      const AssignExpr &l_Expr = l_Node.as<AssignExpr>();
+
+      const bool l_IsCompound = l_Expr.op != AssignOp::Assign;
+
+      const u16 l_LocalSlot = static_cast<u16>(
+          slot_of(check.node_symbols[l_Expr.target.index]));
+
+      if (l_IsCompound) {
+        emit(Op::LoadLocal, l_Expr.target);
+
+        builder.emit_operand_u16(l_LocalSlot);
+      }
+
+      compile_expression(l_Expr.value);
+
+      if (l_IsCompound) {
+        const BinaryOp l_BinaryOp = to_binary_op(l_Expr.op);
+        const BinaryOpEntry *l_Entry = find_binary_op(
+            l_BinaryOp, check.node_types[l_Expr.target.index],
+            check.node_types[l_Expr.value.index]);
+        emit(l_Entry->instruction, p_NodeId);
+      }
+
+      emit(Op::StoreLocal, l_Expr.target);
+      builder.emit_operand_u16(l_LocalSlot);
+
+      if (p_Keep) {
+        emit(Op::LoadLocal, l_Expr.target);
+        builder.emit_operand_u16(l_LocalSlot);
+      }
+    }
+
     void compile_expression(const NodeId p_NodeId)
     {
       const Node &l_Node = ast.get(p_NodeId);
 
       switch (l_Node.kind()) {
+      case NodeKind::AssignExpr: {
+        compile_assign(p_NodeId, true);
+        break;
+      }
       case NodeKind::IntLiteralExpr: {
         const IntLiteralExpr l_Expr = l_Node.as<IntLiteralExpr>();
+        const u16 l_Constant =
+            builder.add_constant(static_cast<u64>(l_Expr.value));
+        emit(Op::PushConst, p_NodeId);
+        builder.emit_operand_u16(l_Constant);
+        break;
+      }
+      case NodeKind::BoolLiteralExpr: {
+        const BoolLiteralExpr l_Expr = l_Node.as<BoolLiteralExpr>();
         const u16 l_Constant =
             builder.add_constant(static_cast<u64>(l_Expr.value));
         emit(Op::PushConst, p_NodeId);
@@ -238,6 +383,10 @@ namespace Lode {
         emit(Op::Call, p_NodeId);
         builder.emit_operand_u16(
             static_cast<u16>(first_chunk + l_FunctionId.index));
+        break;
+      }
+      case NodeKind::IfExpr: {
+        compile_if(p_NodeId);
         break;
       }
       default:

@@ -27,6 +27,7 @@ namespace Lode {
       {"if", 2, TokenKind::KwIf},
       {"for", 3, TokenKind::KwFor},
       {"while", 5, TokenKind::KwWhile},
+      {"else", 4, TokenKind::KwElse},
   };
 
   static inline bool is_continuation_byte(const char p_Char)
@@ -274,6 +275,8 @@ namespace Lode {
         case '+':
           if (l_Lexer.match('+')) {
             i_Token.kind = TokenKind::OpInc;
+          } else if (l_Lexer.match('=')) {
+            i_Token.kind = TokenKind::OpAddAssign;
           } else {
             i_Token.kind = TokenKind::OpAdd;
           }
@@ -281,6 +284,8 @@ namespace Lode {
         case '-':
           if (l_Lexer.match('-')) {
             i_Token.kind = TokenKind::OpDec;
+          } else if (l_Lexer.match('=')) {
+            i_Token.kind = TokenKind::OpSubAssign;
           } else if (l_Lexer.match('>')) {
             i_Token.kind = TokenKind::Arrow;
           } else {
@@ -288,10 +293,12 @@ namespace Lode {
           }
           break;
         case '*':
-          i_Token.kind = TokenKind::OpMul;
+          i_Token.kind = l_Lexer.match('=') ? TokenKind::OpMulAssign
+                                            : TokenKind::OpMul;
           break;
         case '/':
-          i_Token.kind = TokenKind::OpDiv;
+          i_Token.kind = l_Lexer.match('=') ? TokenKind::OpDivAssign
+                                            : TokenKind::OpDiv;
           break;
         case '.':
           i_Token.kind = TokenKind::Dot;
@@ -320,6 +327,15 @@ namespace Lode {
         case '=':
           i_Token.kind = l_Lexer.match('=') ? TokenKind::OpEquals
                                             : TokenKind::OpAssign;
+          break;
+        case '<':
+          i_Token.kind = l_Lexer.match('=') ? TokenKind::OpLessEqual
+                                            : TokenKind::OpLess;
+          break;
+        case '>':
+          i_Token.kind = l_Lexer.match('=')
+                             ? TokenKind::OpGreaterEqual
+                             : TokenKind::OpGreater;
           break;
         case '!':
           if (l_Lexer.match('=')) {

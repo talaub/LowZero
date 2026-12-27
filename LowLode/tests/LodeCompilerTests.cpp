@@ -340,6 +340,261 @@ TEST(CompilerCode, Disassembly)
        "00000  Call 0\n"
        "00003  Pop\n"
        "00004  Return\n"},
+
+      // bool literals are the constants 1 and 0
+      {"func f(): bool { return true }", 0,
+       "00000  PushConst 0  ; 1\n"
+       "00003  Return\n"
+       "00004  Return\n"},
+      {"func f(): bool { return false }", 0,
+       "00000  PushConst 0  ; 0\n"
+       "00003  Return\n"
+       "00004  Return\n"},
+      {"func f(): bool { return !true }", 0,
+       "00000  PushConst 0  ; 1\n"
+       "00003  Not\n"
+       "00004  Return\n"
+       "00005  Return\n"},
+      {"func f(): bool {\n"
+       "  val ok = true\n"
+       "  return !ok\n"
+       "}",
+       0,
+       "00000  PushConst 0  ; 1\n"
+       "00003  StoreLocal 0\n"
+       "00006  LoadLocal 0\n"
+       "00009  Not\n"
+       "00010  Return\n"
+       "00011  Return\n"},
+
+      // each comparison has its own instruction
+      {"func f(a: int, b: int): bool { return a < b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  LoadLocal 1\n"
+       "00006  LessInt\n"
+       "00007  Return\n"
+       "00008  Return\n"},
+      {"func f(a: int, b: int): bool { return a <= b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  LoadLocal 1\n"
+       "00006  LessEqInt\n"
+       "00007  Return\n"
+       "00008  Return\n"},
+      {"func f(a: int, b: int): bool { return a > b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  LoadLocal 1\n"
+       "00006  GreaterInt\n"
+       "00007  Return\n"
+       "00008  Return\n"},
+      {"func f(a: int, b: int): bool { return a >= b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  LoadLocal 1\n"
+       "00006  GreaterEqInt\n"
+       "00007  Return\n"
+       "00008  Return\n"},
+      {"func f(a: int, b: int): bool { return a == b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  LoadLocal 1\n"
+       "00006  EqSlot\n"
+       "00007  Return\n"
+       "00008  Return\n"},
+      {"func f(a: int, b: int): bool { return a != b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  LoadLocal 1\n"
+       "00006  NEqSlot\n"
+       "00007  Return\n"
+       "00008  Return\n"},
+      // bools use the same slot instructions
+      {"func f(a: bool, b: bool): bool { return a == b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  LoadLocal 1\n"
+       "00006  EqSlot\n"
+       "00007  Return\n"
+       "00008  Return\n"},
+
+      // arithmetic is computed before the comparison
+      {"func f(): bool { return 1 + 2 == 3 }", 0,
+       "00000  PushConst 0  ; 1\n"
+       "00003  PushConst 1  ; 2\n"
+       "00006  AddInt\n"
+       "00007  PushConst 2  ; 3\n"
+       "00010  EqSlot\n"
+       "00011  Return\n"
+       "00012  Return\n"},
+
+      // if with else: JumpZero skips the then-branch, Jump skips the else-branch
+      {"func f(a: int): int { if (a) { return 1 } else { return 2 } }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 7  ; 00013\n"
+       "00006  PushConst 0  ; 1\n"
+       "00009  Return\n"
+       "00010  Jump 4  ; 00017\n"
+       "00013  PushConst 1  ; 2\n"
+       "00016  Return\n"
+       "00017  Return\n"},
+
+      // without else the condition jumps straight past the then-branch
+      {"func f(a: int): int { if (a) { return 1 } return 2 }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 4  ; 00010\n"
+       "00006  PushConst 0  ; 1\n"
+       "00009  Return\n"
+       "00010  PushConst 1  ; 2\n"
+       "00013  Return\n"
+       "00014  Return\n"},
+
+      // as a value both branches leave their result, the join stores it once
+      {"func f(a: int): int {\n"
+       "  val x = if (a) { 10 } else { 20 }\n"
+       "  return x\n"
+       "}",
+       0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 6  ; 00012\n"
+       "00006  PushConst 0  ; 10\n"
+       "00009  Jump 3  ; 00015\n"
+       "00012  PushConst 1  ; 20\n"
+       "00015  StoreLocal 1\n"
+       "00018  LoadLocal 1\n"
+       "00021  Return\n"
+       "00022  Return\n"},
+
+      // as a statement the unused value is popped once, after the join
+      {"func f(a: int): int {\n"
+       "  if (a) { 1 } else { 2 }\n"
+       "  return 7\n"
+       "}",
+       0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 6  ; 00012\n"
+       "00006  PushConst 0  ; 1\n"
+       "00009  Jump 3  ; 00015\n"
+       "00012  PushConst 1  ; 2\n"
+       "00015  Pop\n"
+       "00016  PushConst 2  ; 7\n"
+       "00019  Return\n"
+       "00020  Return\n"},
+
+      // else if is an if inside the else-branch, both ends land on the same spot
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { return 1 } else if (b) { return 2 } else { return 3 }\n"
+       "}",
+       0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 7  ; 00013\n"
+       "00006  PushConst 0  ; 1\n"
+       "00009  Return\n"
+       "00010  Jump 17  ; 00030\n"
+       "00013  LoadLocal 1\n"
+       "00016  JumpZero 7  ; 00026\n"
+       "00019  PushConst 1  ; 2\n"
+       "00022  Return\n"
+       "00023  Jump 4  ; 00030\n"
+       "00026  PushConst 2  ; 3\n"
+       "00029  Return\n"
+       "00030  Return\n"},
+
+      // while: the condition is at the loop start, the end of the body jumps back
+      {"func f(a: int): int { while (a) { return 1 } return 2 }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 7  ; 00013\n"
+       "00006  PushConst 0  ; 1\n"
+       "00009  Return\n"
+       "00010  Jump -13  ; 00000\n"
+       "00013  PushConst 1  ; 2\n"
+       "00016  Return\n"
+       "00017  Return\n"},
+
+      // a value in the body is popped on every round
+      {"func f(a: int) { while (a) { 1 } }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 7  ; 00013\n"
+       "00006  PushConst 0  ; 1\n"
+       "00009  Pop\n"
+       "00010  Jump -13  ; 00000\n"
+       "00013  Return\n"},
+
+      // an empty body is just the condition and the way back
+      {"func f(a: int) { while (a) { } }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 3  ; 00009\n"
+       "00006  Jump -9  ; 00000\n"
+       "00009  Return\n"},
+
+      // nested loops each jump back to their own condition
+      {"func f(a: int, b: int) { while (a) { while (b) { } } }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 12  ; 00018\n"
+       "00006  LoadLocal 1\n"
+       "00009  JumpZero 3  ; 00015\n"
+       "00012  Jump -9  ; 00006\n"
+       "00015  Jump -18  ; 00000\n"
+       "00018  Return\n"},
+
+      // as a statement an assignment only stores, nothing to pop
+      {"func f() {\n  var x = 1\n  x = 2\n}", 0,
+       "00000  PushConst 0  ; 1\n"
+       "00003  StoreLocal 0\n"
+       "00006  PushConst 1  ; 2\n"
+       "00009  StoreLocal 0\n"
+       "00012  Return\n"},
+
+      // as a value the target is read again after the store
+      {"func f(): int {\n  var x = 1\n  return x = 2\n}", 0,
+       "00000  PushConst 0  ; 1\n"
+       "00003  StoreLocal 0\n"
+       "00006  PushConst 1  ; 2\n"
+       "00009  StoreLocal 0\n"
+       "00012  LoadLocal 0\n"
+       "00015  Return\n"
+       "00016  Return\n"},
+
+      // compound: the target is the left operand, so it is loaded first
+      {"func f(a: int, b: int) {\n  var x = a\n  x -= b\n}", 0,
+       "00000  LoadLocal 0\n"
+       "00003  StoreLocal 2\n"
+       "00006  LoadLocal 2\n"
+       "00009  LoadLocal 1\n"
+       "00012  SubInt\n"
+       "00013  StoreLocal 2\n"
+       "00016  Return\n"},
+      {"func f(a: int, b: int): int {\n  var x = a\n  return x /= b\n}", 0,
+       "00000  LoadLocal 0\n"
+       "00003  StoreLocal 2\n"
+       "00006  LoadLocal 2\n"
+       "00009  LoadLocal 1\n"
+       "00012  DivInt\n"
+       "00013  StoreLocal 2\n"
+       "00016  LoadLocal 2\n"
+       "00019  Return\n"
+       "00020  Return\n"},
+
+      // in a chain only the inner assignment is read back
+      {"func f() {\n  var x = 1\n  var y = 2\n  x = y = 3\n}", 0,
+       "00000  PushConst 0  ; 1\n"
+       "00003  StoreLocal 0\n"
+       "00006  PushConst 1  ; 2\n"
+       "00009  StoreLocal 1\n"
+       "00012  PushConst 2  ; 3\n"
+       "00015  StoreLocal 1\n"
+       "00018  LoadLocal 1\n"
+       "00021  StoreLocal 0\n"
+       "00024  Return\n"},
+
+      // a braceless loop body is a statement too
+      {"func f(a: int) {\n  var i = 0\n  while (i < a) i += 1\n}", 0,
+       "00000  PushConst 0  ; 0\n"
+       "00003  StoreLocal 1\n"
+       "00006  LoadLocal 1\n"
+       "00009  LoadLocal 0\n"
+       "00012  LessInt\n"
+       "00013  JumpZero 13  ; 00029\n"
+       "00016  LoadLocal 1\n"
+       "00019  PushConst 1  ; 1\n"
+       "00022  AddInt\n"
+       "00023  StoreLocal 1\n"
+       "00026  Jump -23  ; 00006\n"
+       "00029  Return\n"},
   };
 
   for (const Row &i_Row : l_Rows) {
@@ -489,6 +744,314 @@ TEST(CompilerRun, Results)
       {"func f(a: int): int { return g(a) + 1 }\n"
        "func g(a: int): int { return a * 2 }",
        "f", {5}, 11},
+
+      // bool values are 1 and 0 in their slot
+      {"func f(): bool { return true }", "f", {}, 1},
+      {"func f(): bool { return false }", "f", {}, 0},
+      {"func f(): bool { return !true }", "f", {}, 0},
+      {"func f(): bool { return !false }", "f", {}, 1},
+      {"func f(): bool {\n  val ok = true\n  return !ok\n}", "f", {}, 0},
+      {"func f(): bool {\n  var done: bool\n  return !done\n}", "f", {}, 1},
+
+      // comparisons, below / equal / above
+      {"func f(a: int, b: int): bool { return a < b }", "f", {1, 2}, 1},
+      {"func f(a: int, b: int): bool { return a < b }", "f", {2, 2}, 0},
+      {"func f(a: int, b: int): bool { return a < b }", "f", {-1, 1}, 1},
+      {"func f(a: int, b: int): bool { return a <= b }", "f", {2, 2}, 1},
+      {"func f(a: int, b: int): bool { return a <= b }", "f", {3, 2}, 0},
+      {"func f(a: int, b: int): bool { return a > b }", "f", {3, 2}, 1},
+      {"func f(a: int, b: int): bool { return a > b }", "f", {2, 2}, 0},
+      {"func f(a: int, b: int): bool { return a > b }", "f", {1, -1}, 1},
+      {"func f(a: int, b: int): bool { return a >= b }", "f", {2, 2}, 1},
+      {"func f(a: int, b: int): bool { return a >= b }", "f", {1, 2}, 0},
+      {"func f(a: int, b: int): bool { return a == b }", "f", {4, 4}, 1},
+      {"func f(a: int, b: int): bool { return a == b }", "f", {4, 5}, 0},
+      {"func f(a: int, b: int): bool { return a != b }", "f", {4, 5}, 1},
+      {"func f(a: int, b: int): bool { return a != b }", "f", {4, 4}, 0},
+
+      // bool equality
+      {"func f(): bool { return true == true }", "f", {}, 1},
+      {"func f(): bool { return true == false }", "f", {}, 0},
+      {"func f(): bool { return true != false }", "f", {}, 1},
+      {"func f(a: int): bool { return (a < 3) == (a > 1) }", "f", {2}, 1},
+      {"func f(a: int): bool { return (a < 3) == (a > 1) }", "f", {5}, 0},
+
+      // precedence at run time
+      {"func f(): bool { return 1 + 2 == 3 }", "f", {}, 1},
+      {"func f(): bool { return 1 + 2 < 2 * 2 }", "f", {}, 1},
+      {"func f(): bool { return 2 * 3 >= 7 }", "f", {}, 0},
+      {"func f(a: int): bool { return -a < 0 }", "f", {5}, 1},
+      {"func f(a: int): bool { return !(a < 0) }", "f", {5}, 1},
+      {"func f(): bool { return 1 < 2 == true }", "f", {}, 1},
+      {"func f(): bool { return true == false == false }", "f", {}, 1},
+
+      // comparisons flow through locals and calls
+      {"func f(a: int): bool {\n  val big = a > 10\n  return !big\n}", "f",
+       {5}, 1},
+      {"func less(a: int, b: int): bool { return a < b }\n"
+       "func main(): bool { return less(1, 2) == less(3, 4) }",
+       "main", {}, 1},
+
+      // if with returns in both branches
+      {"func f(a: int): int { if (a) { return 1 } else { return 2 } }", "f",
+       {1}, 1},
+      {"func f(a: int): int { if (a) { return 1 } else { return 2 } }", "f",
+       {0}, 2},
+      {"func f(a: int): int { if (a) { return 1 } else { return 2 } }", "f",
+       {-5}, 1},
+
+      // without else the code after the if runs when the condition is false
+      {"func f(a: int): int { if (a) { return 1 } return 2 }", "f", {1}, 1},
+      {"func f(a: int): int { if (a) { return 1 } return 2 }", "f", {0}, 2},
+
+      // a comparison as the condition
+      {"func f(a: int): int { if (a < 0) { return -a } else { return a } }",
+       "f", {-5}, 5},
+      {"func f(a: int): int { if (a < 0) { return -a } else { return a } }",
+       "f", {5}, 5},
+
+      // statements as bodies
+      {"func f(a: int): int { if (a) return 1 else return 2 }", "f", {1}, 1},
+      {"func f(a: int): int { if (a) return 1 else return 2 }", "f", {0}, 2},
+
+      // empty bodies
+      {"func f(a: int): int { if (a) { } return 5 }", "f", {1}, 5},
+      {"func f(a: int): int { if (a) { } return 5 }", "f", {0}, 5},
+      {"func f(a: int): int { if (a) { return 1 } else { } return 5 }", "f",
+       {0}, 5},
+
+      // if as a value
+      {"func f(a: int): int { val x = if (a) { 10 } else { 20 }\n"
+       "return x }",
+       "f", {1}, 10},
+      {"func f(a: int): int { val x = if (a) { 10 } else { 20 }\n"
+       "return x }",
+       "f", {0}, 20},
+      {"func f(a: int): int { return if (a) { 10 } else { 20 } }", "f", {1},
+       10},
+      {"func f(a: int): int { return if (a) { 10 } else { 20 } }", "f", {0},
+       20},
+      {"func f(a: int): bool { return if (a) { true } else { false } }", "f",
+       {2}, 1},
+      {"func f(a: int): bool { return if (a) { true } else { false } }", "f",
+       {0}, 0},
+      {"func f(a: int): int { return 1 + if (a) { 10 } else { 20 } }", "f",
+       {1}, 11},
+      {"func g(x: int): int { return x + 1 }\n"
+       "func f(a: int): int { return g(if (a) { 1 } else { 2 }) }",
+       "f", {0}, 3},
+
+      // locals declared inside a branch
+      {"func f(a: int): int {\n"
+       "  val x = if (a) {\n"
+       "    val y = a + 1\n"
+       "    y * 2\n"
+       "  } else { 0 }\n"
+       "  return x\n"
+       "}",
+       "f", {3}, 8},
+      {"func f(a: int): int {\n"
+       "  val x = if (a) {\n"
+       "    val y = a + 1\n"
+       "    y * 2\n"
+       "  } else { 0 }\n"
+       "  return x\n"
+       "}",
+       "f", {0}, 0},
+
+      // a return in one branch, a value in the other
+      {"func f(a: int): int { if (a) { return 1 } else { 2 }\n"
+       "return 3 }",
+       "f", {1}, 1},
+      {"func f(a: int): int { if (a) { return 1 } else { 2 }\n"
+       "return 3 }",
+       "f", {0}, 3},
+
+      // an if used as a statement leaves nothing on the stack
+      {"func f(a: int): int { if (a) { 1 } else { 2 }\n"
+       "return 7 }",
+       "f", {1}, 7},
+      {"func f(a: int): int { if (a) { 1 } else { 2 }\n"
+       "return 7 }",
+       "f", {0}, 7},
+      {"func f(a: int): int { if (a) { 1 }\n"
+       "return 7 }",
+       "f", {1}, 7},
+
+      // nesting and else if
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { if (b) { return 1 } else { return 2 } } else { return 3 }\n"
+       "}",
+       "f", {1, 1}, 1},
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { if (b) { return 1 } else { return 2 } } else { return 3 }\n"
+       "}",
+       "f", {1, 0}, 2},
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { if (b) { return 1 } else { return 2 } } else { return 3 }\n"
+       "}",
+       "f", {0, 1}, 3},
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { return 1 } else if (b) { return 2 } else { return 3 }\n"
+       "}",
+       "f", {1, 0}, 1},
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { return 1 } else if (b) { return 2 } else { return 3 }\n"
+       "}",
+       "f", {0, 1}, 2},
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { return 1 } else if (b) { return 2 } else { return 3 }\n"
+       "}",
+       "f", {0, 0}, 3},
+
+      // while: without assignment a loop can only end by its condition or a return
+      {"func f(a: int): int { while (a) { return 1 } return 2 }", "f", {1},
+       1},
+      {"func f(a: int): int { while (a) { return 1 } return 2 }", "f", {0},
+       2},
+      {"func f(): int { while (false) { return 1 } return 2 }", "f", {}, 2},
+      {"func f(a: int): int { while (a > 0) { return a } return -1 }", "f",
+       {3}, 3},
+      {"func f(a: int): int { while (a > 0) { return a } return -1 }", "f",
+       {0}, -1},
+
+      // values in the body are thrown away
+      {"func f(a: int): int { while (a) { 1\n return 3 } return 2 }", "f",
+       {1}, 3},
+      {"func f(a: int): int { while (a) { 1\n return 3 } return 2 }", "f",
+       {0}, 2},
+
+      // locals declared in the body
+      {"func f(a: int): int { while (a) { val x = a + 1\n return x } "
+       "return 0 }",
+       "f", {4}, 5},
+      {"func f(a: int): int { while (a) { val x = a + 1\n return x } "
+       "return 0 }",
+       "f", {0}, 0},
+
+      // nesting with loops and ifs
+      {"func f(a: int, b: int): int {\n"
+       "  while (a) { while (b) { return 1 }\n return 2 }\n"
+       "  return 3\n"
+       "}",
+       "f", {1, 1}, 1},
+      {"func f(a: int, b: int): int {\n"
+       "  while (a) { while (b) { return 1 }\n return 2 }\n"
+       "  return 3\n"
+       "}",
+       "f", {1, 0}, 2},
+      {"func f(a: int, b: int): int {\n"
+       "  while (a) { while (b) { return 1 }\n return 2 }\n"
+       "  return 3\n"
+       "}",
+       "f", {0, 1}, 3},
+      {"func f(a: int, b: int): int {\n"
+       "  while (a) { if (b) { return 1 } else { return 2 } }\n"
+       "  return 3\n"
+       "}",
+       "f", {1, 1}, 1},
+      {"func f(a: int, b: int): int {\n"
+       "  while (a) { if (b) { return 1 } else { return 2 } }\n"
+       "  return 3\n"
+       "}",
+       "f", {1, 0}, 2},
+      {"func f(a: int, b: int): int {\n"
+       "  while (a) { if (b) { return 1 } else { return 2 } }\n"
+       "  return 3\n"
+       "}",
+       "f", {0, 0}, 3},
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { while (b) { return 1 }\n return 2 } else { return 3 }\n"
+       "}",
+       "f", {1, 1}, 1},
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { while (b) { return 1 }\n return 2 } else { return 3 }\n"
+       "}",
+       "f", {1, 0}, 2},
+      {"func f(a: int, b: int): int {\n"
+       "  if (a) { while (b) { return 1 }\n return 2 } else { return 3 }\n"
+       "}",
+       "f", {0, 1}, 3},
+
+      // one loop after the other
+      {"func f(a: int, b: int): int {\n"
+       "  while (a) { return 1 }\n"
+       "  while (b) { return 2 }\n"
+       "  return 3\n"
+       "}",
+       "f", {0, 1}, 2},
+      {"func f(a: int, b: int): int {\n"
+       "  while (a) { return 1 }\n"
+       "  while (b) { return 2 }\n"
+       "  return 3\n"
+       "}",
+       "f", {0, 0}, 3},
+
+      // assignment
+      {"func f(a: int): int {\n  var x = a\n  x = x + 1\n  return x\n}", "f",
+       {4}, 5},
+      {"func f(a: int, b: int): int {\n  var x = a\n  x += b\n  return x\n}",
+       "f", {2, 3}, 5},
+      {"func f(a: int, b: int): int {\n  var x = a\n  x -= b\n  return x\n}",
+       "f", {10, 4}, 6},
+      {"func f(a: int, b: int): int {\n  var x = a\n  x *= b\n  return x\n}",
+       "f", {-3, 4}, -12},
+      {"func f(a: int, b: int): int {\n  var x = a\n  x /= b\n  return x\n}",
+       "f", {-7, 2}, -3},
+      {"func f(a: int): int {\n  var x = a\n  x += x\n  return x\n}", "f", {5},
+       10},
+
+      // the value of an assignment
+      {"func f(a: int): int {\n  var x = 0\n  return x = a\n}", "f", {7}, 7},
+      {"func f(a: int): int {\n  var x = 1\n  return x += a\n}", "f", {2}, 3},
+      {"func f(a: int): int {\n  var x = 0\n  val y = x = a\n"
+       "  return y + x\n}",
+       "f", {4}, 8},
+      {"func f(a: int): int {\n  var x = 0\n  var y = 0\n  x = y = a\n"
+       "  return x * 10 + y\n}",
+       "f", {3}, 33},
+      {"func f(): int {\n  var x = 1\n  var y = 2\n  x += y += 3\n"
+       "  return x * 10 + y\n}",
+       "f", {}, 65},
+      {"func g(v: int): int { return v }\n"
+       "func f(a: int): int {\n  var x = 0\n  return g((x = a)) + x\n}",
+       "f", {6}, 12},
+
+      // left to right: what was loaded before the assignment stays old
+      {"func f(): int {\n  var x = 10\n  return x + (x = 3)\n}", "f", {}, 13},
+      {"func f(): int {\n  var x = 10\n  return (x = 3) + x\n}", "f", {}, 6},
+      {"func f(): int {\n  var x = 10\n  x -= (x = 3)\n  return x\n}", "f", {},
+       7},
+
+      // in branches, with and without a value
+      {"func f(a: int): int {\n  var x = 0\n  if (a) x = 1 else x = 2\n"
+       "  return x\n}",
+       "f", {1}, 1},
+      {"func f(a: int): int {\n  var x = 0\n  if (a) x = 1 else x = 2\n"
+       "  return x\n}",
+       "f", {0}, 2},
+      {"func f(a: int): int {\n  var x = 0\n"
+       "  val y = if (a) { x = 5 } else { x = 6 }\n  return y * 10 + x\n}",
+       "f", {1}, 55},
+      {"func f(a: int): int {\n  var x = 0\n"
+       "  val y = if (a) { x = 5 } else { x = 6 }\n  return y * 10 + x\n}",
+       "f", {0}, 66},
+
+      // loops that end through their condition
+      {"func f(a: int): int {\n  var i = 0\n  var sum = 0\n"
+       "  while (i < a) { i += 1\n sum += i }\n  return sum\n}",
+       "f", {4}, 10},
+      {"func f(a: int): int {\n  var i = 0\n  var sum = 0\n"
+       "  while (i < a) { i += 1\n sum += i }\n  return sum\n}",
+       "f", {0}, 0},
+      {"func f(a: int): int {\n  var x = a\n  var n = 0\n"
+       "  while (x -= 1) n += 1\n  return n\n}",
+       "f", {4}, 3},
+      // a local declared in the body is fresh on every round
+      {"func f(a: int): int {\n  var i = 0\n  var sum = 0\n"
+       "  while (i < a) { var x = 1\n x += i\n sum += x\n i += 1 }\n"
+       "  return sum\n}",
+       "f", {3}, 6},
   };
 
   for (const Row &i_Row : l_Rows) {
@@ -539,6 +1102,37 @@ TEST(CompilerRun, VoidFunctionLeavesNothing)
   EXPECT_EQ(run_function(l_Compiled, "f", {1}, l_Fiber),
             Lode::RunResult::Ok);
   EXPECT_EQ(l_Fiber.stack_ptr, 0);
+}
+
+TEST(CompilerRun, WhileLeavesTheStackBalanced)
+{
+  // the loop runs once: the unused value is popped, then return leaves
+  {
+    Compiled l_Compiled;
+    compile_file(l_Compiled, "func f(a: int) {\n"
+                             "  while (a) { 1\n return }\n"
+                             "}");
+    ASSERT_TRUE(l_Compiled.ok);
+
+    Lode::Fiber l_Fiber;
+    EXPECT_EQ(run_function(l_Compiled, "f", {1}, l_Fiber),
+              Lode::RunResult::Ok);
+    EXPECT_EQ(l_Fiber.stack_ptr, 0);
+  }
+
+  // the loop is skipped
+  {
+    Compiled l_Compiled;
+    compile_file(l_Compiled, "func f(a: int) {\n"
+                             "  while (a) { 1\n return }\n"
+                             "}");
+    ASSERT_TRUE(l_Compiled.ok);
+
+    Lode::Fiber l_Fiber;
+    EXPECT_EQ(run_function(l_Compiled, "f", {0}, l_Fiber),
+              Lode::RunResult::Ok);
+    EXPECT_EQ(l_Fiber.stack_ptr, 0);
+  }
 }
 
 TEST(CompilerRun, DivisionByZeroStopsTheFiberWithTheChunkAndOffset)

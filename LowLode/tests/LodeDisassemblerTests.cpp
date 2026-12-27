@@ -58,3 +58,27 @@ TEST(Disassembler, ArithmeticAndStackOps)
                                     "00010  Pop\n"
                                     "00011  Return\n");
 }
+
+TEST(Disassembler, ComparisonOps)
+{
+  Lode::ChunkBuilder l_Builder;
+
+  l_Builder.emit_op(Lode::Op::LessInt, 1, 1);
+  l_Builder.emit_op(Lode::Op::LessEqInt, 1, 1);
+  l_Builder.emit_op(Lode::Op::GreaterInt, 1, 1);
+  l_Builder.emit_op(Lode::Op::GreaterEqInt, 1, 1);
+  l_Builder.emit_op(Lode::Op::EqSlot, 1, 1);
+  l_Builder.emit_op(Lode::Op::NEqSlot, 1, 1);
+  l_Builder.emit_op(Lode::Op::Return, 1, 1);
+
+  Low::Util::StringBuilder l_Out;
+  Lode::disassemble(l_Builder.build(), l_Out);
+
+  EXPECT_STREQ(l_Out.get().c_str(), "00000  LessInt\n"
+                                    "00001  LessEqInt\n"
+                                    "00002  GreaterInt\n"
+                                    "00003  GreaterEqInt\n"
+                                    "00004  EqSlot\n"
+                                    "00005  NEqSlot\n"
+                                    "00006  Return\n");
+}
