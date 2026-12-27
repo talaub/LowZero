@@ -25,9 +25,16 @@ namespace Lode {
 
     u32 first_chunk = 0;
 
+    int pending_temporaries = 0;
+
     ChunkBuilder builder;
     Low::Util::List<u32> symbol_slots; // indexed by SymbolId.index
     u32 next_slot = 0;
+
+    Low::Util::List<LabelId> break_labels;
+    Low::Util::List<LabelId> continue_labels;
+
+    Low::Util::List<int> pending_temps_stack;
 
     Compiler(const Low::Util::StringView p_Code, const Ast &p_Ast,
              const CheckResult &p_Check, Vm &p_Vm,
@@ -222,6 +229,28 @@ namespace Lode {
         compile_inc(p_NodeId, false);
         break;
       }
+      case NodeKind::BreakStmt: {
+        _LOW_ASSERT(!break_labels.empty());
+        _LOW_ASSERT(!pending_temps_stack.empty());
+        for (int i = pending_temps_stack.back();
+             i < pending_temporaries; ++i) {
+          emit(Op::Pop, p_NodeId);
+        }
+        emit(Op::Jump, p_NodeId);
+        builder.emit_label_offset(break_labels.back());
+        break;
+      }
+      case NodeKind::ContinueStmt: {
+        _LOW_ASSERT(!continue_labels.empty());
+        _LOW_ASSERT(!pending_temps_stack.empty());
+        for (int i = pending_temps_stack.back();
+             i < pending_temporaries; ++i) {
+          emit(Op::Pop, p_NodeId);
+        }
+        emit(Op::Jump, p_NodeId);
+        builder.emit_label_offset(continue_labels.back());
+        break;
+      }
       default: {
         compile_expression(p_NodeId);
         if (check.node_types[p_NodeId.index] != g_TypeVoid &&
@@ -248,11 +277,21 @@ namespace Lode {
       emit(Op::JumpZero, p_NodeId);
       builder.emit_label_offset(l_EndLabel);
 
+      continue_labels.push_back(l_StartLabel);
+      break_labels.push_back(l_EndLabel);
+
+      pending_temps_stack.push_back(pending_temporaries);
+
       compile_body(l_Stmt.block, false);
       emit(Op::Jump, p_NodeId);
       builder.emit_label_offset(l_StartLabel);
 
       builder.insert_label(l_EndLabel);
+
+      continue_labels.pop_back();
+      break_labels.pop_back();
+
+      pending_temps_stack.pop_back();
     }
 
     void compile_if(const NodeId p_NodeId)
@@ -334,11 +373,14 @@ namespace Lode {
         emit(Op::LoadLocal, l_Expr.target);
 
         builder.emit_operand_u16(l_LocalSlot);
+        pending_temporaries++;
       }
 
       compile_expression(l_Expr.value);
 
       if (l_IsCompound) {
+        pending_temporaries--;
+
         const BinaryOp l_BinaryOp = to_binary_op(l_Expr.op);
         const BinaryOpEntry *l_Entry = find_binary_op(
             l_BinaryOp, check.node_types[l_Expr.target.index],
@@ -402,15 +444,63 @@ namespace Lode {
       }
       case NodeKind::BinaryExpr: {
         const BinaryExpr l_Expr = l_Node.as<BinaryExpr>();
-        compile_expression(l_Expr.lhs);
-        compile_expression(l_Expr.rhs);
 
-        const BinaryOpEntry *l_Entry = find_binary_op(
-            l_Expr.op, check.node_types[l_Expr.lhs.index],
-            check.node_types[l_Expr.rhs.index]);
-        _LOW_ASSERT(l_Entry);
+        if (l_Expr.op == BinaryOp::BoolOr) {
+          const LabelId l_After = builder.create_label();
+          const LabelId l_Rhs = builder.create_label();
+          compile_expression(l_Expr.lhs);
+          emit(Op::JumpZero, p_NodeId);
+          builder.emit_label_offset(l_Rhs);
 
-        emit(l_Entry->instruction, p_NodeId);
+          const u16 l_Constant =
+              builder.add_constant(static_cast<u64>(1));
+          emit(Op::PushConst, p_NodeId);
+          builder.emit_operand_u16(l_Constant);
+
+          emit(Op::Jump, p_NodeId);
+          builder.emit_label_offset(l_After);
+
+          builder.insert_label(l_Rhs);
+
+          compile_expression(l_Expr.rhs);
+
+          emit(Op::Not, p_NodeId);
+          emit(Op::Not, p_NodeId);
+          builder.insert_label(l_After);
+        } else if (l_Expr.op == BinaryOp::BoolAnd) {
+          const LabelId l_After = builder.create_label();
+          const LabelId l_Rhs = builder.create_label();
+          compile_expression(l_Expr.lhs);
+          emit(Op::JumpZero, p_NodeId);
+          builder.emit_label_offset(l_Rhs);
+          compile_expression(l_Expr.rhs);
+
+          emit(Op::Not, p_NodeId);
+          emit(Op::Not, p_NodeId);
+
+          emit(Op::Jump, p_NodeId);
+          builder.emit_label_offset(l_After);
+          builder.insert_label(l_Rhs);
+
+          const u16 l_Constant =
+              builder.add_constant(static_cast<u64>(0));
+          emit(Op::PushConst, p_NodeId);
+          builder.emit_operand_u16(l_Constant);
+
+          builder.insert_label(l_After);
+        } else {
+          compile_expression(l_Expr.lhs);
+          pending_temporaries++;
+          compile_expression(l_Expr.rhs);
+          pending_temporaries--;
+
+          const BinaryOpEntry *l_Entry = find_binary_op(
+              l_Expr.op, check.node_types[l_Expr.lhs.index],
+              check.node_types[l_Expr.rhs.index]);
+          _LOW_ASSERT(l_Entry);
+
+          emit(l_Entry->instruction, p_NodeId);
+        }
         break;
       }
       case NodeKind::CallExpr: {
@@ -418,7 +508,14 @@ namespace Lode {
         for (const NodeId i_Arg :
              ast.get_children(l_Expr.arguments)) {
           compile_expression(i_Arg);
+          pending_temporaries++;
         }
+
+        for (const NodeId i_Arg :
+             ast.get_children(l_Expr.arguments)) {
+          pending_temporaries--;
+        }
+
         const FunctionId l_FunctionId =
             check.node_functions[p_NodeId.index];
         _LOW_ASSERT(first_chunk + l_FunctionId.index <

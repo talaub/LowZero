@@ -172,6 +172,53 @@ TEST(Lexer, BoolKeywords)
   EXPECT_EQ(stream[4].kind, Lode::TokenKind::EndOfFile);
 }
 
+TEST(Lexer, LoopKeywords)
+{
+  Low::Util::List<Lode::Token> stream;
+  Low::Util::List<Lode::Diagnostic> diagnostics;
+  Lode::tokenize("break continue breaks continued", stream, diagnostics);
+
+  EXPECT_EQ(diagnostics.size(), 0);
+
+  ASSERT_EQ(stream.size(), 5);
+  EXPECT_EQ(stream[0].kind, Lode::TokenKind::KwBreak);
+  EXPECT_EQ(stream[0].length, 5u);
+  EXPECT_EQ(stream[1].kind, Lode::TokenKind::KwContinue);
+  EXPECT_EQ(stream[1].length, 8u);
+  EXPECT_EQ(stream[2].kind, Lode::TokenKind::Identifier);
+  EXPECT_EQ(stream[3].kind, Lode::TokenKind::Identifier);
+}
+
+TEST(Lexer, LogicalOperators)
+{
+  Low::Util::List<Lode::Token> stream;
+  Low::Util::List<Lode::Diagnostic> diagnostics;
+  Lode::tokenize("&& || a&&b", stream, diagnostics);
+
+  EXPECT_EQ(diagnostics.size(), 0);
+
+  ASSERT_EQ(stream.size(), 6);
+  EXPECT_EQ(stream[0].kind, Lode::TokenKind::OpAnd);
+  EXPECT_EQ(stream[0].length, 2u);
+  EXPECT_EQ(stream[1].kind, Lode::TokenKind::OpOr);
+  EXPECT_EQ(stream[1].length, 2u);
+  EXPECT_EQ(stream[3].kind, Lode::TokenKind::OpAnd);
+}
+
+TEST(Lexer, SingleAmpersandAndPipeAreNotOperators)
+{
+  Low::Util::List<Lode::Token> stream;
+  Low::Util::List<Lode::Diagnostic> diagnostics;
+  Lode::tokenize("a & b | c", stream, diagnostics);
+
+  ASSERT_EQ(diagnostics.size(), 2);
+  EXPECT_EQ(diagnostics[0].code,
+            Lode::DiagnosticsCode::UnrecognizedToken);
+  EXPECT_EQ(diagnostics[1].code,
+            Lode::DiagnosticsCode::UnrecognizedToken);
+  EXPECT_EQ(stream.size(), 4);
+}
+
 TEST(Lexer, ComparisonOperators)
 {
   Low::Util::List<Lode::Token> stream;

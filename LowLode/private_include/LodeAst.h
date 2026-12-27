@@ -50,7 +50,9 @@ namespace Lode {
     Less,
     LessEqual,
     Greater,
-    GreaterEqual
+    GreaterEqual,
+    BoolOr,
+    BoolAnd,
   };
 
   enum class UnaryOp : u8
@@ -192,6 +194,11 @@ namespace Lode {
     NodeId block;
   };
 
+  struct BreakStmt
+  {};
+  struct ContinueStmt
+  {};
+
   struct ErrorNode
   {};
 
@@ -215,6 +222,8 @@ namespace Lode {
     WhileStmt,
     AssignExpr,
     IncExpr,
+    BreakStmt,
+    ContinueStmt,
     Count
   };
 
@@ -223,7 +232,7 @@ namespace Lode {
                    TypeRef, VarDecl, ReturnStmt, IntLiteralExpr,
                    IdentifierExpr, UnaryExpr, BinaryExpr, CallExpr,
                    ErrorNode, BoolLiteralExpr, IfExpr, WhileStmt,
-                   AssignExpr, IncExpr>;
+                   AssignExpr, IncExpr, BreakStmt, ContinueStmt>;
 
   template <NodeKind TKind>
   using NodeDetailAt =

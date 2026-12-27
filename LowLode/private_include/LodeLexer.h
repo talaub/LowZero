@@ -51,6 +51,10 @@ namespace Lode {
     OpSubAssign,
     OpMulAssign,
     OpDivAssign,
+    KwContinue,
+    KwBreak,
+    OpOr,
+    OpAnd,
   };
 
   struct Token

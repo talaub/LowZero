@@ -28,6 +28,8 @@ namespace Lode {
       {"for", 3, TokenKind::KwFor},
       {"while", 5, TokenKind::KwWhile},
       {"else", 4, TokenKind::KwElse},
+      {"break", 5, TokenKind::KwBreak},
+      {"continue", 8, TokenKind::KwContinue},
   };
 
   static inline bool is_continuation_byte(const char p_Char)
@@ -300,6 +302,18 @@ namespace Lode {
           i_Token.kind = l_Lexer.match('=') ? TokenKind::OpDivAssign
                                             : TokenKind::OpDiv;
           break;
+        case '&': {
+          if (l_Lexer.match('&')) {
+            i_Token.kind = TokenKind::OpAnd;
+          }
+          break;
+        }
+        case '|': {
+          if (l_Lexer.match('|')) {
+            i_Token.kind = TokenKind::OpOr;
+          }
+          break;
+        }
         case '.':
           i_Token.kind = TokenKind::Dot;
           break;

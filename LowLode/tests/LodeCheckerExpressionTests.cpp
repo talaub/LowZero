@@ -137,6 +137,32 @@ TEST(CheckerOps, Diagnostics)
       {func_returning("a: int", "int", "-x"), {{DC::UnknownName, 1}}},
       {func_returning("a: int", "bool", "(x + 1) * 2"),
        {{DC::UnknownName, 1}}},
+
+      // && and || take anything that works as a condition, mixed too
+      {func_returning("a: bool, b: bool", "bool", "a && b"), {}},
+      {func_returning("a: bool, b: bool", "bool", "a || b"), {}},
+      {func_returning("a: int, b: int", "bool", "a && b"), {}},
+      {func_returning("a: int, b: bool", "bool", "a || b"), {}},
+      {func_returning("a: bool, b: int", "bool", "a && b"), {}},
+      {func_returning("a: int, b: int", "bool", "a < b && !a || b"), {}},
+      // the result is a bool, not one of the operands
+      {func_returning("a: int", "int", "a && a"), {{DC::TypeMismatch, 1}}},
+      {func_returning("a: int", "int", "a || a"), {{DC::TypeMismatch, 1}}},
+
+      // void is not a condition, one diagnostic even for two bad sides
+      {"func g() {}\nfunc f(): bool { return g() && true }",
+       {{DC::OperatorNotDefined, 2}}},
+      {"func g() {}\nfunc f(): bool { return true || g() }",
+       {{DC::OperatorNotDefined, 2}}},
+      {"func g() {}\nfunc f(): bool { return g() || g() }",
+       {{DC::OperatorNotDefined, 2}}},
+
+      // nothing cascades from an error inside
+      {func_returning("", "bool", "x && true"), {{DC::UnknownName, 1}}},
+      {func_returning("", "bool", "x || y"),
+       {{DC::UnknownName, 1}, {DC::UnknownName, 1}}},
+      {func_returning("", "bool", "(1 + true) && true"),
+       {{DC::OperatorNotDefined, 1}}},
   };
 
   for (const DiagnosticCase &i_Case : l_Cases) {
@@ -167,6 +193,8 @@ TEST(CheckerOps, ResultTypes)
       {"a: int, b: int", "a == b", Lode::g_TypeBool},
       {"a: bool, b: bool", "a != b", Lode::g_TypeBool},
       {"a: int", "a + 1 < 3 * a", Lode::g_TypeBool},
+      {"a: int, b: int", "a && b", Lode::g_TypeBool},
+      {"a: int, b: bool", "a || b", Lode::g_TypeBool},
       // a failed operator and an unknown name are both Error
       {"a: int, b: bool", "a + b", Lode::g_TypeError},
       {"a: int", "(x + 1) * 2", Lode::g_TypeError},

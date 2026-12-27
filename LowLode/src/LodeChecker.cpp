@@ -26,6 +26,9 @@ namespace Lode {
     SymbolTable symbols;
     ScopeStack scopes;
 
+    u32 continueable_level = 0;
+    u32 breakable_level = 0;
+
     Low::Util::List<TypeId> node_types;
     Low::Util::List<SymbolId> node_symbols;
     Low::Util::List<FunctionId> node_functions;
@@ -362,17 +365,29 @@ namespace Lode {
         const BinaryExpr l_Expr = l_Node.as<BinaryExpr>();
         const TypeId l_Lhs = check_expression(l_Expr.lhs);
         const TypeId l_Rhs = check_expression(l_Expr.rhs);
-        const BinaryOpEntry *l_Entry =
-            find_binary_op(l_Expr.op, l_Lhs, l_Rhs);
-        if (l_Entry != nullptr) {
-          l_TypeId = l_Entry->result;
-        } else {
-          if (l_Rhs != g_TypeError && l_Lhs != g_TypeError) {
+        if (l_Expr.op == BinaryOp::BoolAnd ||
+            l_Expr.op == BinaryOp::BoolOr) {
+          if (!is_condition(l_Lhs) || !is_condition(l_Rhs)) {
+            l_TypeId = g_TypeError;
             make_diagnostic(DiagnosticsCode::OperatorNotDefined,
                             p_NodeId);
+            break;
           }
 
-          l_TypeId = g_TypeError;
+          l_TypeId = g_TypeBool;
+        } else {
+          const BinaryOpEntry *l_Entry =
+              find_binary_op(l_Expr.op, l_Lhs, l_Rhs);
+          if (l_Entry != nullptr) {
+            l_TypeId = l_Entry->result;
+          } else {
+            if (l_Rhs != g_TypeError && l_Lhs != g_TypeError) {
+              make_diagnostic(DiagnosticsCode::OperatorNotDefined,
+                              p_NodeId);
+            }
+
+            l_TypeId = g_TypeError;
+          }
         }
         break;
       }
@@ -546,7 +561,11 @@ namespace Lode {
       }
 
       if (l_Stmt.block.is_valid()) {
+        breakable_level++;
+        continueable_level++;
         check_stmt_or_block(l_Stmt.block);
+        breakable_level--;
+        continueable_level--;
       }
 
       node_types[p_NodeId.index] = g_TypeVoid;
@@ -563,6 +582,18 @@ namespace Lode {
         break;
       case NodeKind::WhileStmt:
         check_while(p_NodeId);
+        break;
+      case NodeKind::BreakStmt:
+        node_types[p_NodeId.index] = g_TypeNever;
+        if (!breakable_level) {
+          make_diagnostic(DiagnosticsCode::OutsideLoop, p_NodeId);
+        }
+        break;
+      case NodeKind::ContinueStmt:
+        if (!continueable_level) {
+          make_diagnostic(DiagnosticsCode::OutsideLoop, p_NodeId);
+        }
+        node_types[p_NodeId.index] = g_TypeNever;
         break;
       case NodeKind::ReturnStmt: {
         const ReturnStmt l_Return = l_Node.as<ReturnStmt>();

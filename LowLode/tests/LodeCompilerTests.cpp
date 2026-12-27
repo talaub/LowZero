@@ -650,6 +650,64 @@ TEST(CompilerCode, Disassembly)
        "00019  JumpZero 3  ; 00025\n"
        "00022  Jump -19  ; 00006\n"
        "00025  Return\n"},
+
+      // break jumps behind the loop, continue back to the condition
+      {"func f(a: int) { while (a) { break } }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 6  ; 00012\n"
+       "00006  Jump 3  ; 00012\n"
+       "00009  Jump -12  ; 00000\n"
+       "00012  Return\n"},
+      {"func f(a: int) { while (a) { continue } }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 6  ; 00012\n"
+       "00006  Jump -9  ; 00000\n"
+       "00009  Jump -12  ; 00000\n"
+       "00012  Return\n"},
+
+      // the waiting 5 is popped on the path that leaves, and only there
+      {"func f(a: int, b: bool) {\n  var x = 0\n"
+       "  while (a) { x = 5 + if (b) { break } else { 1 } }\n}",
+       0,
+       "00000  PushConst 0  ; 0\n"
+       "00003  StoreLocal 2\n"
+       "00006  LoadLocal 0\n"
+       "00009  JumpZero 26  ; 00038\n"
+       "00012  PushConst 1  ; 5\n"
+       "00015  LoadLocal 1\n"
+       "00018  JumpZero 7  ; 00028\n"
+       "00021  Pop\n"
+       "00022  Jump 13  ; 00038\n"
+       "00025  Jump 3  ; 00031\n"
+       "00028  PushConst 2  ; 1\n"
+       "00031  AddInt\n"
+       "00032  StoreLocal 2\n"
+       "00035  Jump -32  ; 00006\n"
+       "00038  Return\n"},
+
+      // &&: a false left side skips the right one and pushes false
+      {"func f(a: int, b: int): bool { return a && b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 8  ; 00014\n"
+       "00006  LoadLocal 1\n"
+       "00009  Not\n"
+       "00010  Not\n"
+       "00011  Jump 3  ; 00017\n"
+       "00014  PushConst 0  ; 0\n"
+       "00017  Return\n"
+       "00018  Return\n"},
+
+      // ||: a true left side pushes true and skips the right one
+      {"func f(a: int, b: int): bool { return a || b }", 0,
+       "00000  LoadLocal 0\n"
+       "00003  JumpZero 6  ; 00012\n"
+       "00006  PushConst 0  ; 1\n"
+       "00009  Jump 5  ; 00017\n"
+       "00012  LoadLocal 1\n"
+       "00015  Not\n"
+       "00016  Not\n"
+       "00017  Return\n"
+       "00018  Return\n"},
   };
 
   for (const Row &i_Row : l_Rows) {
@@ -1163,6 +1221,131 @@ TEST(CompilerRun, Results)
       {"func f(a: int): int {\n  var i = 0\n  var n = 0\n"
        "  while (i++ < a) n++\n  return n * 10 + i\n}",
        "f", {3}, 34},
+
+      // break and continue
+      {"func f(a: int): int {\n  var i = 0\n"
+       "  while (true) { if (i == a) break\n i++ }\n  return i\n}",
+       "f", {4}, 4},
+      {"func f(a: int): int {\n  var i = 0\n  var sum = 0\n"
+       "  while (i < a) { i++\n if (i == 2) continue\n sum += i }\n"
+       "  return sum\n}",
+       "f", {4}, 8},
+      // only the inner loop is left
+      {"func f(a: int): int {\n  var i = 0\n  var n = 0\n"
+       "  while (i < a) { i++\n while (true) { n++\n break } }\n"
+       "  return n * 10 + i\n}",
+       "f", {3}, 33},
+      // after an inner loop, break belongs to the outer one again
+      {"func f(): int {\n  var n = 0\n"
+       "  while (true) { while (false) { }\n n++\n break }\n  return n\n}",
+       "f", {}, 1},
+      // several breaks in one loop
+      {"func f(a: int): int {\n  var i = 0\n"
+       "  while (true) { i++\n if (i == a) break\n if (i == 10) break }\n"
+       "  return i\n}",
+       "f", {3}, 3},
+      {"func f(a: int): int {\n  var i = 0\n"
+       "  while (true) { i++\n if (i == a) break\n if (i == 10) break }\n"
+       "  return i\n}",
+       "f", {20}, 10},
+
+      // what was waiting before the loop stays
+      {"func f(): int {\n"
+       "  return 100 + if (true) { while (true) { break }\n 1 } else { 2 }\n}",
+       "f", {}, 101},
+
+      // What waits inside the loop is popped. A leftover would sit between
+      // the two arguments of the outer g and change the result.
+      {"func g(a: int, b: int): int { return a * 10 + b }\n"
+       "func f(): int {\n  var x = 0\n"
+       "  return g(7, if (true) {\n"
+       "    while (true) { x = 1 + if (true) { break } else { 0 } }\n"
+       "    2\n  } else { 3 })\n}",
+       "f", {}, 72},
+      {"func g(a: int, b: int): int { return a * 10 + b }\n"
+       "func f(): int {\n  var x = 0\n  var i = 0\n"
+       "  return g(7, if (true) {\n"
+       "    while (i < 3) { i++\n x = 1 + if (true) { continue } else { 0 } }\n"
+       "    i\n  } else { 0 })\n}",
+       "f", {}, 73},
+      // the loaded target of a compound assignment
+      {"func g(a: int, b: int): int { return a * 10 + b }\n"
+       "func f(): int {\n  var x = 5\n"
+       "  return g(7, if (true) {\n"
+       "    while (true) { x += if (true) { break } else { 1 } }\n"
+       "    x\n  } else { 0 })\n}",
+       "f", {}, 75},
+      // an earlier argument
+      {"func g(a: int, b: int): int { return a * 10 + b }\n"
+       "func f(): int {\n  var x = 0\n"
+       "  return g(7, if (true) {\n"
+       "    while (true) { x = g(4, if (true) { break } else { 0 }) }\n"
+       "    2\n  } else { 3 })\n}",
+       "f", {}, 72},
+
+      // && and ||, the result is exactly 0 or 1
+      {"func f(a: int, b: int): bool { return a && b }", "f", {0, 0}, 0},
+      {"func f(a: int, b: int): bool { return a && b }", "f", {0, 7}, 0},
+      {"func f(a: int, b: int): bool { return a && b }", "f", {5, 0}, 0},
+      {"func f(a: int, b: int): bool { return a && b }", "f", {5, 7}, 1},
+      {"func f(a: int, b: int): bool { return a || b }", "f", {0, 0}, 0},
+      {"func f(a: int, b: int): bool { return a || b }", "f", {0, 7}, 1},
+      {"func f(a: int, b: int): bool { return a || b }", "f", {5, 0}, 1},
+      {"func f(a: int, b: int): bool { return a || b }", "f", {5, 7}, 1},
+      {"func f(a: int): bool { return a > 0 && a < 10 && a != 5 }", "f", {3},
+       1},
+      {"func f(a: int): bool { return a > 0 && a < 10 && a != 5 }", "f", {5},
+       0},
+      // && first: the other grouping would give 0
+      {"func f(a: int, b: int, c: int): bool { return a || b && c }", "f",
+       {1, 0, 0}, 1},
+
+      // the right side only runs when it has to
+      {"func f(a: int): int {\n  var x = 0\n  val y = a && ++x\n  return x\n}",
+       "f", {0}, 0},
+      {"func f(a: int): int {\n  var x = 0\n  val y = a && ++x\n  return x\n}",
+       "f", {1}, 1},
+      {"func f(a: int): int {\n  var x = 0\n  val y = a || ++x\n  return x\n}",
+       "f", {1}, 0},
+      {"func f(a: int): int {\n  var x = 0\n  val y = a || ++x\n  return x\n}",
+       "f", {0}, 1},
+      // so it can guard a division
+      {"func f(a: int, b: int): bool { return b != 0 && a / b > 1 }", "f",
+       {10, 0}, 0},
+      {"func f(a: int, b: int): bool { return b == 0 || a / b > 1 }", "f",
+       {10, 0}, 1},
+
+      // as conditions
+      {"func f(a: int): int {\n  var i = 0\n"
+       "  while (i < a && i < 3) i++\n  return i\n}",
+       "f", {10}, 3},
+      {"func f(a: int): int { if (a < 0 || a > 10) { return 1 } return 2 }",
+       "f", {11}, 1},
+      {"func f(a: int): int { if (a < 0 || a > 10) { return 1 } return 2 }",
+       "f", {5}, 2},
+
+      // break in the right side: nothing is waiting there, so nothing is
+      // popped. A stray Pop would take the 7.
+      {"func g(a: int, b: int): int { return a * 10 + b }\n"
+       "func f(): int {\n  var x = false\n"
+       "  return g(7, if (true) {\n"
+       "    while (true) { x = true && if (true) { break } else { false } }\n"
+       "    2\n  } else { 3 })\n}",
+       "f", {}, 72},
+      {"func g(a: int, b: int): int { return a * 10 + b }\n"
+       "func f(): int {\n  var x = false\n"
+       "  return g(7, if (true) {\n"
+       "    while (true) { x = false || if (true) { break } else { false } }\n"
+       "    2\n  } else { 3 })\n}",
+       "f", {}, 72},
+      // but what waits around the && or || is still popped
+      {"func g(a: int, b: int): int { return a * 10 + b }\n"
+       "func f(): int {\n  var x = false\n"
+       "  return g(7, if (true) {\n"
+       "    while (true) {\n"
+       "      x = x == (false || if (true) { break } else { true })\n    }\n"
+       "    2\n  } else { 3 })\n}",
+       "f", {}, 72},
   };
 
   for (const Row &i_Row : l_Rows) {

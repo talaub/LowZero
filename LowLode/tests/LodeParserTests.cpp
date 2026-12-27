@@ -203,6 +203,12 @@ static void print_node(const Lode::Ast &p_Ast,
     case Lode::BinaryOp::GreaterEqual:
       l_Op = ">=";
       break;
+    case Lode::BinaryOp::BoolAnd:
+      l_Op = "&&";
+      break;
+    case Lode::BinaryOp::BoolOr:
+      l_Op = "||";
+      break;
     }
 
     p_Out.append("(");
@@ -263,6 +269,14 @@ static void print_node(const Lode::Ast &p_Ast,
     p_Out.append(l_Expr.dec ? "-- " : "++ ");
     print_node(p_Ast, p_NameTable, l_Expr.operand, p_Out);
     p_Out.append(")");
+    break;
+  }
+  case Lode::NodeKind::BreakStmt: {
+    p_Out.append("(break)");
+    break;
+  }
+  case Lode::NodeKind::ContinueStmt: {
+    p_Out.append("(continue)");
     break;
   }
   default: {
@@ -1332,6 +1346,95 @@ TEST(Parser, BlockRange)
   const u32 l_Lengths[] = {2, 12, 10};
 
   for (u32 i = 0; i < 3; ++i) {
+    SCOPED_TRACE(l_Codes[i]);
+
+    Lode::Ast l_Ast;
+    Low::Util::List<Lode::Diagnostic> l_Diagnostics;
+    Lode::NameTable l_NameTable;
+    Low::Util::List<Lode::Token> l_TokenStream;
+    const Low::Util::String l_Code = l_Codes[i];
+
+    Lode::tokenize(l_Code, l_TokenStream, l_Diagnostics);
+    Lode::parse_snippet(l_Code, l_TokenStream, l_NameTable, l_Ast,
+                        l_Diagnostics);
+
+    ASSERT_TRUE(l_Ast.root.is_valid());
+    EXPECT_EQ(l_Ast.get(l_Ast.root).start, 0);
+    EXPECT_EQ(l_Ast.get(l_Ast.root).length, l_Lengths[i]);
+  }
+}
+
+TEST(Parser, LogicalTrees)
+{
+  const TreeCase l_Cases[] = {
+      {"a && b", "(&& a b)"},
+      {"a || b", "(|| a b)"},
+
+      // left associative
+      {"a && b && c", "(&& (&& a b) c)"},
+      {"a || b || c", "(|| (|| a b) c)"},
+
+      // && binds tighter than ||
+      {"a || b && c", "(|| a (&& b c))"},
+      {"a && b || c", "(|| (&& a b) c)"},
+      {"(a || b) && c", "(&& (|| a b) c)"},
+
+      // both bind looser than equality and everything above it
+      {"a == b && c != d", "(&& (== a b) (!= c d))"},
+      {"a < b || c + 1 > d", "(|| (< a b) (> (+ c 1) d))"},
+      {"!a && -b", "(&& (not a) (neg b))"},
+
+      // but tighter than assignment
+      {"x = a || b", "(= x (|| a b))"},
+
+      // the line continues after the operator
+      {"a &&\nb", "(&& a b)"},
+      {"a ||\nb", "(|| a b)"},
+
+      // a missing side still gives a tree
+      {"a &&", "(&& a <error>)"},
+  };
+
+  for (const TreeCase &i_Case : l_Cases) {
+    SCOPED_TRACE(i_Case.code);
+    EXPECT_STREQ(parse_to_string(i_Case.code).c_str(), i_Case.tree);
+  }
+}
+
+TEST(Parser, BreakContinueTrees)
+{
+  const TreeCase l_Cases[] = {
+      {"break", "(break)"},
+      {"continue", "(continue)"},
+      {"break;", "(break)"},
+      {"continue;", "(continue)"},
+
+      {"while (a) break", "(while a (break))"},
+      {"while (a) continue", "(while a (continue))"},
+      {"while (a) { x\n break }", "(while a (block x (break)))"},
+      {"{ break; continue; }", "(block (break) (continue))"},
+      {"{ break\n x }", "(block (break) x)"},
+
+      {"if (a) break else continue", "(if a (break) (continue))"},
+      {"if (a) break; else x", "(if a (break) x)"},
+      {"if (a) { continue }", "(if a (block (continue)))"},
+  };
+
+  for (const TreeCase &i_Case : l_Cases) {
+    SCOPED_TRACE(i_Case.code);
+    EXPECT_STREQ(parse_to_string(i_Case.code).c_str(), i_Case.tree);
+    // being outside a loop is the checker's business
+    EXPECT_EQ(parse_diagnostics(i_Case.code).size(), 0);
+  }
+}
+
+// The semicolon is consumed but not part of the node
+TEST(Parser, BreakContinueRange)
+{
+  const char *l_Codes[] = {"break", "break;", "continue", "continue;"};
+  const u32 l_Lengths[] = {5, 5, 8, 8};
+
+  for (u32 i = 0; i < 4; ++i) {
     SCOPED_TRACE(l_Codes[i]);
 
     Lode::Ast l_Ast;

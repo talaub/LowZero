@@ -48,6 +48,7 @@ namespace Lode {
     VoidValue,
     NotAssignable,
     ImmutableAssign,
+    OutsideLoop,
   };
 
   struct Diagnostic

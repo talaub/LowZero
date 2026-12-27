@@ -107,6 +107,65 @@ TEST(CheckerWhile, Diagnostics)
   }
 }
 
+TEST(CheckerWhile, BreakAndContinue)
+{
+  const DiagnosticCase l_Cases[] = {
+      // inside a loop
+      {"func f(a: bool) {\n  while (a) { break }\n}", {}},
+      {"func f(a: bool) {\n  while (a) { continue }\n}", {}},
+      {"func f(a: bool) {\n  while (a) break\n}", {}},
+      {"func f(a: bool) {\n  while (a) { if (a) break else continue }\n}", {}},
+      {"func f(a: bool) {\n  while (a) { while (a) { continue }\n break }\n}",
+       {}},
+      // after an inner loop we are still in the outer one
+      {"func f(a: bool) {\n  while (a) { while (a) { }\n break }\n}", {}},
+      // in the branch of an if that is a value
+      {"func f(a: bool) {\n  while (a) {\n"
+       "    val x = 5 + if (a) { break } else { 1 }\n  }\n}",
+       {}},
+
+      // outside a loop
+      {"func f() {\n  break\n}", {{DC::OutsideLoop, 2}}},
+      {"func f() {\n  continue\n}", {{DC::OutsideLoop, 2}}},
+      {"func f(a: bool) {\n  if (a) { break }\n}", {{DC::OutsideLoop, 2}}},
+      {"func f(a: bool) {\n  while (a) { }\n  continue\n}",
+       {{DC::OutsideLoop, 3}}},
+      {"func f() {\n  break\n  continue\n}",
+       {{DC::OutsideLoop, 2}, {DC::OutsideLoop, 3}}},
+      // Never, so no missing return on top of it
+      {"func f(): int {\n  break\n}", {{DC::OutsideLoop, 2}}},
+
+      // leaving a loop is not a return
+      {"func f(a: bool): int {\n  while (a) { break }\n}",
+       {{DC::MissingReturn, 1}}},
+  };
+
+  for (const DiagnosticCase &i_Case : l_Cases) {
+    expect_diagnostics(i_Case);
+  }
+}
+
+TEST(CheckerWhile, BreakAndContinueAreNever)
+{
+  Checked l_Checked;
+  check_file(l_Checked, "func f(a: bool) {\n"
+                        "  while (a) { break }\n"
+                        "  while (a) { continue }\n"
+                        "}");
+
+  EXPECT_TRUE(l_Checked.ok);
+
+  for (u32 i = 0; i < 2; ++i) {
+    SCOPED_TRACE(i);
+
+    const Lode::WhileStmt l_While =
+        l_Checked.ast.get(body_statement(l_Checked, 0, i))
+            .as<Lode::WhileStmt>();
+    EXPECT_EQ(l_Checked.result.node_types[l_While.block.index],
+              Lode::g_TypeNever);
+  }
+}
+
 TEST(CheckerWhile, AWhileHasNoValue)
 {
   const char *l_Statements[] = {

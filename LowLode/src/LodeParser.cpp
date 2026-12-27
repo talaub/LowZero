@@ -45,6 +45,9 @@ namespace Lode {
       {TokenKind::OpSub, 11, 12, OperatorKind::Binary, BinaryOp::Sub},
       {TokenKind::OpMul, 13, 14, OperatorKind::Binary, BinaryOp::Mul},
       {TokenKind::OpDiv, 13, 14, OperatorKind::Binary, BinaryOp::Div},
+      {TokenKind::OpAnd, 5, 6, OperatorKind::Binary,
+       BinaryOp::BoolAnd},
+      {TokenKind::OpOr, 3, 4, OperatorKind::Binary, BinaryOp::BoolOr},
   };
 
   static const Operator *get_operator(const TokenKind p_Kind)
@@ -580,6 +583,25 @@ namespace Lode {
       break;
     case TokenKind::KwWhile:
       l_Node = parse_while(parser);
+      break;
+    case Lode::TokenKind::KwContinue:
+      parser.advance();
+      l_Node = parser.ast.add(parser.previous().start,
+                              parser.previous().end() -
+                                  parser.previous().start,
+                              ContinueStmt());
+
+      parser.match(TokenKind::Semicolon);
+
+      break;
+    case Lode::TokenKind::KwBreak:
+      parser.advance();
+      l_Node = parser.ast.add(parser.previous().start,
+                              parser.previous().end() -
+                                  parser.previous().start,
+                              BreakStmt());
+
+      parser.match(TokenKind::Semicolon);
       break;
     default: {
       l_Node = parse_expression(parser);
