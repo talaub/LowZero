@@ -159,6 +159,13 @@ namespace Lode {
     NodeId rhs;
   };
 
+  struct IncExpr
+  {
+    bool dec = false;
+    bool prefix = false;
+    NodeId operand;
+  };
+
   struct AssignExpr
   {
     AssignOp op = AssignOp::Assign;
@@ -207,6 +214,7 @@ namespace Lode {
     IfExpr,
     WhileStmt,
     AssignExpr,
+    IncExpr,
     Count
   };
 
@@ -215,7 +223,7 @@ namespace Lode {
                    TypeRef, VarDecl, ReturnStmt, IntLiteralExpr,
                    IdentifierExpr, UnaryExpr, BinaryExpr, CallExpr,
                    ErrorNode, BoolLiteralExpr, IfExpr, WhileStmt,
-                   AssignExpr>;
+                   AssignExpr, IncExpr>;
 
   template <NodeKind TKind>
   using NodeDetailAt =

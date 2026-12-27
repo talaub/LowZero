@@ -253,3 +253,96 @@ TEST(CheckerAssign, TargetProblemsPointAtTheTarget)
     EXPECT_EQ(l_Checked.diagnostics[0].length, l_Target.length);
   }
 }
+
+TEST(CheckerIncDec, Diagnostics)
+{
+  const DiagnosticCase l_Cases[] = {
+      // all four work on a var int
+      {"func f() {\n  var x = 1\n  x++\n}", {}},
+      {"func f() {\n  var x = 1\n  x--\n}", {}},
+      {"func f() {\n  var x = 1\n  ++x\n}", {}},
+      {"func f() {\n  var x = 1\n  --x\n}", {}},
+      {"func f() {\n  var x = 1\n  (x)++\n}", {}},
+
+      // they are expressions
+      {"func f(): int {\n  var x = 1\n  return x++\n}", {}},
+      {"func f() {\n  var x = 1\n  val y = ++x + x--\n}", {}},
+      {"func f(a: bool) {\n  var x = 1\n  if (a) x++ else x--\n}", {}},
+      {"func f() {\n  var x = 9\n  while (x--) { }\n}", {}},
+      {"func f(): bool {\n  var x = 1\n  return x++\n}",
+       {{DC::TypeMismatch, 3}}},
+
+      // only ints
+      {"func f() {\n  var x = true\n  x++\n}", {{DC::OperatorNotDefined, 3}}},
+      {"func f() {\n  var x = true\n  --x\n}", {{DC::OperatorNotDefined, 3}}},
+
+      // the target has to be a mutable name
+      {"func f() {\n  val x = 1\n  x++\n}", {{DC::ImmutableAssign, 3}}},
+      {"func f(a: int) {\n  --a\n}", {{DC::ImmutableAssign, 2}}},
+      {"func f() {\n  val x = true\n  x++\n}",
+       {{DC::OperatorNotDefined, 3}, {DC::ImmutableAssign, 3}}},
+      {"func f() {\n  5++\n}", {{DC::NotAssignable, 2}}},
+      {"func f() {\n  ++true\n}", {{DC::NotAssignable, 2}}},
+      {"func f(a: int) {\n  ++(a + 1)\n}", {{DC::NotAssignable, 2}}},
+      {"func g(): int { return 1 }\nfunc f() {\n  g()++\n}",
+       {{DC::NotAssignable, 3}}},
+      // the result of x++ is a value, not a variable
+      {"func f() {\n  var x = 1\n  x++ ++\n}", {{DC::NotAssignable, 3}}},
+
+      // an earlier mistake is not reported a second time
+      {"func f() {\n  x++\n}", {{DC::UnknownName, 2}}},
+      {"func f() {\n  var x = nope\n  x++\n}", {{DC::UnknownName, 2}}},
+  };
+
+  for (const DiagnosticCase &i_Case : l_Cases) {
+    expect_diagnostics(i_Case);
+  }
+}
+
+TEST(CheckerIncDec, TheTypeIsTheOperandsType)
+{
+  struct Row
+  {
+    const char *statement;
+    Lode::TypeId type;
+  };
+
+  // i is a var int, b is a var bool, c is a val int
+  const Row l_Rows[] = {
+      {"i++", Lode::g_TypeInt},
+      {"--i", Lode::g_TypeInt},
+      {"c++", Lode::g_TypeInt},
+      {"b++", Lode::g_TypeBool},
+      {"nope++", Lode::g_TypeError},
+      {"5++", Lode::g_TypeError},
+  };
+
+  for (const Row &i_Row : l_Rows) {
+    SCOPED_TRACE(i_Row.statement);
+
+    Checked l_Checked;
+    check_file(l_Checked,
+               Low::Util::String("func f() {\n  var i = 1\n  var b = true\n"
+                                 "  val c = 1\n  ") +
+                   i_Row.statement + "\n}");
+
+    EXPECT_EQ(statement_type(l_Checked, 0, 3), i_Row.type);
+  }
+}
+
+TEST(CheckerIncDec, TheOperandIsAnnotated)
+{
+  Checked l_Checked;
+  check_file(l_Checked, "func f() {\n  var x = 1\n  x++\n}");
+
+  EXPECT_TRUE(l_Checked.ok);
+
+  const Lode::IncExpr l_Inc =
+      l_Checked.ast.get(body_statement(l_Checked, 0, 1))
+          .as<Lode::IncExpr>();
+
+  EXPECT_EQ(l_Checked.result.node_types[l_Inc.operand.index],
+            Lode::g_TypeInt);
+  EXPECT_EQ(l_Checked.result.node_symbols[l_Inc.operand.index],
+            local_symbol(l_Checked, 0, 0));
+}

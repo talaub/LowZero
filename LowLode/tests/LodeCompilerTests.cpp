@@ -595,6 +595,61 @@ TEST(CompilerCode, Disassembly)
        "00023  StoreLocal 1\n"
        "00026  Jump -23  ; 00006\n"
        "00029  Return\n"},
+
+      // as a statement, prefix and postfix are the same update
+      {"func f() {\n  var x = 5\n  x++\n}", 0,
+       "00000  PushConst 0  ; 5\n"
+       "00003  StoreLocal 0\n"
+       "00006  LoadLocal 0\n"
+       "00009  PushConst 1  ; 1\n"
+       "00012  AddInt\n"
+       "00013  StoreLocal 0\n"
+       "00016  Return\n"},
+      {"func f() {\n  var x = 5\n  ++x\n}", 0,
+       "00000  PushConst 0  ; 5\n"
+       "00003  StoreLocal 0\n"
+       "00006  LoadLocal 0\n"
+       "00009  PushConst 1  ; 1\n"
+       "00012  AddInt\n"
+       "00013  StoreLocal 0\n"
+       "00016  Return\n"},
+
+      // postfix keeps the old value underneath the update
+      {"func f(): int {\n  var x = 5\n  return x++\n}", 0,
+       "00000  PushConst 0  ; 5\n"
+       "00003  StoreLocal 0\n"
+       "00006  LoadLocal 0\n"
+       "00009  LoadLocal 0\n"
+       "00012  PushConst 1  ; 1\n"
+       "00015  AddInt\n"
+       "00016  StoreLocal 0\n"
+       "00019  Return\n"
+       "00020  Return\n"},
+
+      // prefix reads the new value afterwards
+      {"func f(): int {\n  var x = 5\n  return --x\n}", 0,
+       "00000  PushConst 0  ; 5\n"
+       "00003  StoreLocal 0\n"
+       "00006  LoadLocal 0\n"
+       "00009  PushConst 1  ; 1\n"
+       "00012  SubInt\n"
+       "00013  StoreLocal 0\n"
+       "00016  LoadLocal 0\n"
+       "00019  Return\n"
+       "00020  Return\n"},
+
+      // as a condition the old value decides
+      {"func f(a: int) {\n  var x = a\n  while (x--) { }\n}", 0,
+       "00000  LoadLocal 0\n"
+       "00003  StoreLocal 1\n"
+       "00006  LoadLocal 1\n"
+       "00009  LoadLocal 1\n"
+       "00012  PushConst 0  ; 1\n"
+       "00015  SubInt\n"
+       "00016  StoreLocal 1\n"
+       "00019  JumpZero 3  ; 00025\n"
+       "00022  Jump -19  ; 00006\n"
+       "00025  Return\n"},
   };
 
   for (const Row &i_Row : l_Rows) {
@@ -1052,6 +1107,62 @@ TEST(CompilerRun, Results)
        "  while (i < a) { var x = 1\n x += i\n sum += x\n i += 1 }\n"
        "  return sum\n}",
        "f", {3}, 6},
+
+      // ++ and -- as statements
+      {"func f(a: int): int {\n  var x = a\n  x++\n  return x\n}", "f", {4},
+       5},
+      {"func f(a: int): int {\n  var x = a\n  x--\n  return x\n}", "f", {4},
+       3},
+      {"func f(a: int): int {\n  var x = a\n  ++x\n  return x\n}", "f", {4},
+       5},
+      {"func f(a: int): int {\n  var x = a\n  --x\n  return x\n}", "f", {4},
+       3},
+
+      // old value from postfix, new value from prefix, x * 10 shows both
+      {"func f(a: int): int {\n  var x = a\n  val y = x++\n"
+       "  return y * 10 + x\n}",
+       "f", {4}, 45},
+      {"func f(a: int): int {\n  var x = a\n  val y = x--\n"
+       "  return y * 10 + x\n}",
+       "f", {4}, 43},
+      {"func f(a: int): int {\n  var x = a\n  val y = ++x\n"
+       "  return y * 10 + x\n}",
+       "f", {4}, 55},
+      {"func f(a: int): int {\n  var x = a\n  val y = --x\n"
+       "  return y * 10 + x\n}",
+       "f", {4}, 33},
+
+      // the old value is written back over the increment
+      {"func f(a: int): int {\n  var x = a\n  x = x++\n  return x\n}", "f",
+       {4}, 4},
+
+      // left to right
+      {"func f(): int {\n  var x = 1\n  val y = x++ + x++\n"
+       "  return y * 10 + x\n}",
+       "f", {}, 33},
+      {"func f(): int {\n  var x = 1\n  return x + x++\n}", "f", {}, 2},
+      {"func f(): int {\n  var x = 1\n  return ++x + x\n}", "f", {}, 4},
+
+      {"func g(v: int): int { return v }\n"
+       "func f(a: int): int {\n  var x = a\n  return g(x++) + x\n}",
+       "f", {6}, 13},
+      {"func f(a: int): int {\n  var x = 10\n  if (a) x++ else x--\n"
+       "  return x\n}",
+       "f", {1}, 11},
+      {"func f(a: int): int {\n  var x = 10\n  if (a) x++ else x--\n"
+       "  return x\n}",
+       "f", {0}, 9},
+
+      // loops
+      {"func f(a: int): int {\n  var x = a\n  var n = 0\n"
+       "  while (x--) n++\n  return n\n}",
+       "f", {4}, 4},
+      {"func f(a: int): int {\n  var x = a\n  var n = 0\n"
+       "  while (--x) n++\n  return n\n}",
+       "f", {4}, 3},
+      {"func f(a: int): int {\n  var i = 0\n  var n = 0\n"
+       "  while (i++ < a) n++\n  return n * 10 + i\n}",
+       "f", {3}, 34},
   };
 
   for (const Row &i_Row : l_Rows) {

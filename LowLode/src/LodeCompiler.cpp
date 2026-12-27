@@ -218,6 +218,10 @@ namespace Lode {
         compile_assign(p_NodeId, false);
         break;
       }
+      case NodeKind::IncExpr: {
+        compile_inc(p_NodeId, false);
+        break;
+      }
       default: {
         compile_expression(p_NodeId);
         if (check.node_types[p_NodeId.index] != g_TypeVoid &&
@@ -280,6 +284,42 @@ namespace Lode {
       }
     }
 
+    void compile_inc(const NodeId p_NodeId, const bool p_Keep)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      const IncExpr &l_Expr = l_Node.as<IncExpr>();
+
+      const u16 l_LocalSlot = static_cast<u16>(
+          slot_of(check.node_symbols[l_Expr.operand.index]));
+
+      if (p_Keep && !l_Expr.prefix) {
+        emit(Op::LoadLocal, l_Expr.operand);
+        builder.emit_operand_u16(l_LocalSlot);
+      }
+
+      emit(Op::LoadLocal, l_Expr.operand);
+      builder.emit_operand_u16(l_LocalSlot);
+
+      const u16 l_Constant =
+          builder.add_constant(static_cast<u64>(1));
+      emit(Op::PushConst, p_NodeId);
+      builder.emit_operand_u16(l_Constant);
+
+      if (l_Expr.dec) {
+        emit(Op::SubInt, p_NodeId);
+      } else {
+        emit(Op::AddInt, p_NodeId);
+      }
+
+      emit(Op::StoreLocal, l_Expr.operand);
+      builder.emit_operand_u16(l_LocalSlot);
+
+      if (p_Keep && l_Expr.prefix) {
+        emit(Op::LoadLocal, l_Expr.operand);
+        builder.emit_operand_u16(l_LocalSlot);
+      }
+    }
+
     void compile_assign(const NodeId p_NodeId, const bool p_Keep)
     {
       const Node &l_Node = ast.get(p_NodeId);
@@ -322,6 +362,10 @@ namespace Lode {
       switch (l_Node.kind()) {
       case NodeKind::AssignExpr: {
         compile_assign(p_NodeId, true);
+        break;
+      }
+      case NodeKind::IncExpr: {
+        compile_inc(p_NodeId, true);
         break;
       }
       case NodeKind::IntLiteralExpr: {

@@ -281,7 +281,32 @@ namespace Lode {
       return parser.ast.add(l_Token.start,
                             parser.previous().end() - l_Token.start,
                             l_Expr);
+    } else if (l_Token.kind == TokenKind::OpInc) {
+      parser.advance();
+      const NodeId l_Operand =
+          parse_expression(parser, g_PrefixPower);
 
+      IncExpr l_Expr;
+      l_Expr.prefix = true;
+      l_Expr.dec = false;
+      l_Expr.operand = l_Operand;
+
+      return parser.ast.add(l_Token.start,
+                            parser.previous().end() - l_Token.start,
+                            l_Expr);
+    } else if (l_Token.kind == TokenKind::OpDec) {
+      parser.advance();
+      const NodeId l_Operand =
+          parse_expression(parser, g_PrefixPower);
+
+      IncExpr l_Expr;
+      l_Expr.prefix = true;
+      l_Expr.dec = true;
+      l_Expr.operand = l_Operand;
+
+      return parser.ast.add(l_Token.start,
+                            parser.previous().end() - l_Token.start,
+                            l_Expr);
     } else if (l_Token.kind == TokenKind::ParenLeft) {
       parser.advance();
       parser.bracket_depth++;
@@ -337,47 +362,72 @@ namespace Lode {
                                        const u8 p_MinPower)
   {
     NodeId left = parse_atom(parser);
-    while (parser.peek_kind() == TokenKind::ParenLeft &&
-           !parser.at_line_start()) {
-      parser.advance();
-      parser.bracket_depth++;
+    while (!parser.at_line_start()) {
+      if (parser.peek_kind() == TokenKind::ParenLeft) {
+        parser.advance();
+        parser.bracket_depth++;
 
-      const u32 i_ScratchMark =
-          static_cast<u32>(parser.scratch.size());
+        const u32 i_ScratchMark =
+            static_cast<u32>(parser.scratch.size());
 
-      while (parser.peek_kind() != TokenKind::ParenRight &&
-             parser.peek_kind() != TokenKind::EndOfFile) {
+        while (parser.peek_kind() != TokenKind::ParenRight &&
+               parser.peek_kind() != TokenKind::EndOfFile) {
 
-        if (parser.peek_kind() == TokenKind::Identifier &&
-            parser.peek(1).kind == TokenKind::OpAssign) {
-          // Reserved for name arguments
-          parser.make_diagnostic(DiagnosticsCode::Unsupported,
-                                 parser.peek(1));
+          if (parser.peek_kind() == TokenKind::Identifier &&
+              parser.peek(1).kind == TokenKind::OpAssign) {
+            // Reserved for name arguments
+            parser.make_diagnostic(DiagnosticsCode::Unsupported,
+                                   parser.peek(1));
+          }
+
+          const NodeId i_Arg = parse_expression(parser);
+          parser.scratch.push_back(i_Arg);
+
+          if (!parser.match(TokenKind::Comma)) {
+            break;
+          }
         }
+        parser.expect(TokenKind::ParenRight);
+        parser.bracket_depth--;
 
-        const NodeId i_Arg = parse_expression(parser);
-        parser.scratch.push_back(i_Arg);
+        CallExpr expr;
+        expr.callee = left;
+        expr.arguments = parser.ast.add_children(
+            parser.scratch.data() + i_ScratchMark,
+            parser.scratch.size() - i_ScratchMark);
 
-        if (!parser.match(TokenKind::Comma)) {
-          break;
-        }
+        parser.scratch.resize(i_ScratchMark);
+
+        const Node &leftNode = parser.ast.get(left);
+
+        left = parser.ast.add(
+            leftNode.start, parser.previous().end() - leftNode.start,
+            expr);
+      } else if (parser.peek_kind() == TokenKind::OpInc &&
+                 !parser.peek().first_on_line) {
+        const Node &i_LeftNode = parser.ast.get(left);
+        parser.advance();
+        IncExpr i_Expr;
+        i_Expr.dec = false;
+        i_Expr.prefix = false;
+        i_Expr.operand = left;
+        left = parser.ast.add(
+            i_LeftNode.start,
+            parser.previous().end() - i_LeftNode.start, i_Expr);
+      } else if (parser.peek_kind() == TokenKind::OpDec &&
+                 !parser.peek().first_on_line) {
+        const Node &i_LeftNode = parser.ast.get(left);
+        parser.advance();
+        IncExpr i_Expr;
+        i_Expr.dec = true;
+        i_Expr.prefix = false;
+        i_Expr.operand = left;
+        left = parser.ast.add(
+            i_LeftNode.start,
+            parser.previous().end() - i_LeftNode.start, i_Expr);
+      } else {
+        break;
       }
-      parser.expect(TokenKind::ParenRight);
-      parser.bracket_depth--;
-
-      CallExpr expr;
-      expr.callee = left;
-      expr.arguments = parser.ast.add_children(
-          parser.scratch.data() + i_ScratchMark,
-          parser.scratch.size() - i_ScratchMark);
-
-      parser.scratch.resize(i_ScratchMark);
-
-      const Node &leftNode = parser.ast.get(left);
-
-      left = parser.ast.add(leftNode.start,
-                            parser.previous().end() - leftNode.start,
-                            expr);
     }
     while (is_infix(parser.peek()) && !parser.at_line_start()) {
       const Operator *op = get_operator(parser.peek_kind());

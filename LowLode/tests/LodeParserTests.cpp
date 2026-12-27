@@ -245,6 +245,26 @@ static void print_node(const Lode::Ast &p_Ast,
     p_Out.append("<error>");
     break;
   }
+  case Lode::NodeKind::AssignExpr: {
+    const Lode::AssignExpr &l_Expr = l_Node.as<Lode::AssignExpr>();
+    const char *l_Ops[] = {"=", "+=", "-=", "*=", "/="};
+    p_Out.append("(");
+    p_Out.append(l_Ops[static_cast<u32>(l_Expr.op)]);
+    p_Out.append(" ");
+    print_node(p_Ast, p_NameTable, l_Expr.target, p_Out);
+    p_Out.append(" ");
+    print_node(p_Ast, p_NameTable, l_Expr.value, p_Out);
+    p_Out.append(")");
+    break;
+  }
+  case Lode::NodeKind::IncExpr: {
+    const Lode::IncExpr &l_Expr = l_Node.as<Lode::IncExpr>();
+    p_Out.append(l_Expr.prefix ? "(pre" : "(post");
+    p_Out.append(l_Expr.dec ? "-- " : "++ ");
+    print_node(p_Ast, p_NameTable, l_Expr.operand, p_Out);
+    p_Out.append(")");
+    break;
+  }
   default: {
     p_Out.append("<unprinted>");
     break;
@@ -1327,5 +1347,112 @@ TEST(Parser, BlockRange)
     ASSERT_TRUE(l_Ast.root.is_valid());
     EXPECT_EQ(l_Ast.get(l_Ast.root).start, 0);
     EXPECT_EQ(l_Ast.get(l_Ast.root).length, l_Lengths[i]);
+  }
+}
+
+TEST(Parser, IncDecTrees)
+{
+  const TreeCase l_Cases[] = {
+      {"x++", "(post++ x)"},
+      {"x--", "(post-- x)"},
+      {"++x", "(pre++ x)"},
+      {"--x", "(pre-- x)"},
+
+      // tighter than every infix operator
+      {"a++ + b", "(+ (post++ a) b)"},
+      {"a + b++", "(+ a (post++ b))"},
+      {"++a + b", "(+ (pre++ a) b)"},
+      {"a * ++b", "(* a (pre++ b))"},
+      {"a - --b", "(- a (pre-- b))"},
+      {"a+++b", "(+ (post++ a) b)"},
+      {"a---b", "(- (post-- a) b)"},
+      {"x = y++", "(= x (post++ y))"},
+      {"x += --y", "(+= x (pre-- y))"},
+
+      // postfix binds tighter than prefix
+      {"-a++", "(neg (post++ a))"},
+      {"!a--", "(not (post-- a))"},
+      {"++a++", "(pre++ (post++ a))"},
+      {"x++ ++", "(post++ (post++ x))"},
+
+      // the parser does not care whether the target can be written
+      {"5++", "(post++ 5)"},
+      {"++5", "(pre++ 5)"},
+      {"(x)++", "(post++ x)"},
+      {"++(a+b)", "(pre++ (+ a b))"},
+      {"f()++", "(post++ (call f))"},
+      {"f(a++, --b)", "(call f (post++ a) (pre-- b))"},
+
+      // a postfix operator on a new line starts the next statement
+      {"{ x\n++y }", "(block x (pre++ y))"},
+      {"{ x\n--y }", "(block x (pre-- y))"},
+      {"{ x++\ny }", "(block (post++ x) y)"},
+
+      // missing operand still gives a tree
+      {"++", "(pre++ <error>)"},
+      {"--", "(pre-- <error>)"},
+  };
+
+  for (const TreeCase &i_Case : l_Cases) {
+    SCOPED_TRACE(i_Case.code);
+    EXPECT_STREQ(parse_to_string(i_Case.code).c_str(), i_Case.tree);
+  }
+}
+
+TEST(Parser, IncDecRange)
+{
+  struct Row
+  {
+    const char *code;
+    u32 start;
+    u32 length;
+  };
+
+  const Row l_Rows[] = {
+      {"x++", 0, 3},     {"++x", 0, 3},     {"x ++", 0, 4},
+      {"++ x", 0, 4},    {"f()++", 0, 5},   {"  x--", 2, 3},
+      {"  --x", 2, 3},   {"  ++abc", 2, 5},
+  };
+
+  for (const Row &i_Row : l_Rows) {
+    SCOPED_TRACE(i_Row.code);
+
+    Lode::Ast l_Ast;
+    Low::Util::List<Lode::Diagnostic> l_Diagnostics;
+    Lode::NameTable l_NameTable;
+    Low::Util::List<Lode::Token> l_TokenStream;
+    const Low::Util::String l_Code = i_Row.code;
+
+    Lode::tokenize(l_Code, l_TokenStream, l_Diagnostics);
+    Lode::parse_snippet(l_Code, l_TokenStream, l_NameTable, l_Ast,
+                        l_Diagnostics);
+
+    EXPECT_TRUE(l_Diagnostics.empty());
+    ASSERT_TRUE(l_Ast.root.is_valid());
+    EXPECT_EQ(l_Ast.get(l_Ast.root).kind(), Lode::NodeKind::IncExpr);
+    EXPECT_EQ(l_Ast.get(l_Ast.root).start, i_Row.start);
+    EXPECT_EQ(l_Ast.get(l_Ast.root).length, i_Row.length);
+  }
+}
+
+// Also inside brackets, where lines are otherwise joined
+TEST(Parser, PostfixNeedsTheSameLineInsideParentheses)
+{
+  const char *l_Codes[] = {"f(x\n++)", "(x\n--)"};
+
+  for (const char *i_Code : l_Codes) {
+    SCOPED_TRACE(i_Code);
+
+    Lode::Ast l_Ast;
+    Low::Util::List<Lode::Diagnostic> l_Diagnostics;
+    Lode::NameTable l_NameTable;
+    Low::Util::List<Lode::Token> l_TokenStream;
+    const Low::Util::String l_Code = i_Code;
+
+    Lode::tokenize(l_Code, l_TokenStream, l_Diagnostics);
+    Lode::parse_snippet(l_Code, l_TokenStream, l_NameTable, l_Ast,
+                        l_Diagnostics);
+
+    EXPECT_FALSE(l_Diagnostics.empty());
   }
 }

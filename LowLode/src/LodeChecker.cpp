@@ -198,6 +198,42 @@ namespace Lode {
       TypeId l_TypeId;
 
       switch (l_Node.kind()) {
+      case NodeKind::IncExpr: {
+        const IncExpr &l_Expr = l_Node.as<IncExpr>();
+        const TypeId l_OperandType = check_expression(l_Expr.operand);
+
+        const Node &l_OperandNode = ast.get(l_Expr.operand);
+
+        if (l_OperandNode.kind() != NodeKind::IdentifierExpr) {
+          make_diagnostic(DiagnosticsCode::NotAssignable,
+                          l_Expr.operand);
+          l_TypeId = g_TypeError;
+          break;
+        }
+        if (l_OperandType != g_TypeInt &&
+            l_OperandType != g_TypeError) {
+          make_diagnostic(DiagnosticsCode::OperatorNotDefined,
+                          p_NodeId);
+          l_TypeId = g_TypeError;
+        }
+
+        const SymbolId l_SymbolId =
+            node_symbols[l_Expr.operand.index];
+        if (!l_SymbolId.is_valid()) {
+          l_TypeId = g_TypeError;
+          break;
+        }
+
+        const Symbol &l_Symbol = symbols.get(l_SymbolId);
+        if (!l_Symbol.is_mutable) {
+          make_diagnostic(DiagnosticsCode::ImmutableAssign, p_NodeId);
+          l_TypeId = l_OperandType;
+          break;
+        }
+
+        l_TypeId = l_OperandType;
+        break;
+      }
       case NodeKind::AssignExpr: {
         const AssignExpr l_Expr = l_Node.as<AssignExpr>();
 
