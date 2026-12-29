@@ -45,6 +45,15 @@ namespace Lode {
     {
     }
 
+    TypeId final_type(const NodeId p_NodeId)
+    {
+      const TypeId l_Conversion =
+          check.node_conversions[p_NodeId.index];
+      return l_Conversion.is_valid()
+                 ? l_Conversion
+                 : check.node_types[p_NodeId.index];
+    }
+
     u32 slots_of(const TypeId p_Type)
     {
       return check.slots_of(p_Type);
@@ -342,15 +351,34 @@ namespace Lode {
       emit(Op::LoadLocal, l_Expr.operand);
       builder.emit_operand_u16(l_LocalSlot);
 
-      const u16 l_Constant =
-          builder.add_constant(static_cast<u64>(1));
-      emit(Op::PushConst, p_NodeId);
-      builder.emit_operand_u16(l_Constant);
+      const TypeId l_OperandType =
+          check.node_types[l_Expr.operand.index];
 
-      if (l_Expr.dec) {
-        emit(Op::SubInt, p_NodeId);
+      if (l_OperandType == g_TypeInt) {
+        const u16 l_Constant =
+            builder.add_constant(static_cast<u64>(1));
+        emit(Op::PushConst, p_NodeId);
+        builder.emit_operand_u16(l_Constant);
+
+        if (l_Expr.dec) {
+          emit(Op::SubInt, p_NodeId);
+        } else {
+          emit(Op::AddInt, p_NodeId);
+        }
+      } else if (l_OperandType == g_TypeFloat) {
+        const u16 l_Constant =
+            builder.add_constant(float_to_slot(1.0f));
+        emit(Op::PushConst, p_NodeId);
+        builder.emit_operand_u16(l_Constant);
+
+        if (l_Expr.dec) {
+          emit(Op::SubFloat, p_NodeId);
+        } else {
+          emit(Op::AddFloat, p_NodeId);
+        }
+
       } else {
-        emit(Op::AddInt, p_NodeId);
+        _LOW_ASSERT(false);
       }
 
       emit(Op::StoreLocal, l_Expr.operand);
@@ -389,7 +417,7 @@ namespace Lode {
         const BinaryOp l_BinaryOp = to_binary_op(l_Expr.op);
         const BinaryOpEntry *l_Entry = find_binary_op(
             l_BinaryOp, check.node_types[l_Expr.target.index],
-            check.node_types[l_Expr.value.index]);
+            final_type(l_Expr.value));
         emit(l_Entry->instruction, p_NodeId);
       }
 
@@ -403,6 +431,27 @@ namespace Lode {
     }
 
     void compile_expression(const NodeId p_NodeId)
+    {
+      compile_expression_value(p_NodeId);
+
+      const TypeId l_Target = check.node_conversions[p_NodeId.index];
+      if (!l_Target.is_valid()) {
+        return;
+      }
+
+      switch (find_conversion(check.node_types[p_NodeId.index],
+                              l_Target)) {
+      case Conversion::IntToFloat:
+        emit(Op::IntToFloat, p_NodeId);
+        break;
+      case Conversion::None:
+      case Conversion::Identity:
+        _LOW_ASSERT(false);
+        break;
+      }
+    }
+
+    void compile_expression_value(const NodeId p_NodeId)
     {
       const Node &l_Node = ast.get(p_NodeId);
 
@@ -419,6 +468,14 @@ namespace Lode {
         const IntLiteralExpr l_Expr = l_Node.as<IntLiteralExpr>();
         const u16 l_Constant =
             builder.add_constant(static_cast<u64>(l_Expr.value));
+        emit(Op::PushConst, p_NodeId);
+        builder.emit_operand_u16(l_Constant);
+        break;
+      }
+      case NodeKind::FloatLiteralExpr: {
+        const FloatLiteralExpr l_Expr = l_Node.as<FloatLiteralExpr>();
+        const u16 l_Constant =
+            builder.add_constant(float_to_slot(l_Expr.value));
         emit(Op::PushConst, p_NodeId);
         builder.emit_operand_u16(l_Constant);
         break;
@@ -495,15 +552,13 @@ namespace Lode {
           builder.insert_label(l_After);
         } else {
           compile_expression(l_Expr.lhs);
-          pending_temporaries +=
-              slots_of(check.node_types[l_Expr.lhs.index]);
+          pending_temporaries += slots_of(final_type(l_Expr.lhs));
           compile_expression(l_Expr.rhs);
-          pending_temporaries -=
-              slots_of(check.node_types[l_Expr.lhs.index]);
+          pending_temporaries -= slots_of(final_type(l_Expr.lhs));
 
-          const BinaryOpEntry *l_Entry = find_binary_op(
-              l_Expr.op, check.node_types[l_Expr.lhs.index],
-              check.node_types[l_Expr.rhs.index]);
+          const BinaryOpEntry *l_Entry =
+              find_binary_op(l_Expr.op, final_type(l_Expr.lhs),
+                             final_type(l_Expr.rhs));
           _LOW_ASSERT(l_Entry);
 
           emit(l_Entry->instruction, p_NodeId);
@@ -515,14 +570,12 @@ namespace Lode {
         for (const NodeId i_Arg :
              ast.get_children(l_Expr.arguments)) {
           compile_expression(i_Arg);
-          pending_temporaries +=
-              slots_of(check.node_types[i_Arg.index]);
+          pending_temporaries += slots_of(final_type(i_Arg));
         }
 
         for (const NodeId i_Arg :
              ast.get_children(l_Expr.arguments)) {
-          pending_temporaries -=
-              slots_of(check.node_types[i_Arg.index]);
+          pending_temporaries -= slots_of(final_type(i_Arg));
         }
 
         const FunctionId l_FunctionId =

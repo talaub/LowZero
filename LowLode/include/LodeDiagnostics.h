@@ -44,11 +44,13 @@ namespace Lode {
     DuplicateFunction,
     MissingReturn,
     IntegerOutOfRange,
+    FloatOutOfRange,
     Unsupported,
     VoidValue,
     NotAssignable,
     ImmutableAssign,
     OutsideLoop,
+    AmbiguousCall
   };
 
   struct Diagnostic

@@ -32,6 +32,7 @@ namespace Lode {
   inline constexpr TypeId g_TypeVoid{2};
   inline constexpr TypeId g_TypeInt{3};
   inline constexpr TypeId g_TypeBool{4};
+  inline constexpr TypeId g_TypeFloat{5};
 
   enum class TypeKind : u8
   {
@@ -39,7 +40,8 @@ namespace Lode {
     Never,
     Void,
     Int,
-    Bool
+    Bool,
+    Float
   };
 
   struct TypeEntry
@@ -67,5 +69,15 @@ namespace Lode {
   };
 
   bool is_assignable(const TypeId p_From, const TypeId p_To);
+
+  enum class Conversion : u8
+  {
+    None,     // not possible
+    Identity, // fits as it is
+    IntToFloat
+  };
+
+  // The one place that knows which implicit conversions exist
+  Conversion find_conversion(const TypeId p_From, const TypeId p_To);
 
 } // namespace Lode

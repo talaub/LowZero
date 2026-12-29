@@ -117,6 +117,98 @@ namespace Lode {
         i_ptr += 2;
         break;
       }
+      case Op::AddFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(float_to_slot(lhs + rhs));
+        break;
+      }
+      case Op::SubFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(float_to_slot(lhs - rhs));
+        break;
+      }
+      case Op::MulFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(float_to_slot(lhs * rhs));
+        break;
+      }
+      case Op::DivFloat: {
+        const u32 i_InstOffset = i_ptr;
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+
+        if (rhs == 0) {
+          p_Fiber.error.kind = ErrorKind::DivideByZero;
+          p_Fiber.error.chunk_index = p_Fiber.cur_frame().chunk_index;
+          p_Fiber.error.instruction_offset = i_InstOffset;
+          return RunResult::Error;
+        }
+
+        p_Fiber.push_stack(float_to_slot(lhs / rhs));
+        break;
+      }
+      case Op::NegFloat: {
+        i_ptr++;
+        const float operand = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(float_to_slot(-operand));
+        break;
+      }
+      case Op::EqFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs == rhs));
+        break;
+      }
+      case Op::NEqFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs != rhs));
+        break;
+      }
+      case Op::LessFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs < rhs));
+        break;
+      }
+      case Op::LessEqFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs <= rhs));
+        break;
+      }
+      case Op::GreaterFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs > rhs));
+        break;
+      }
+      case Op::GreaterEqFloat: {
+        i_ptr++;
+        const float rhs = slot_to_float(p_Fiber.pop_stack());
+        const float lhs = slot_to_float(p_Fiber.pop_stack());
+        p_Fiber.push_stack(static_cast<u64>(lhs >= rhs));
+        break;
+      }
+      case Op::IntToFloat: {
+        i_ptr++;
+        const i32 operand = static_cast<i32>(p_Fiber.pop_stack());
+        p_Fiber.push_stack(
+            float_to_slot(static_cast<float>(operand)));
+        break;
+      }
       case Op::AddInt: {
         i_ptr++;
         const u32 rhs = static_cast<u32>(p_Fiber.pop_stack());

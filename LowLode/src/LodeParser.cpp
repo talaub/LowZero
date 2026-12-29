@@ -199,6 +199,27 @@ namespace Lode {
                                    p_Token.length);
     }
 
+    float parse_float_value(const Token &p_Token)
+    {
+      float value = 0.0f;
+
+      const Low::Util::StringView sv = get_sv(p_Token);
+
+      const auto [ptr, ec] =
+          std::from_chars(sv.data(), sv.data() + sv.size(), value,
+                          std::chars_format::fixed);
+
+      if (ec == std::errc::result_out_of_range) {
+        Diagnostic &diag = make_diagnostic(
+            DiagnosticsCode::FloatOutOfRange, p_Token);
+        diag.message.append("Float literal out of range.");
+        return 0.0f;
+      }
+
+      _LOW_ASSERT(ec == std::errc{} && ptr == sv.data() + sv.size());
+      return value;
+    }
+
     u64 parse_int_value(const Token &p_Token)
     {
       u64 value = 0;
@@ -333,6 +354,11 @@ namespace Lode {
     } else if (l_Token.kind == TokenKind::Identifier) {
       parser.advance();
       IdentifierExpr expr{parser.add_name(l_Token)};
+      return parser.ast.add(l_Token.start, l_Token.length, expr);
+    } else if (l_Token.kind == TokenKind::FloatLiteral) {
+      parser.advance();
+      FloatLiteralExpr expr{parser.parse_float_value(l_Token)};
+
       return parser.ast.add(l_Token.start, l_Token.length, expr);
     } else if (l_Token.kind == TokenKind::IntLiteral) {
       parser.advance();

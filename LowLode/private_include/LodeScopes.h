@@ -83,7 +83,8 @@ namespace Lode {
 
     FunctionId
     find_function(const NameId p_Name,
-                  const Low::Util::List<TypeId> &p_Arguments) const;
+                  const Low::Util::List<TypeId> &p_Arguments,
+                  bool *p_Ambiguous = nullptr) const;
     FunctionId find_function_exact(
         const NameId p_Name,
         const Low::Util::List<TypeId> &p_Arguments) const;

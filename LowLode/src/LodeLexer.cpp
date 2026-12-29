@@ -244,10 +244,20 @@ namespace Lode {
       }
       Token i_Token = l_Lexer.make_token();
 
-      if (is_digit(l_Lexer.peek())) {
+      if (is_digit(l_Lexer.peek()) ||
+          (l_Lexer.peek() == '.' && is_digit(l_Lexer.peek_extra()))) {
         i_Token.kind = TokenKind::IntLiteral;
-        while (is_digit(l_Lexer.peek())) {
-          l_Lexer.advance();
+        while (true) {
+          if (is_digit(l_Lexer.peek())) {
+            l_Lexer.advance();
+          } else if (i_Token.kind != TokenKind::FloatLiteral &&
+                     l_Lexer.peek() == '.' &&
+                     is_digit(l_Lexer.peek_extra())) {
+            i_Token.kind = TokenKind::FloatLiteral;
+            l_Lexer.advance();
+          } else {
+            break;
+          }
         }
       } else if (is_letter(l_Lexer.peek()) || l_Lexer.peek() == '_') {
         l_Lexer.advance();

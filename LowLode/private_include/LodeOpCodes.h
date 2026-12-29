@@ -25,6 +25,18 @@ namespace Lode {
     NEqSlot,
     LessEqInt,
     GreaterInt,
-    GreaterEqInt
+    GreaterEqInt,
+    AddFloat,
+    SubFloat,
+    MulFloat,
+    DivFloat,
+    NegFloat,
+    GreaterFloat,
+    GreaterEqFloat,
+    LessEqFloat,
+    LessFloat,
+    EqFloat,
+    NEqFloat,
+    IntToFloat
   };
 }

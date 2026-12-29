@@ -133,6 +133,11 @@ namespace Lode {
     NodeId value;
   };
 
+  struct FloatLiteralExpr
+  {
+    float value = 0.0f;
+  };
+
   struct IntLiteralExpr
   {
     u64 value = 0;
@@ -224,6 +229,7 @@ namespace Lode {
     IncExpr,
     BreakStmt,
     ContinueStmt,
+    FloatLiteralExpr,
     Count
   };
 
@@ -232,7 +238,8 @@ namespace Lode {
                    TypeRef, VarDecl, ReturnStmt, IntLiteralExpr,
                    IdentifierExpr, UnaryExpr, BinaryExpr, CallExpr,
                    ErrorNode, BoolLiteralExpr, IfExpr, WhileStmt,
-                   AssignExpr, IncExpr, BreakStmt, ContinueStmt>;
+                   AssignExpr, IncExpr, BreakStmt, ContinueStmt,
+                   FloatLiteralExpr>;
 
   template <NodeKind TKind>
   using NodeDetailAt =
@@ -272,6 +279,9 @@ namespace Lode {
                      BoolLiteralExpr>);
   static_assert(
       std::is_same_v<NodeDetailAt<NodeKind::AssignExpr>, AssignExpr>);
+  static_assert(
+      std::is_same_v<NodeDetailAt<NodeKind::FloatLiteralExpr>,
+                     FloatLiteralExpr>);
 
   struct Node
   {

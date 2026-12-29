@@ -72,6 +72,24 @@ TEST(Lexer, IdentifierUnderscore)
   }
 }
 
+TEST(Lexer, FloatLiteral)
+{
+  {
+    Low::Util::List<Lode::Token> stream;
+    Low::Util::List<Lode::Diagnostic> diagnostics;
+    Lode::tokenize("5.32", stream, diagnostics);
+
+    EXPECT_EQ(diagnostics.size(), 0);
+
+    EXPECT_EQ(stream.size(), 2);
+    EXPECT_EQ(stream[0].kind, Lode::TokenKind::FloatLiteral);
+    EXPECT_EQ(stream[0].col, 1);
+    EXPECT_EQ(stream[0].line, 1);
+    EXPECT_EQ(stream[0].start, 0);
+    EXPECT_EQ(stream[0].length, 4);
+  }
+}
+
 TEST(Lexer, IntLiteral)
 {
   {
@@ -176,7 +194,8 @@ TEST(Lexer, LoopKeywords)
 {
   Low::Util::List<Lode::Token> stream;
   Low::Util::List<Lode::Diagnostic> diagnostics;
-  Lode::tokenize("break continue breaks continued", stream, diagnostics);
+  Lode::tokenize("break continue breaks continued", stream,
+                 diagnostics);
 
   EXPECT_EQ(diagnostics.size(), 0);
 

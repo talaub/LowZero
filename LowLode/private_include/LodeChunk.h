@@ -6,7 +6,19 @@
 #include "LodeOpCodes.h"
 #include "LowUtilString.h"
 
+#include <bit>
+
 namespace Lode {
+  inline float slot_to_float(const u64 p_Slot)
+  {
+    return std::bit_cast<float>(static_cast<u32>(p_Slot));
+  }
+
+  inline u64 float_to_slot(const float p_Value)
+  {
+    return std::bit_cast<u32>(p_Value);
+  }
+
   struct LabelId
   {
     static constexpr u32 INVALID = 0xFFFFFFFF;

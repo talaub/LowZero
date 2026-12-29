@@ -1,4 +1,5 @@
 #include "LodeScopes.h"
+#include "LodeTypes.h"
 #include "LowUtilAssert.h"
 
 namespace Lode {
@@ -30,25 +31,41 @@ namespace Lode {
   }
 
   FunctionId SymbolTable::find_function(
-      const NameId p_Name,
-      const Low::Util::List<TypeId> &p_Arguments) const
+      const NameId p_Name, const Low::Util::List<TypeId> &p_Arguments,
+      bool *p_Ambiguous) const
   {
+    Low::Util::List<FunctionId> l_Candidates;
+
     for (u32 i = 0; i < functions.size(); ++i) {
       if (functions[i].name == p_Name) {
         if (functions[i].parameters.size() == p_Arguments.size()) {
           bool i_Match = true;
+          bool i_Identity = true;
           for (u32 j = 0; j < p_Arguments.size(); ++j) {
-            if (!is_assignable(p_Arguments[j],
-                               functions[i].parameters[j])) {
+            const Conversion i_Conversion = find_conversion(
+                p_Arguments[j], functions[i].parameters[j]);
+            if (i_Conversion == Conversion::None) {
               i_Match = false;
               break;
+            } else if (i_Conversion != Conversion::Identity) {
+              i_Identity = false;
             }
           }
-          if (i_Match) {
+          if (i_Match && i_Identity) {
             return FunctionId{i};
+          } else if (i_Match) {
+            l_Candidates.push_back(FunctionId{i});
           }
         }
       }
+    }
+
+    if (l_Candidates.size() == 1) {
+      return l_Candidates[0];
+    }
+
+    if (l_Candidates.size() > 1 && p_Ambiguous) {
+      *p_Ambiguous = true;
     }
 
     return FunctionId();

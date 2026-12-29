@@ -263,8 +263,68 @@ namespace Lode {
         ++i;
         break;
       }
+      case Op::IntToFloat: {
+        p_Out.append("IntToFloat");
+        ++i;
+        break;
+      }
       case Op::NegInt: {
         p_Out.append("NegInt");
+        ++i;
+        break;
+      }
+      case Op::NegFloat: {
+        p_Out.append("NegFloat");
+        ++i;
+        break;
+      }
+      case Op::EqFloat: {
+        p_Out.append("EqFloat");
+        ++i;
+        break;
+      }
+      case Op::NEqFloat: {
+        p_Out.append("NEqFloat");
+        ++i;
+        break;
+      }
+      case Op::LessFloat: {
+        p_Out.append("LessFloat");
+        ++i;
+        break;
+      }
+      case Op::AddFloat: {
+        p_Out.append("AddFloat");
+        ++i;
+        break;
+      }
+      case Op::SubFloat: {
+        p_Out.append("SubFloat");
+        ++i;
+        break;
+      }
+      case Op::MulFloat: {
+        p_Out.append("MulFloat");
+        ++i;
+        break;
+      }
+      case Op::DivFloat: {
+        p_Out.append("DivFloat");
+        ++i;
+        break;
+      }
+      case Op::LessEqFloat: {
+        p_Out.append("LessEqFloat");
+        ++i;
+        break;
+      }
+      case Op::GreaterFloat: {
+        p_Out.append("GreaterFloat");
+        ++i;
+        break;
+      }
+      case Op::GreaterEqFloat: {
+        p_Out.append("GreaterEqFloat");
         ++i;
         break;
       }

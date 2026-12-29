@@ -5,6 +5,7 @@
 #include "LodeOpCodes.h"
 #include "LodeScopes.h"
 #include "LodeTypes.h"
+#include "LowMath.h"
 #include "LowUtilAssert.h"
 #include "LowUtilContainers.h"
 
@@ -32,10 +33,50 @@ namespace Lode {
     Low::Util::List<TypeId> node_types;
     Low::Util::List<SymbolId> node_symbols;
     Low::Util::List<FunctionId> node_functions;
+    Low::Util::List<TypeId> node_conversions;
 
     LineMap line_map;
 
     FunctionId current_function;
+
+    bool coerce(const NodeId p_NodeId, const TypeId p_TargetType)
+    {
+      const TypeId l_SourceType = node_types[p_NodeId.index];
+
+      switch (find_conversion(l_SourceType, p_TargetType)) {
+      case Conversion::None:
+        return false;
+      case Conversion::Identity:
+        return true;
+      case Conversion::IntToFloat:
+        node_conversions[p_NodeId.index] = p_TargetType;
+        return true;
+      }
+      return false;
+    }
+
+    NodeId value_node(const NodeId p_NodeId)
+    {
+      const Node &l_Node = ast.get(p_NodeId);
+      if (l_Node.kind() != NodeKind::StmtBlock) {
+        return p_NodeId;
+      }
+
+      const auto l_Statements =
+          ast.get_children(l_Node.as<StmtBlock>().statements);
+      if (l_Statements.empty()) {
+        return p_NodeId;
+      }
+
+      const NodeId l_Last = l_Statements[l_Statements.size() - 1];
+      // a block ending in a declaration or after a return has another
+      // type
+      if (ast.get(l_Last).kind() == NodeKind::VarDecl ||
+          node_types[l_Last.index] != node_types[p_NodeId.index]) {
+        return p_NodeId;
+      }
+      return l_Last;
+    }
 
     inline bool is_condition(const TypeId p_TypeId)
     {
@@ -52,6 +93,7 @@ namespace Lode {
       node_types.resize(p_Ast.nodes.size());
       node_symbols.resize(p_Ast.nodes.size());
       node_functions.resize(p_Ast.nodes.size());
+      node_conversions.resize(p_Ast.nodes.size());
     }
 
     TypeId resolve_type(const NodeId p_TypeNode)
@@ -215,6 +257,7 @@ namespace Lode {
           break;
         }
         if (l_OperandType != g_TypeInt &&
+            l_OperandType != g_TypeFloat &&
             l_OperandType != g_TypeError) {
           make_diagnostic(DiagnosticsCode::OperatorNotDefined,
                           p_NodeId);
@@ -254,7 +297,7 @@ namespace Lode {
         }
 
         if (l_Expr.op == AssignOp::Assign) {
-          if (!is_assignable(l_ValueType, l_TargetType)) {
+          if (!coerce(l_Expr.value, l_TargetType)) {
             make_diagnostic(DiagnosticsCode::TypeMismatch,
                             l_Expr.value);
           }
@@ -263,8 +306,15 @@ namespace Lode {
 
           TypeId l_RightType = l_ValueType;
 
+          TypeId l_OperandType = l_ValueType;
+          if (l_TargetType == g_TypeFloat &&
+              l_ValueType == g_TypeInt) {
+            coerce(l_Expr.value, g_TypeFloat);
+            l_OperandType = g_TypeFloat;
+          }
+
           const BinaryOpEntry *l_Entry =
-              find_binary_op(l_Op, l_TargetType, l_ValueType);
+              find_binary_op(l_Op, l_TargetType, l_OperandType);
 
           if (!l_Entry) {
             l_RightType = g_TypeError;
@@ -321,12 +371,27 @@ namespace Lode {
         const IdentifierExpr &l_CalleeExpr =
             l_CalleeNode.as<IdentifierExpr>();
 
+        bool l_Ambiguous = false;
         const FunctionId l_FunctionId = symbols.find_function(
-            l_CalleeExpr.name.id, l_ArgumentTypes);
+            l_CalleeExpr.name.id, l_ArgumentTypes, &l_Ambiguous);
         node_functions[p_NodeId.index] = l_FunctionId;
 
         if (!l_FunctionId.is_valid()) {
-          if (symbols.has_function_with_name(l_CalleeExpr.name.id)) {
+          if (l_Ambiguous) {
+            bool l_Report = true;
+            for (const TypeId i_Arg : l_ArgumentTypes) {
+              if (i_Arg == g_TypeError) {
+                l_Report = false;
+                break;
+              }
+            }
+
+            if (l_Report) {
+              make_diagnostic(DiagnosticsCode::AmbiguousCall,
+                              p_NodeId);
+            }
+          } else if (symbols.has_function_with_name(
+                         l_CalleeExpr.name.id)) {
             make_diagnostic(DiagnosticsCode::NoMatchingFunction,
                             p_NodeId);
           } else if (scopes.lookup(l_CalleeExpr.name.id).is_valid()) {
@@ -341,6 +406,11 @@ namespace Lode {
           const FunctionSignature &l_Signature =
               symbols.get_function(l_FunctionId);
           l_TypeId = l_Signature.return_type;
+          u32 i_Index = 0;
+          for (const NodeId i_ArgNodeId :
+               ast.get_children(l_Expr.arguments)) {
+            coerce(i_ArgNodeId, l_Signature.parameters[i_Index++]);
+          }
         }
 
         break;
@@ -364,8 +434,8 @@ namespace Lode {
       }
       case NodeKind::BinaryExpr: {
         const BinaryExpr l_Expr = l_Node.as<BinaryExpr>();
-        const TypeId l_Lhs = check_expression(l_Expr.lhs);
-        const TypeId l_Rhs = check_expression(l_Expr.rhs);
+        TypeId l_Lhs = check_expression(l_Expr.lhs);
+        TypeId l_Rhs = check_expression(l_Expr.rhs);
         if (l_Expr.op == BinaryOp::BoolAnd ||
             l_Expr.op == BinaryOp::BoolOr) {
           if (!is_condition(l_Lhs) || !is_condition(l_Rhs)) {
@@ -377,6 +447,13 @@ namespace Lode {
 
           l_TypeId = g_TypeBool;
         } else {
+          if (l_Lhs == g_TypeInt && l_Rhs == g_TypeFloat) {
+            coerce(l_Expr.lhs, g_TypeFloat);
+            l_Lhs = g_TypeFloat;
+          } else if (l_Lhs == g_TypeFloat && l_Rhs == g_TypeInt) {
+            coerce(l_Expr.rhs, g_TypeFloat);
+            l_Rhs = g_TypeFloat;
+          }
           const BinaryOpEntry *l_Entry =
               find_binary_op(l_Expr.op, l_Lhs, l_Rhs);
           if (l_Entry != nullptr) {
@@ -400,6 +477,10 @@ namespace Lode {
           make_diagnostic(DiagnosticsCode::IntegerOutOfRange,
                           p_NodeId);
         }
+        break;
+      }
+      case NodeKind::FloatLiteralExpr: {
+        l_TypeId = g_TypeFloat;
         break;
       }
       case NodeKind::BoolLiteralExpr: {
@@ -444,16 +525,21 @@ namespace Lode {
         if (l_Expr.else_block.is_valid()) {
           check_stmt_or_block(l_Expr.else_block);
 
-          const TypeId l_ElseType =
-              node_types[l_Expr.else_block.index];
+          TypeId l_ElseType = node_types[l_Expr.else_block.index];
 
           if (l_IfType == g_TypeNever) {
             l_IfType = l_ElseType;
-          } else if (!is_assignable(l_ElseType, l_IfType)) {
+          } else if (l_IfType == g_TypeInt &&
+                     l_ElseType == g_TypeFloat) {
+            coerce(value_node(l_Expr.block), g_TypeFloat);
+            l_IfType = g_TypeFloat;
+          } else if (!coerce(value_node(l_Expr.else_block),
+                             l_IfType)) {
             make_diagnostic(DiagnosticsCode::TypeMismatch,
                             l_Expr.else_block);
             l_IfType = g_TypeError;
           }
+
         } else if (l_IfType != g_TypeError) {
           l_IfType = g_TypeVoid;
         }
@@ -502,6 +588,7 @@ namespace Lode {
           make_diagnostic(DiagnosticsCode::VoidValue,
                           l_Decl.initializer);
           l_InitTypeId = g_TypeError;
+          node_types[l_Decl.initializer.index] = g_TypeError;
         }
       }
 
@@ -512,7 +599,7 @@ namespace Lode {
       l_Symbol.name = l_Decl.name.id;
 
       if (l_HasType && l_HasInitializer) {
-        if (!is_assignable(l_InitTypeId, l_TypeId)) {
+        if (!coerce(l_Decl.initializer, l_TypeId)) {
           make_diagnostic(DiagnosticsCode::TypeMismatch,
                           l_Decl.initializer);
         }
@@ -607,8 +694,8 @@ namespace Lode {
             symbols.get_function(current_function);
 
         if (l_Return.value.is_valid()) {
-          const TypeId l_ExprType = check_expression(l_Return.value);
-          if (!is_assignable(l_ExprType, l_Signature.return_type)) {
+          check_expression(l_Return.value);
+          if (!coerce(l_Return.value, l_Signature.return_type)) {
             make_diagnostic(DiagnosticsCode::TypeMismatch,
                             l_Return.value);
           }
@@ -748,6 +835,7 @@ namespace Lode {
     p_Result.node_types = std::move(l_Checker.node_types);
     p_Result.node_symbols = std::move(l_Checker.node_symbols);
     p_Result.node_functions = std::move(l_Checker.node_functions);
+    p_Result.node_conversions = std::move(l_Checker.node_conversions);
 
     for (u32 i = l_FirstNew; i < p_Diagnostics.size(); ++i) {
       if (p_Diagnostics[i].severity == Severity::Error) {

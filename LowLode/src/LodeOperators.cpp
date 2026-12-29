@@ -4,6 +4,26 @@
 
 namespace Lode {
   static constexpr BinaryOpEntry g_BinaryOps[] = {
+      {BinaryOp::Add, g_TypeFloat, g_TypeFloat, g_TypeFloat,
+       Op::AddFloat},
+      {BinaryOp::Sub, g_TypeFloat, g_TypeFloat, g_TypeFloat,
+       Op::SubFloat},
+      {BinaryOp::Mul, g_TypeFloat, g_TypeFloat, g_TypeFloat,
+       Op::MulFloat},
+      {BinaryOp::Div, g_TypeFloat, g_TypeFloat, g_TypeFloat,
+       Op::DivFloat},
+      {BinaryOp::Less, g_TypeFloat, g_TypeFloat, g_TypeBool,
+       Op::LessFloat},
+      {BinaryOp::LessEqual, g_TypeFloat, g_TypeFloat, g_TypeBool,
+       Op::LessEqFloat},
+      {BinaryOp::Greater, g_TypeFloat, g_TypeFloat, g_TypeBool,
+       Op::GreaterFloat},
+      {BinaryOp::GreaterEqual, g_TypeFloat, g_TypeFloat, g_TypeBool,
+       Op::GreaterEqFloat},
+      {BinaryOp::Equals, g_TypeFloat, g_TypeFloat, g_TypeBool,
+       Op::EqFloat},
+      {BinaryOp::NotEquals, g_TypeFloat, g_TypeFloat, g_TypeBool,
+       Op::NEqFloat},
       {BinaryOp::Add, g_TypeInt, g_TypeInt, g_TypeInt, Op::AddInt},
       {BinaryOp::Sub, g_TypeInt, g_TypeInt, g_TypeInt, Op::SubInt},
       {BinaryOp::Mul, g_TypeInt, g_TypeInt, g_TypeInt, Op::MulInt},
@@ -27,6 +47,7 @@ namespace Lode {
 
   static constexpr UnaryOpEntry g_UnaryOps[] = {
       {UnaryOp::Neg, g_TypeInt, g_TypeInt, Op::NegInt},
+      {UnaryOp::Neg, g_TypeFloat, g_TypeFloat, Op::NegFloat},
       {UnaryOp::Not, g_TypeInt, g_TypeBool, Op::Not},
       {UnaryOp::Not, g_TypeBool, g_TypeBool, Op::Not},
   };

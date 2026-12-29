@@ -8,6 +8,7 @@ namespace Lode {
     add(TypeKind::Void, "void", false, 0);
     add(TypeKind::Int, "int", true, 1);
     add(TypeKind::Bool, "bool", true, 1);
+    add(TypeKind::Float, "float", true, 1);
   }
 
   TypeId TypeTable::add(const TypeKind p_Kind,
@@ -51,6 +52,17 @@ namespace Lode {
       return true;
     }
     return p_From == p_To;
+  }
+
+  Conversion find_conversion(const TypeId p_From, const TypeId p_To)
+  {
+    if (is_assignable(p_From, p_To)) {
+      return Conversion::Identity;
+    }
+    if (p_From == g_TypeInt && p_To == g_TypeFloat) {
+      return Conversion::IntToFloat;
+    }
+    return Conversion::None;
   }
 
 } // namespace Lode
