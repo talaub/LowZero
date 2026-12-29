@@ -37,6 +37,7 @@ namespace Lode {
     LessFloat,
     EqFloat,
     NEqFloat,
-    IntToFloat
+    IntToFloat,
+    FloatToInt
   };
 }

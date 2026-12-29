@@ -65,4 +65,21 @@ namespace Lode {
     return Conversion::None;
   }
 
+  static constexpr CastEntry g_Casts[] = {
+      {g_TypeInt, g_TypeFloat, true, Op::IntToFloat},
+      {g_TypeFloat, g_TypeInt, true, Op::FloatToInt},
+      {g_TypeInt, g_TypeInt, false, {}},
+      {g_TypeFloat, g_TypeFloat, false, {}},
+  };
+
+  const CastEntry *find_cast(const TypeId p_From, const TypeId p_To)
+  {
+    for (u32 i = 0; i < sizeof(g_Casts) / sizeof(g_Casts[0]); ++i) {
+      if (g_Casts[i].from == p_From && g_Casts[i].to == p_To) {
+        return g_Casts + i;
+      }
+    }
+
+    return nullptr;
+  }
 } // namespace Lode

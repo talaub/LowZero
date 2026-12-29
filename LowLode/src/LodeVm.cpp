@@ -1,5 +1,6 @@
 #include "LodeVm.h"
 
+#include "LodeChunk.h"
 #include "LowUtilAssert.h"
 
 namespace Lode {
@@ -207,6 +208,22 @@ namespace Lode {
         const i32 operand = static_cast<i32>(p_Fiber.pop_stack());
         p_Fiber.push_stack(
             float_to_slot(static_cast<float>(operand)));
+        break;
+      }
+      case Op::FloatToInt: {
+        const u32 i_InstOffset = i_ptr;
+        i_ptr++;
+        const float operand = slot_to_float(p_Fiber.pop_stack());
+
+        if (!(operand >= -2147483648.0f && operand < 2147483648.0f)) {
+          p_Fiber.error.kind = ErrorKind::InvalidCast;
+          p_Fiber.error.chunk_index = p_Fiber.cur_frame().chunk_index;
+          p_Fiber.error.instruction_offset = i_InstOffset;
+          return RunResult::Error;
+        }
+
+        p_Fiber.push_stack(static_cast<u64>(
+            static_cast<u32>(static_cast<i32>(operand))));
         break;
       }
       case Op::AddInt: {

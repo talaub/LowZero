@@ -19,7 +19,8 @@ namespace Lode {
     None,
     StackOverflow,
     Native,
-    DivideByZero
+    DivideByZero,
+    InvalidCast
   };
 
   struct Error

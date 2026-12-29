@@ -2,6 +2,8 @@
 
 #include "LowUtilContainers.h"
 
+#include "LodeOpCodes.h"
+
 #include "LowMath.h"
 
 namespace Lode {
@@ -79,5 +81,15 @@ namespace Lode {
 
   // The one place that knows which implicit conversions exist
   Conversion find_conversion(const TypeId p_From, const TypeId p_To);
+
+  struct CastEntry
+  {
+    TypeId from;
+    TypeId to;
+    bool has_instruction; // false: the bits stay as they are
+    Op instruction;
+  };
+
+  const CastEntry *find_cast(const TypeId p_From, const TypeId p_To);
 
 } // namespace Lode

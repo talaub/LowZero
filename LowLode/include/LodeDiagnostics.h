@@ -50,7 +50,8 @@ namespace Lode {
     NotAssignable,
     ImmutableAssign,
     OutsideLoop,
-    AmbiguousCall
+    AmbiguousCall,
+    InvalidCast
   };
 
   struct Diagnostic

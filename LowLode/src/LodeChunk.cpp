@@ -268,6 +268,11 @@ namespace Lode {
         ++i;
         break;
       }
+      case Op::FloatToInt: {
+        p_Out.append("FloatToInt");
+        ++i;
+        break;
+      }
       case Op::NegInt: {
         p_Out.append("NegInt");
         ++i;

@@ -511,3 +511,186 @@ TEST(IntToFloatCall, Results)
     EXPECT_EQ(Lode::slot_to_float(l_Fiber.stack[0]), i_Row.expected);
   }
 }
+
+// ------------------------------------------------------------ casts
+
+TEST(Cast, Checker)
+{
+  const DiagnosticCase l_Cases[] = {
+      {"func f() { val a: float = float(1)\n val b: int = int(2.5) }", {}},
+      // casting to the type it already has is allowed
+      {"func f() { val a: int = int(3)\n val b: float = float(2.5) }", {}},
+      {"func f(): float { return float(int(2.5)) }", {}},
+      // the int result still converts on its own
+      {"func f(): float { return int(2.5) }", {}},
+
+      {"func f(): int { return float(1) }", {{DC::TypeMismatch, 1}}},
+      {"func f() { val a = int(true) }", {{DC::InvalidCast, 1}}},
+      {"func f() { val a = float(false) }", {{DC::InvalidCast, 1}}},
+      {"func f() { val a = bool(1) }", {{DC::InvalidCast, 1}}},
+      {"func g() {}\nfunc f() { val a = int(g()) }",
+       {{DC::InvalidCast, 2}}},
+      {"func f() { val a = int() }", {{DC::NoMatchingFunction, 1}}},
+      {"func f() { val a = int(1, 2) }", {{DC::NoMatchingFunction, 1}}},
+      // the bad argument is the only error
+      {"func f() { val a = int(missing) }", {{DC::UnknownName, 1}}},
+
+      // type names are ordinary names, so a declaration wins over the cast
+      {"func int(a: bool): int { return 7 }\n"
+       "func f(): int { return int(true) }",
+       {}},
+      {"func f() { val float = 1\n val a = float(2) }",
+       {{DC::NotCallable, 2}}},
+  };
+
+  for (const DiagnosticCase &i_Case : l_Cases) {
+    expect_diagnostics(i_Case);
+  }
+}
+
+TEST(Cast, Disassembly)
+{
+  struct Row
+  {
+    const char *source;
+    const char *expected;
+  };
+
+  const Row l_Rows[] = {
+      {"func f(): int { return int(2.5) }",
+       "00000  PushConst 0  ; 1075838976\n"
+       "00003  FloatToInt\n"
+       "00004  Return\n"
+       "00005  Return\n"},
+      // same type, so there is nothing to do
+      {"func f(): int { return int(3) }",
+       "00000  PushConst 0  ; 3\n"
+       "00003  Return\n"
+       "00004  Return\n"},
+      // the cast first, then the automatic conversion back
+      {"func f(): float { return int(2.5) }",
+       "00000  PushConst 0  ; 1075838976\n"
+       "00003  FloatToInt\n"
+       "00004  IntToFloat\n"
+       "00005  Return\n"
+       "00006  Return\n"},
+  };
+
+  for (const Row &i_Row : l_Rows) {
+    SCOPED_TRACE(i_Row.source);
+
+    FloatCompiled l_Compiled;
+    compile_float_file(l_Compiled, i_Row.source);
+    ASSERT_TRUE(l_Compiled.ok);
+    ASSERT_EQ(l_Compiled.vm.chunks.size(), 1u);
+
+    Low::Util::StringBuilder l_Out;
+    Lode::disassemble(l_Compiled.vm.chunks[0], l_Out);
+    EXPECT_STREQ(l_Out.get().c_str(), i_Row.expected);
+  }
+}
+
+TEST(Cast, IntResults)
+{
+  struct Row
+  {
+    const char *source;
+    i32 expected;
+  };
+
+  const Row l_Rows[] = {
+      // cuts towards zero
+      {"func f(): int { return int(2.999) }", 2},
+      {"func f(): int { return int(-2.5) }", -2},
+      {"func f(): int { return int(-0.5) }", 0},
+      {"func f(): int { return int(7) }", 7},
+      {"func f(): int { return int(7 / 2.0) }", 3},
+      // the ends of the int range
+      {"func f(): int { return int(2147483520.0) }", 2147483520},
+      {"func f(): int { return int(-2147483648.0) }", -2147483647 - 1},
+
+      {"func f(): int { val a = 10\n return a + int(2.5) }", 12},
+      {"func g(a: int, b: int): int { return a - b }\n"
+       "func f(): int { return g(10, int(2.5)) }",
+       8},
+      // the cast decides which overload is called
+      {"func g(a: int): int { return 1 }\n"
+       "func g(a: float): int { return 2 }\n"
+       "func f(): int { return g(int(7.5)) }",
+       1},
+      {"func int(a: bool): int { return 7 }\n"
+       "func f(): int { return int(true) }",
+       7},
+  };
+
+  for (const Row &i_Row : l_Rows) {
+    SCOPED_TRACE(i_Row.source);
+
+    FloatCompiled l_Compiled;
+    compile_float_file(l_Compiled, i_Row.source);
+    ASSERT_TRUE(l_Compiled.ok);
+
+    Lode::Fiber l_Fiber;
+    EXPECT_EQ(run_f(l_Compiled, l_Fiber), Lode::RunResult::Ok);
+    ASSERT_EQ(l_Fiber.stack_ptr, 1);
+    EXPECT_EQ(static_cast<i32>(static_cast<u32>(l_Fiber.stack[0])),
+              i_Row.expected);
+  }
+}
+
+TEST(Cast, FloatResults)
+{
+  struct Row
+  {
+    const char *source;
+    float expected;
+  };
+
+  const Row l_Rows[] = {
+      {"func f(): float { return float(-3) }", -3.0f},
+      {"func f(): float { return float(2.5) }", 2.5f},
+      {"func f(): float { return float(7) / 2 }", 3.5f},
+      {"func f(): float { return float(int(2.75)) + 0.5 }", 2.5f},
+  };
+
+  for (const Row &i_Row : l_Rows) {
+    SCOPED_TRACE(i_Row.source);
+
+    FloatCompiled l_Compiled;
+    compile_float_file(l_Compiled, i_Row.source);
+    ASSERT_TRUE(l_Compiled.ok);
+
+    Lode::Fiber l_Fiber;
+    EXPECT_EQ(run_f(l_Compiled, l_Fiber), Lode::RunResult::Ok);
+    ASSERT_EQ(l_Fiber.stack_ptr, 1);
+    EXPECT_EQ(Lode::slot_to_float(l_Fiber.stack[0]), i_Row.expected);
+  }
+}
+
+TEST(Cast, ValueThatDoesNotFitStopsTheFiber)
+{
+  // 3e38 * 10.0 is infinity, and infinity minus itself is NaN
+#define LODE_INF "300000000000000000000000000000000000000.0 * 10.0"
+
+  const char *l_Sources[] = {
+      "func f(): int { return int(2147483648.0) }",
+      // the next float below the smallest int
+      "func f(): int { return int(-2147483904.0) }",
+      "func f(): int { return int(" LODE_INF ") }",
+      "func f(): int { return int(" LODE_INF " - " LODE_INF ") }",
+  };
+
+#undef LODE_INF
+
+  for (const char *i_Source : l_Sources) {
+    SCOPED_TRACE(i_Source);
+
+    FloatCompiled l_Compiled;
+    compile_float_file(l_Compiled, i_Source);
+    ASSERT_TRUE(l_Compiled.ok);
+
+    Lode::Fiber l_Fiber;
+    EXPECT_EQ(run_f(l_Compiled, l_Fiber), Lode::RunResult::Error);
+    EXPECT_EQ(l_Fiber.error.kind, Lode::ErrorKind::InvalidCast);
+  }
+}

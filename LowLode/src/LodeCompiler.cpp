@@ -580,12 +580,27 @@ namespace Lode {
 
         const FunctionId l_FunctionId =
             check.node_functions[p_NodeId.index];
-        _LOW_ASSERT(first_chunk + l_FunctionId.index <
-                    LOW_UINT16_MAX);
 
-        emit(Op::Call, p_NodeId);
-        builder.emit_operand_u16(
-            static_cast<u16>(first_chunk + l_FunctionId.index));
+        if (l_FunctionId.is_valid()) {
+          _LOW_ASSERT(first_chunk + l_FunctionId.index <
+                      LOW_UINT16_MAX);
+
+          emit(Op::Call, p_NodeId);
+          builder.emit_operand_u16(
+              static_cast<u16>(first_chunk + l_FunctionId.index));
+        } else {
+          // Cast
+          const CastEntry *l_Entry = find_cast(
+              check.node_types
+                  [ast.get_children(l_Expr.arguments).back().index],
+              check.node_types[p_NodeId.index]);
+
+          _LOW_ASSERT(l_Entry);
+
+          if (l_Entry->has_instruction) {
+            emit(l_Entry->instruction, p_NodeId);
+          }
+        }
         break;
       }
       case NodeKind::IfExpr: {

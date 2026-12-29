@@ -371,6 +371,32 @@ namespace Lode {
         const IdentifierExpr &l_CalleeExpr =
             l_CalleeNode.as<IdentifierExpr>();
 
+        const TypeId l_CastType =
+            types.find(names.get_string(l_CalleeExpr.name.id));
+
+        if (l_CastType.is_valid() &&
+            !symbols.has_function_with_name(l_CalleeExpr.name.id) &&
+            !scopes.lookup(l_CalleeExpr.name.id).is_valid()) {
+          if (l_ArgumentTypes.size() != 1) {
+            make_diagnostic(DiagnosticsCode::NoMatchingFunction,
+                            p_NodeId);
+            l_TypeId = g_TypeError;
+            break;
+          }
+          const CastEntry *l_Entry =
+              find_cast(l_ArgumentTypes[0], l_CastType);
+          if (!l_Entry) {
+            if (l_ArgumentTypes[0] != g_TypeError) {
+              make_diagnostic(DiagnosticsCode::InvalidCast, p_NodeId);
+            }
+            l_TypeId = g_TypeError;
+            break;
+          }
+
+          l_TypeId = l_CastType;
+          break;
+        }
+
         bool l_Ambiguous = false;
         const FunctionId l_FunctionId = symbols.find_function(
             l_CalleeExpr.name.id, l_ArgumentTypes, &l_Ambiguous);
