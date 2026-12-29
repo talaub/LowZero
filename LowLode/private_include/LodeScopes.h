@@ -70,6 +70,8 @@ namespace Lode {
     Low::Util::List<TypeId> parameters;
     TypeId return_type;
     NodeId declaration;
+    bool native = false;
+    u32 target_index = 0;
   };
 
   struct SymbolTable

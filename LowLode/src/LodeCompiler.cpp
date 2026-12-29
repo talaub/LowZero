@@ -4,9 +4,11 @@
 #include "LodeChecker.h"
 #include "LodeChunk.h"
 #include "LodeDiagnostics.h"
+#include "LodeEnvironment.h"
 #include "LodeLineMap.h"
 #include "LodeOpCodes.h"
 #include "LodeOperators.h"
+#include "LodeScopes.h"
 #include "LodeTypes.h"
 #include "LodeVm.h"
 #include "LowMath.h"
@@ -24,6 +26,7 @@ namespace Lode {
     LineMap line_map;
 
     u32 first_chunk = 0;
+    u32 first_native = 0;
 
     int pending_temporaries = 0;
 
@@ -41,7 +44,8 @@ namespace Lode {
              Low::Util::List<Diagnostic> &p_Diagnostics)
         : ast(p_Ast), check(p_Check), vm(p_Vm),
           diagnostics(p_Diagnostics), line_map(p_Code),
-          first_chunk(static_cast<u32>(p_Vm.chunks.size()))
+          first_chunk(static_cast<u32>(p_Vm.chunks.size())),
+          first_native(static_cast<u32>(p_Vm.natives.size()))
     {
     }
 
@@ -141,7 +145,7 @@ namespace Lode {
 
       emit(Op::Return, p_NodeId);
 
-      _LOW_ASSERT(check.node_functions[p_NodeId.index].index ==
+      _LOW_ASSERT(l_Signature.target_index ==
                   vm.chunks.size() - first_chunk);
       vm.chunks.push_back(builder.build());
     }
@@ -582,12 +586,21 @@ namespace Lode {
             check.node_functions[p_NodeId.index];
 
         if (l_FunctionId.is_valid()) {
-          _LOW_ASSERT(first_chunk + l_FunctionId.index <
-                      LOW_UINT16_MAX);
 
-          emit(Op::Call, p_NodeId);
-          builder.emit_operand_u16(
-              static_cast<u16>(first_chunk + l_FunctionId.index));
+          const FunctionSignature &l_Signature =
+              check.symbols.get_function(l_FunctionId);
+
+          if (l_Signature.native) {
+            emit(Op::NativeCall, p_NodeId);
+            builder.emit_operand_u16(static_cast<u16>(
+                first_native + l_Signature.target_index));
+          } else {
+            _LOW_ASSERT(first_chunk + l_Signature.target_index <
+                        LOW_UINT16_MAX);
+            emit(Op::Call, p_NodeId);
+            builder.emit_operand_u16(static_cast<u16>(
+                first_chunk + l_Signature.target_index));
+          }
         } else {
           // Cast
           const CastEntry *l_Entry = find_cast(
@@ -634,7 +647,8 @@ namespace Lode {
     }
   };
 
-  bool compile(const Low::Util::StringView p_Code, const Ast &p_Ast,
+  bool compile(const Environment &p_Environment,
+               const Low::Util::StringView p_Code, const Ast &p_Ast,
                const CheckResult &p_Check, Vm &p_Vm,
                Low::Util::List<Diagnostic> &p_Diagnostics,
                CompileResult &p_Result)
@@ -642,6 +656,11 @@ namespace Lode {
     const u32 l_FirstNew = static_cast<u32>(p_Diagnostics.size());
 
     Compiler l_Compiler(p_Code, p_Ast, p_Check, p_Vm, p_Diagnostics);
+
+    for (const NativeEntry &i_Entry : p_Environment.functions) {
+      p_Vm.natives.push_back(i_Entry.function);
+    }
+
     l_Compiler.compile_all();
 
     p_Result.first_chunk = l_Compiler.first_chunk;

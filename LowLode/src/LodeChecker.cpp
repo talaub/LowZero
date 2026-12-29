@@ -2,6 +2,7 @@
 
 #include "LodeAst.h"
 #include "LodeDiagnostics.h"
+#include "LodeEnvironment.h"
 #include "LodeOpCodes.h"
 #include "LodeScopes.h"
 #include "LodeTypes.h"
@@ -38,6 +39,8 @@ namespace Lode {
     LineMap line_map;
 
     FunctionId current_function;
+
+    u32 script_function_counter = 0;
 
     bool coerce(const NodeId p_NodeId, const TypeId p_TargetType)
     {
@@ -131,6 +134,8 @@ namespace Lode {
       FunctionSignature l_Signature;
       l_Signature.name = l_Decl.name.id;
       l_Signature.declaration = p_NodeId;
+      l_Signature.native = false;
+      l_Signature.target_index = script_function_counter++;
 
       l_Signature.return_type = l_Decl.return_type.is_valid()
                                     ? resolve_type(l_Decl.return_type)
@@ -845,7 +850,8 @@ namespace Lode {
     }
   };
 
-  bool check(const Low::Util::StringView p_Code, const Ast &p_Ast,
+  bool check(const Environment &p_Environment,
+             const Low::Util::StringView p_Code, const Ast &p_Ast,
              NameTable &p_NameTable,
              Low::Util::List<Diagnostic> &p_Diagnostics,
              CheckResult &p_Result)
@@ -853,6 +859,22 @@ namespace Lode {
     const u32 l_FirstNew = static_cast<u32>(p_Diagnostics.size());
 
     Checker l_Checker(p_Code, p_Ast, p_NameTable, p_Diagnostics);
+
+    u32 l_Index = 0;
+    for (const NativeEntry &i_Entry : p_Environment.functions) {
+      FunctionSignature i_Signature;
+      i_Signature.native = true;
+      i_Signature.name = p_NameTable.insert(i_Entry.function.name);
+      i_Signature.return_type = i_Entry.return_type;
+      i_Signature.target_index = l_Index++;
+
+      for (const TypeId i_Param : i_Entry.parameters) {
+        i_Signature.parameters.push_back(i_Param);
+      }
+
+      l_Checker.symbols.add_function(i_Signature);
+    }
+
     l_Checker.collect_signatures();
     l_Checker.check_bodies();
 

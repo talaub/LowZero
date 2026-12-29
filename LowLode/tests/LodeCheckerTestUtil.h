@@ -11,10 +11,13 @@
 
 using DC = Lode::DiagnosticsCode;
 
-// Everything one run produces. Lives as long as the test, so the checker's StringView stays valid.
+// Everything one run produces. Lives as long as the test, so the
+// checker's StringView stays valid.
 struct Checked
 {
   Low::Util::String code;
+  // Fill before checking to give the script native functions
+  Lode::Environment environment;
   Lode::NameTable names;
   Lode::Ast ast;
   Low::Util::List<Lode::Diagnostic> parse_diagnostics;
@@ -23,7 +26,8 @@ struct Checked
   bool ok = false;
 };
 
-inline void check_file(Checked &p_Checked, const Low::Util::String &p_Code)
+inline void check_file(Checked &p_Checked,
+                       const Low::Util::String &p_Code)
 {
   p_Checked.code = p_Code;
 
@@ -33,9 +37,9 @@ inline void check_file(Checked &p_Checked, const Low::Util::String &p_Code)
   Lode::parse(p_Checked.code, l_TokenStream, p_Checked.names,
               p_Checked.ast, p_Checked.parse_diagnostics);
 
-  p_Checked.ok =
-      Lode::check(p_Checked.code, p_Checked.ast, p_Checked.names,
-                  p_Checked.diagnostics, p_Checked.result);
+  p_Checked.ok = Lode::check(p_Checked.environment, p_Checked.code,
+                             p_Checked.ast, p_Checked.names,
+                             p_Checked.diagnostics, p_Checked.result);
 }
 
 inline void check_snippet(Checked &p_Checked,
@@ -49,12 +53,13 @@ inline void check_snippet(Checked &p_Checked,
   Lode::parse_snippet(p_Checked.code, l_TokenStream, p_Checked.names,
                       p_Checked.ast, p_Checked.parse_diagnostics);
 
-  p_Checked.ok =
-      Lode::check(p_Checked.code, p_Checked.ast, p_Checked.names,
-                  p_Checked.diagnostics, p_Checked.result);
+  p_Checked.ok = Lode::check(p_Checked.environment, p_Checked.code,
+                             p_Checked.ast, p_Checked.names,
+                             p_Checked.diagnostics, p_Checked.result);
 }
 
-// The function registered for the n-th top-level item of a parsed file
+// The function registered for the n-th top-level item of a parsed
+// file
 inline Lode::FunctionId item_function(const Checked &p_Checked,
                                       const u32 p_Index)
 {
@@ -66,8 +71,8 @@ inline Lode::FunctionId item_function(const Checked &p_Checked,
 }
 
 // The n-th parameter node of the n-th top-level function
-inline Lode::NodeId item_param(const Checked &p_Checked, const u32 p_Item,
-                               const u32 p_Param)
+inline Lode::NodeId item_param(const Checked &p_Checked,
+                               const u32 p_Item, const u32 p_Param)
 {
   const Lode::SourceFile &l_File =
       p_Checked.ast.get(p_Checked.ast.root).as<Lode::SourceFile>();
@@ -93,16 +98,18 @@ inline Lode::NodeId body_statement(const Checked &p_Checked,
   return p_Checked.ast.get_children(l_Block.statements)[p_Stmt];
 }
 
-// The value expression of the n-th statement, which has to be a return
-inline Lode::NodeId return_value(const Checked &p_Checked, const u32 p_Item,
-                                 const u32 p_Stmt)
+// The value expression of the n-th statement, which has to be a
+// return
+inline Lode::NodeId return_value(const Checked &p_Checked,
+                                 const u32 p_Item, const u32 p_Stmt)
 {
   return p_Checked.ast.get(body_statement(p_Checked, p_Item, p_Stmt))
       .as<Lode::ReturnStmt>()
       .value;
 }
 
-// The symbol of the n-th statement of the n-th function, which has to be a val or var
+// The symbol of the n-th statement of the n-th function, which has to
+// be a val or var
 inline Lode::SymbolId local_symbol(const Checked &p_Checked,
                                    const u32 p_Item, const u32 p_Stmt)
 {
@@ -125,7 +132,8 @@ struct ExpectedDiagnostic
   u32 line;
 };
 
-// One row of a table: a source and every diagnostic it must produce, in order. No rows means clean.
+// One row of a table: a source and every diagnostic it must produce,
+// in order. No rows means clean.
 struct DiagnosticCase
 {
   Low::Util::String source;

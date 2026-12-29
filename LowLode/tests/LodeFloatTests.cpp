@@ -137,8 +137,9 @@ static void compile_float_file(FloatCompiled &p_Compiled,
   EXPECT_TRUE(p_Compiled.checked.ok);
 
   p_Compiled.ok = Lode::compile(
-      p_Compiled.checked.code, p_Compiled.checked.ast,
-      p_Compiled.checked.result, p_Compiled.vm, p_Compiled.diagnostics,
+      p_Compiled.checked.environment, p_Compiled.checked.code,
+      p_Compiled.checked.ast, p_Compiled.checked.result, p_Compiled.vm,
+      p_Compiled.diagnostics,
       p_Compiled.result);
 }
 
@@ -195,7 +196,10 @@ static Lode::RunResult run_f(FloatCompiled &p_Compiled,
   EXPECT_TRUE(l_Id.is_valid());
 
   EXPECT_TRUE(p_Compiled.vm.push_frame(
-      p_Fiber, p_Compiled.result.first_chunk + l_Id.index));
+      p_Fiber,
+      p_Compiled.result.first_chunk +
+          p_Compiled.checked.result.symbols.get_function(l_Id)
+              .target_index));
 
   return p_Compiled.vm.run(p_Fiber);
 }

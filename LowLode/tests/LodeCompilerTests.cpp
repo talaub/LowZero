@@ -27,7 +27,8 @@ static void compile_file(Compiled &p_Compiled,
   }
 
   p_Compiled.ok = Lode::compile(
-      p_Compiled.checked.code, p_Compiled.checked.ast,
+      p_Compiled.checked.environment, p_Compiled.checked.code,
+      p_Compiled.checked.ast,
       p_Compiled.checked.result, p_Compiled.vm, p_Compiled.diagnostics,
       p_Compiled.result);
 }
@@ -38,7 +39,9 @@ static const Lode::Chunk &item_chunk(const Compiled &p_Compiled,
 {
   return p_Compiled.vm.chunks
       [p_Compiled.result.first_chunk +
-       item_function(p_Compiled.checked, p_Index).index];
+       p_Compiled.checked.result.symbols
+           .get_function(item_function(p_Compiled.checked, p_Index))
+           .target_index];
 }
 
 static Low::Util::String disassembled(const Lode::Chunk &p_Chunk)
@@ -185,7 +188,8 @@ TEST(CompilerSkeleton, SnippetFunction)
   ASSERT_TRUE(l_Compiled.checked.ok);
 
   l_Compiled.ok = Lode::compile(
-      l_Compiled.checked.code, l_Compiled.checked.ast,
+      l_Compiled.checked.environment, l_Compiled.checked.code,
+      l_Compiled.checked.ast,
       l_Compiled.checked.result, l_Compiled.vm, l_Compiled.diagnostics,
       l_Compiled.result);
 
@@ -799,7 +803,10 @@ static Lode::RunResult run_function(Compiled &p_Compiled,
   EXPECT_TRUE(l_Id.is_valid());
 
   EXPECT_TRUE(p_Compiled.vm.push_frame(
-      p_Fiber, p_Compiled.result.first_chunk + l_Id.index));
+      p_Fiber,
+      p_Compiled.result.first_chunk +
+          p_Compiled.checked.result.symbols.get_function(l_Id)
+              .target_index));
 
   return p_Compiled.vm.run(p_Fiber);
 }
