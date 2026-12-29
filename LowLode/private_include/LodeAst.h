@@ -143,6 +143,11 @@ namespace Lode {
     u64 value = 0;
   };
 
+  struct NameLiteralExpr
+  {
+    u32 index;
+  };
+
   struct BoolLiteralExpr
   {
     bool value = false;
@@ -230,6 +235,7 @@ namespace Lode {
     BreakStmt,
     ContinueStmt,
     FloatLiteralExpr,
+    NameLiteralExpr,
     Count
   };
 
@@ -239,7 +245,7 @@ namespace Lode {
                    IdentifierExpr, UnaryExpr, BinaryExpr, CallExpr,
                    ErrorNode, BoolLiteralExpr, IfExpr, WhileStmt,
                    AssignExpr, IncExpr, BreakStmt, ContinueStmt,
-                   FloatLiteralExpr>;
+                   FloatLiteralExpr, NameLiteralExpr>;
 
   template <NodeKind TKind>
   using NodeDetailAt =

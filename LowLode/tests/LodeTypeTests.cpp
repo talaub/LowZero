@@ -12,6 +12,7 @@ TEST(Types, BuiltinsMatchTheirConstants)
   EXPECT_EQ(l_Table.name(Lode::g_TypeInt), "int");
   EXPECT_EQ(l_Table.name(Lode::g_TypeBool), "bool");
   EXPECT_EQ(l_Table.name(Lode::g_TypeFloat), "float");
+  EXPECT_EQ(l_Table.name(Lode::g_TypeName), "Name");
 
   EXPECT_EQ(l_Table.get(Lode::g_TypeError).kind,
             Lode::TypeKind::Error);
@@ -22,6 +23,7 @@ TEST(Types, BuiltinsMatchTheirConstants)
   EXPECT_EQ(l_Table.get(Lode::g_TypeBool).kind, Lode::TypeKind::Bool);
   EXPECT_EQ(l_Table.get(Lode::g_TypeFloat).kind,
             Lode::TypeKind::Float);
+  EXPECT_EQ(l_Table.get(Lode::g_TypeName).kind, Lode::TypeKind::Name);
 }
 
 TEST(Types, AddAfterBuiltins)
@@ -31,7 +33,7 @@ TEST(Types, AddAfterBuiltins)
       l_Table.add(Lode::TypeKind::Int, "myint", true, 1);
 
   EXPECT_TRUE(l_Id.is_valid());
-  EXPECT_EQ(l_Id.index, 6u);
+  EXPECT_EQ(l_Id.index, 7u);
   EXPECT_NE(l_Id, Lode::g_TypeInt);
   EXPECT_EQ(l_Table.name(l_Id), "myint");
 }

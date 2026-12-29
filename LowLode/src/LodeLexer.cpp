@@ -280,6 +280,20 @@ namespace Lode {
             }
           }
         }
+      } else if (l_Lexer.peek() == '\'') {
+        l_Lexer.advance();
+        i_Token.kind = TokenKind::NameLiteral;
+        while (l_Lexer.peek() != '\'' && !l_Lexer.at_end() &&
+               l_Lexer.peek() != '\n') {
+          l_Lexer.advance();
+        }
+        if (!l_Lexer.match('\'')) {
+          Diagnostic &i_Diag = l_Lexer.make_diagnostic(
+              DiagnosticsCode::UnterminatedName, i_Token.start,
+              l_Lexer.reader - i_Token.start, i_Token.line,
+              i_Token.col);
+          i_Diag.message = "Unterminated name literal";
+        }
       } else {
         const char i_Char = l_Lexer.advance();
 

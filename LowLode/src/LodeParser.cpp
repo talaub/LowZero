@@ -365,6 +365,20 @@ namespace Lode {
       IntLiteralExpr expr{parser.parse_int_value(l_Token)};
 
       return parser.ast.add(l_Token.start, l_Token.length, expr);
+    } else if (l_Token.kind == TokenKind::NameLiteral) {
+      parser.advance();
+
+      Low::Util::StringView l_Text = parser.get_sv(l_Token).substr(1);
+      if (!l_Text.empty() && l_Text.back() == '\'') {
+        l_Text.remove_suffix(1);
+      }
+
+      const Low::Util::String l_NameContent(l_Text);
+
+      Low::Util::Name l_Name(l_NameContent.c_str());
+      NameLiteralExpr expr{l_Name.m_Index};
+
+      return parser.ast.add(l_Token.start, l_Token.length, expr);
     } else if (l_Token.kind == TokenKind::KwTrue) {
       parser.advance();
       BoolLiteralExpr expr{true};

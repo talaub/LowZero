@@ -1,4 +1,5 @@
 #include "LodeOperators.h"
+#include "LodeTypeId.h"
 #include "LodeTypes.h"
 #include "LowUtilAssert.h"
 
@@ -38,6 +39,10 @@ namespace Lode {
       {BinaryOp::Equals, g_TypeInt, g_TypeInt, g_TypeBool,
        Op::EqSlot},
       {BinaryOp::NotEquals, g_TypeInt, g_TypeInt, g_TypeBool,
+       Op::NEqSlot},
+      {BinaryOp::Equals, g_TypeName, g_TypeName, g_TypeBool,
+       Op::EqSlot},
+      {BinaryOp::NotEquals, g_TypeName, g_TypeName, g_TypeBool,
        Op::NEqSlot},
       {BinaryOp::NotEquals, g_TypeBool, g_TypeBool, g_TypeBool,
        Op::NEqSlot},

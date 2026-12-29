@@ -476,6 +476,14 @@ namespace Lode {
         builder.emit_operand_u16(l_Constant);
         break;
       }
+      case NodeKind::NameLiteralExpr: {
+        const NameLiteralExpr l_Expr = l_Node.as<NameLiteralExpr>();
+        const u16 l_Constant =
+            builder.add_constant(static_cast<u64>(l_Expr.index));
+        emit(Op::PushConst, p_NodeId);
+        builder.emit_operand_u16(l_Constant);
+        break;
+      }
       case NodeKind::FloatLiteralExpr: {
         const FloatLiteralExpr l_Expr = l_Node.as<FloatLiteralExpr>();
         const u16 l_Constant =

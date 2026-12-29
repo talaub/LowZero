@@ -9,6 +9,7 @@ namespace Lode {
     add(TypeKind::Int, "int", true, 1);
     add(TypeKind::Bool, "bool", true, 1);
     add(TypeKind::Float, "float", true, 1);
+    add(TypeKind::Name, "Name", true, 1);
   }
 
   TypeId TypeTable::add(const TypeKind p_Kind,

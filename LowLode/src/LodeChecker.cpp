@@ -5,6 +5,7 @@
 #include "LodeEnvironment.h"
 #include "LodeOpCodes.h"
 #include "LodeScopes.h"
+#include "LodeTypeId.h"
 #include "LodeTypes.h"
 #include "LowMath.h"
 #include "LowUtilAssert.h"
@@ -512,6 +513,10 @@ namespace Lode {
       }
       case NodeKind::FloatLiteralExpr: {
         l_TypeId = g_TypeFloat;
+        break;
+      }
+      case NodeKind::NameLiteralExpr: {
+        l_TypeId = g_TypeName;
         break;
       }
       case NodeKind::BoolLiteralExpr: {

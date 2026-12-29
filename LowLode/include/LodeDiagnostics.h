@@ -51,7 +51,8 @@ namespace Lode {
     ImmutableAssign,
     OutsideLoop,
     AmbiguousCall,
-    InvalidCast
+    InvalidCast,
+    UnterminatedName
   };
 
   struct Diagnostic

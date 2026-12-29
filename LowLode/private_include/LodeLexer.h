@@ -55,6 +55,7 @@ namespace Lode {
     KwBreak,
     OpOr,
     OpAnd,
+    NameLiteral
   };
 
   struct Token

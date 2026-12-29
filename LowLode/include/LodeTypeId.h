@@ -31,5 +31,6 @@ namespace Lode {
   inline constexpr TypeId g_TypeInt{3};
   inline constexpr TypeId g_TypeBool{4};
   inline constexpr TypeId g_TypeFloat{5};
+  inline constexpr TypeId g_TypeName{6};
 
 } // namespace Lode

@@ -15,7 +15,8 @@ namespace Lode {
     Void,
     Int,
     Bool,
-    Float
+    Float,
+    Name
   };
 
   struct TypeEntry
@@ -46,8 +47,8 @@ namespace Lode {
 
   enum class Conversion : u8
   {
-    None,     // not possible
-    Identity, // fits as it is
+    None,
+    Identity,
     IntToFloat
   };
 
@@ -58,7 +59,7 @@ namespace Lode {
   {
     TypeId from;
     TypeId to;
-    bool has_instruction; // false: the bits stay as they are
+    bool has_instruction;
     Op instruction;
   };
 
