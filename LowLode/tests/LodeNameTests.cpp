@@ -18,11 +18,6 @@ public:
     Low::Util::Log::initialize();
     Low::Util::Name::initialize();
   }
-
-  void TearDown() override
-  {
-    Low::Util::Log::cleanup();
-  }
 };
 
 static testing::Environment *const g_EngineNames =

@@ -865,6 +865,8 @@ namespace Lode {
 
     Checker l_Checker(p_Code, p_Ast, p_NameTable, p_Diagnostics);
 
+    l_Checker.types = p_Environment.types;
+
     u32 l_Index = 0;
     for (const NativeEntry &i_Entry : p_Environment.functions) {
       FunctionSignature i_Signature;

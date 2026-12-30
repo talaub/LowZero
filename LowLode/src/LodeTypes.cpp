@@ -1,4 +1,7 @@
 #include "LodeTypes.h"
+#include "LodeTypeTable.h"
+
+#include "LowUtilAssert.h"
 
 namespace Lode {
   TypeTable::TypeTable()
@@ -23,6 +26,48 @@ namespace Lode {
     return l_Id;
   }
 
+  TypeId
+  TypeTable::add_struct(const Low::Util::String &p_Name,
+                        const Low::Util::List<FieldEntry> &p_Fields)
+  {
+    _LOW_ASSERT(!find(p_Name).is_valid());
+    _LOW_ASSERT(!p_Fields.empty());
+
+    TypeId l_Id;
+    l_Id.index = static_cast<u32>(entries.size());
+
+    TypeEntry l_Entry;
+    l_Entry.name = p_Name;
+    l_Entry.has_default = true;
+    l_Entry.kind = TypeKind::Struct;
+    l_Entry.fields = p_Fields;
+    l_Entry.slots = 0;
+
+    Low::Util::Set<Low::Util::String> l_FieldNames;
+
+    for (FieldEntry &i_Field : l_Entry.fields) {
+      _LOW_ASSERT(l_FieldNames.find(i_Field.name) ==
+                  l_FieldNames.end());
+
+      l_FieldNames.insert(i_Field.name);
+      i_Field.offset = l_Entry.slots;
+
+      _LOW_ASSERT(i_Field.type.is_valid() &&
+                  i_Field.type.index < entries.size());
+
+      const TypeEntry &i_Type = get(i_Field.type);
+      _LOW_ASSERT(i_Type.slots > 0);
+      l_Entry.slots += i_Type.slots;
+      if (!i_Type.has_default) {
+        l_Entry.has_default = false;
+      }
+    }
+
+    entries.push_back(l_Entry);
+
+    return l_Id;
+  }
+
   const TypeEntry &TypeTable::get(const TypeId p_TypeId) const
   {
     return entries[p_TypeId.index];
@@ -42,6 +87,11 @@ namespace Lode {
     }
 
     return TypeId();
+  }
+
+  bool TypeTable::contains(const TypeId p_TypeId) const
+  {
+    return p_TypeId.is_valid() && p_TypeId.index < entries.size();
   }
 
   bool is_assignable(const TypeId p_From, const TypeId p_To)

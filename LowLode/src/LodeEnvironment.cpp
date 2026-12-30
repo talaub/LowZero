@@ -28,13 +28,30 @@ namespace Lode {
     l_Entry.parameters = p_Parameters;
     l_Entry.return_type = p_ReturnType;
     l_Entry.function.name = p_Name;
-    // TODO: Change
-    l_Entry.function.param_slots = p_Parameters.size();
-    // TODO: Hardcoded
-    l_Entry.function.return_slots =
-        p_ReturnType == g_TypeVoid ? 0 : 1;
+
+    l_Entry.function.param_slots = 0;
+    for (const TypeId i_Param : p_Parameters) {
+      _LOW_ASSERT(types.contains(i_Param));
+      l_Entry.function.param_slots += types.get(i_Param).slots;
+    }
+
+    _LOW_ASSERT(types.contains(p_ReturnType));
+    l_Entry.function.return_slots = types.get(p_ReturnType).slots;
     l_Entry.function.fn = p_Function;
 
     functions.push_back(l_Entry);
+  }
+
+  TypeId
+  Environment::add_struct(const Low::Util::StringView p_Name,
+                          const Low::Util::List<FieldDesc> &p_Fields)
+  {
+    Low::Util::List<FieldEntry> l_FieldEntries;
+    for (const FieldDesc &i_Field : p_Fields) {
+      l_FieldEntries.push_back(
+          {Low::Util::String(i_Field.name), i_Field.type, 0});
+    }
+    return types.add_struct(Low::Util::String(p_Name),
+                            l_FieldEntries);
   }
 } // namespace Lode
