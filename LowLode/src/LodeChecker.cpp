@@ -257,14 +257,15 @@ namespace Lode {
         const IncExpr &l_Expr = l_Node.as<IncExpr>();
         const TypeId l_OperandType = check_expression(l_Expr.operand);
 
-        const Node &l_OperandNode = ast.get(l_Expr.operand);
+        const NodeId l_Base = ast.member_base(l_Expr.operand);
 
-        if (l_OperandNode.kind() != NodeKind::IdentifierExpr) {
+        if (ast.get(l_Base).kind() != NodeKind::IdentifierExpr) {
           make_diagnostic(DiagnosticsCode::NotAssignable,
                           l_Expr.operand);
           l_TypeId = g_TypeError;
           break;
         }
+
         if (l_OperandType != g_TypeInt &&
             l_OperandType != g_TypeFloat &&
             l_OperandType != g_TypeError) {
@@ -273,8 +274,7 @@ namespace Lode {
           l_TypeId = g_TypeError;
         }
 
-        const SymbolId l_SymbolId =
-            node_symbols[l_Expr.operand.index];
+        const SymbolId l_SymbolId = node_symbols[l_Base.index];
         if (!l_SymbolId.is_valid()) {
           l_TypeId = g_TypeError;
           break;
@@ -293,12 +293,12 @@ namespace Lode {
       case NodeKind::AssignExpr: {
         const AssignExpr l_Expr = l_Node.as<AssignExpr>();
 
-        const Node &l_TargetNode = ast.get(l_Expr.target);
-
         const TypeId l_TargetType = check_expression(l_Expr.target);
         const TypeId l_ValueType = check_expression(l_Expr.value);
 
-        if (l_TargetNode.kind() != NodeKind::IdentifierExpr) {
+        const NodeId l_Base = ast.member_base(l_Expr.target);
+
+        if (ast.get(l_Base).kind() != NodeKind::IdentifierExpr) {
           make_diagnostic(DiagnosticsCode::NotAssignable,
                           l_Expr.target);
           l_TypeId = g_TypeError;
@@ -342,9 +342,7 @@ namespace Lode {
           }
         }
 
-        const IdentifierExpr l_Target =
-            l_TargetNode.as<IdentifierExpr>();
-        const SymbolId l_SymbolId = node_symbols[l_Expr.target.index];
+        const SymbolId l_SymbolId = node_symbols[l_Base.index];
         if (!l_SymbolId.is_valid()) {
           l_TypeId = g_TypeError;
           break;

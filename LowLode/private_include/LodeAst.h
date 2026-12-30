@@ -383,5 +383,13 @@ namespace Lode {
       return Low::Util::Span<const NodeId>(
           children.data() + p_Children.start, p_Children.length);
     }
+
+    NodeId member_base(NodeId p_Id) const
+    {
+      while (get(p_Id).kind() == NodeKind::MemberExpr) {
+        p_Id = get(p_Id).as<MemberExpr>().object;
+      }
+      return p_Id;
+    }
   };
 } // namespace Lode

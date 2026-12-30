@@ -93,6 +93,16 @@ namespace Lode {
       return check.slots_of(check.node_types[p_NodeId.index]);
     }
 
+    u32 field_offset(NodeId p_Id) const
+    {
+      u32 l_Offset = 0;
+      while (ast.get(p_Id).kind() == NodeKind::MemberExpr) {
+        l_Offset += check.node_field_offsets[p_Id.index];
+        p_Id = ast.get(p_Id).as<MemberExpr>().object;
+      }
+      return l_Offset;
+    }
+
     void emit(const Op p_Op, const NodeId p_NodeId)
     {
       const LineCol l_LineCol =
@@ -139,6 +149,13 @@ namespace Lode {
     {
       _LOW_ASSERT(p_SymbolId.index < symbol_slots.size());
       return symbol_slots[p_SymbolId.index];
+    }
+
+    u32 target_slot(const NodeId p_Target)
+    {
+      const NodeId l_Base = ast.member_base(p_Target);
+      return slot_of(check.node_symbols[l_Base.index]) +
+             field_offset(p_Target);
     }
 
     void compile_function(const NodeId p_NodeId)
@@ -376,8 +393,8 @@ namespace Lode {
       const Node &l_Node = ast.get(p_NodeId);
       const IncExpr &l_Expr = l_Node.as<IncExpr>();
 
-      const u16 l_LocalSlot = static_cast<u16>(
-          slot_of(check.node_symbols[l_Expr.operand.index]));
+      const u16 l_LocalSlot =
+          static_cast<u16>(target_slot(l_Expr.operand));
 
       if (p_Keep && !l_Expr.prefix) {
         emit(Op::LoadLocal, l_Expr.operand);
@@ -433,8 +450,8 @@ namespace Lode {
 
       const bool l_IsCompound = l_Expr.op != AssignOp::Assign;
 
-      const u16 l_LocalSlot = static_cast<u16>(
-          slot_of(check.node_symbols[l_Expr.target.index]));
+      const u16 l_LocalSlot =
+          static_cast<u16>(target_slot(l_Expr.target));
 
       const u32 l_SlotCount = slots_of(l_Expr.target);
 

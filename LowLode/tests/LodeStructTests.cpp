@@ -1,3 +1,5 @@
+#include <string>
+
 #include "LodeCheckerTestUtil.h"
 
 #include "LodeChunk.h"
@@ -405,6 +407,64 @@ TEST(FieldRun, ReadsTheRightSlots)
   });
 }
 
+TEST(FieldRun, WritesOnlyTheTargetSlots)
+{
+  const std::string l_Digits =
+      " return q.x * 1000.0 + q.y * 100.0 + q.z * 10.0 + q.w }";
+  // a transform t from make_transform, then the given statements
+  const std::string l_Start =
+      "func f(): float { var t: Transform\n t = make_transform()\n";
+
+  const std::string l_Rotation =
+      l_Start + " t.rotation.y = 9.0\n val q = t.rotation\n" + l_Digits;
+  const std::string l_Neighbours =
+      l_Start + " t.position.x = 9.0\n t.position.z = 9.0\n"
+                " val q = t.rotation\n" +
+      l_Digits;
+  const std::string l_Whole =
+      l_Start + " var u: Transform\n u.rotation = t.rotation\n"
+                " val q = u.rotation\n" +
+      l_Digits;
+
+  expect_floats({
+      {"func f(): float { var a = vec(1, 2)\n a.x = 5.0\n"
+       " return code(a) }",
+       52.0f},
+      {"func f(): float { var a = vec(1, 2)\n a.y = 5\n"
+       " return code(a) }",
+       15.0f},
+      {"func f(): float { var a = vec(1, 2)\n a.y += 5.0\n"
+       " return code(a) }",
+       17.0f},
+      {"func f(): float { var a = vec(1, 2)\n a.x++\n a.y--\n"
+       " return code(a) }",
+       21.0f},
+      // the value of each form
+      {"func f(): float { var a = vec(1, 2)\n return a.x = 7.0 }",
+       7.0f},
+      {"func f(): float { var a = vec(1, 2)\n return a.y += 1.0 }",
+       3.0f},
+      {"func f(): float { var a = vec(1, 2)\n val b = a.x++\n"
+       " return b * 10.0 + a.x }",
+       12.0f},
+      {"func f(): float { var a = vec(1, 2)\n val b = ++a.x\n"
+       " return b * 10.0 + a.x }",
+       22.0f},
+      // a copy does not follow
+      {"func f(): float { var a = vec(1, 2)\n val b = a\n a.x = 9.0\n"
+       " return code(b) * 100.0 + code(a) }",
+       1292.0f},
+      // neighbouring locals stay intact
+      {"func f(): float { val p = 1000.0\n var a = vec(1, 2)\n"
+       " val q = 2000.0\n a.x = 3.0\n a.y = 4.0\n"
+       " return p + q + code(a) }",
+       3034.0f},
+      {l_Rotation.c_str(), 4967.0f},
+      {l_Neighbours.c_str(), 4567.0f},
+      {l_Whole.c_str(), 4567.0f},
+  });
+}
+
 // ------------------------------------------------------------ fields
 
 TEST(FieldChecker, AcceptedAndRejected)
@@ -429,10 +489,30 @@ TEST(FieldChecker, AcceptedAndRejected)
        {{DC::UnknownName, 1}}},
 
       {"func f(v: Vector2) { if (v.x) {} }", {{DC::TypeMismatch, 1}}},
-      // writing comes with 4d, methods later
-      {"func f(v: Vector2) { v.x = 1.0 }", {{DC::NotAssignable, 1}}},
-      {"func f(v: Vector2) { v.x += 1.0 }", {{DC::NotAssignable, 1}}},
-      {"func f(v: Vector2) { v.x++ }", {{DC::NotAssignable, 1}}},
+      // writing needs a mutable variable at the start of the chain
+      {"func f() { var v: Vector2\n v.x = 1.0\n v.y += 2\n v.x++ }", {}},
+      {"func f() { var t: Transform\n t.rotation.w = 1.0\n"
+       " t.layer += 1 }",
+       {}},
+      {"func f() { val v: Vector2\n v.x = 1.0 }",
+       {{DC::ImmutableAssign, 2}}},
+      {"func f() { val v: Vector2\n v.x += 1.0 }",
+       {{DC::ImmutableAssign, 2}}},
+      {"func f() { val v: Vector2\n v.x++ }",
+       {{DC::ImmutableAssign, 2}}},
+      {"func f(v: Vector2) { v.x = 1.0 }", {{DC::ImmutableAssign, 1}}},
+      {"func f() { make(1, 2).x = 1.0 }", {{DC::NotAssignable, 1}}},
+      {"func f() { make(1, 2).x++ }", {{DC::NotAssignable, 1}}},
+      {"func f() { var v: Vector2\n v.x = true }",
+       {{DC::TypeMismatch, 2}}},
+      {"func f() { var t: Transform\n t.layer = 1.5 }",
+       {{DC::TypeMismatch, 2}}},
+      {"func f() { var t: Transform\n t.position++ }",
+       {{DC::OperatorNotDefined, 2}}},
+      {"func f() { var v: Vector2\n v.z = 1.0 }",
+       {{DC::UnknownName, 2}}},
+
+      // methods come later
       {"func f(v: Vector2) { v.x() }", {{DC::NotCallable, 1}}},
   };
 
