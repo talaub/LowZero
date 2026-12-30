@@ -534,6 +534,30 @@ namespace Lode {
                   l_SlotCount, p_NodeId);
         break;
       }
+      case NodeKind::MemberExpr: {
+        NodeId l_Base = p_NodeId;
+        u32 l_Offset = 0;
+        while (ast.get(l_Base).kind() == NodeKind::MemberExpr) {
+          l_Offset += check.node_field_offsets[l_Base.index];
+          l_Base = ast.get(l_Base).as<MemberExpr>().object;
+        }
+
+        if (ast.get(l_Base).kind() == NodeKind::IdentifierExpr) {
+          const u32 l_Slot =
+              slot_of(check.node_symbols[l_Base.index]);
+          emit_load(l_Slot + l_Offset, slots_of(p_NodeId), p_NodeId);
+        } else {
+          compile_expression(l_Base);
+
+          emit(Op::Extract, p_NodeId);
+          builder.emit_operand_u16(
+              static_cast<u16>(slots_of(l_Base)));
+          builder.emit_operand_u16(static_cast<u16>(l_Offset));
+          builder.emit_operand_u16(
+              static_cast<u16>(slots_of(p_NodeId)));
+        }
+        break;
+      }
       case NodeKind::UnaryExpr: {
         const UnaryExpr l_Expr = l_Node.as<UnaryExpr>();
         compile_expression(l_Expr.operand);

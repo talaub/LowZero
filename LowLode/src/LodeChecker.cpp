@@ -6,6 +6,7 @@
 #include "LodeOpCodes.h"
 #include "LodeScopes.h"
 #include "LodeTypeId.h"
+#include "LodeTypeTable.h"
 #include "LodeTypes.h"
 #include "LowMath.h"
 #include "LowUtilAssert.h"
@@ -36,6 +37,7 @@ namespace Lode {
     Low::Util::List<SymbolId> node_symbols;
     Low::Util::List<FunctionId> node_functions;
     Low::Util::List<TypeId> node_conversions;
+    Low::Util::List<u32> node_field_offsets;
 
     LineMap line_map;
 
@@ -98,6 +100,7 @@ namespace Lode {
       node_symbols.resize(p_Ast.nodes.size());
       node_functions.resize(p_Ast.nodes.size());
       node_conversions.resize(p_Ast.nodes.size());
+      node_field_offsets.resize(p_Ast.nodes.size());
     }
 
     TypeId resolve_type(const NodeId p_TypeNode)
@@ -536,6 +539,35 @@ namespace Lode {
         l_TypeId = l_Symbol.type;
         break;
       }
+      case NodeKind::MemberExpr: {
+        const MemberExpr l_Expr = l_Node.as<MemberExpr>();
+        const TypeId l_ObjectType = check_expression(l_Expr.object);
+
+        if (l_ObjectType == g_TypeError) {
+          l_TypeId = g_TypeError;
+          break;
+        }
+
+        const TypeEntry &l_Entry = types.get(l_ObjectType);
+
+        bool l_FoundField = false;
+        for (const FieldEntry i_Field : l_Entry.fields) {
+          if (i_Field.name == names.get_string(l_Expr.name.id)) {
+            l_FoundField = true;
+
+            node_field_offsets[p_NodeId.index] = i_Field.offset;
+
+            l_TypeId = i_Field.type;
+            break;
+          }
+        }
+        if (!l_FoundField) {
+          l_TypeId = g_TypeError;
+          make_diagnostic(DiagnosticsCode::UnknownName, p_NodeId);
+        }
+
+        break;
+      }
       case NodeKind::IfExpr: {
         const IfExpr l_Expr = l_Node.as<IfExpr>();
         scopes.push();
@@ -891,6 +923,8 @@ namespace Lode {
     p_Result.node_symbols = std::move(l_Checker.node_symbols);
     p_Result.node_functions = std::move(l_Checker.node_functions);
     p_Result.node_conversions = std::move(l_Checker.node_conversions);
+    p_Result.node_field_offsets =
+        std::move(l_Checker.node_field_offsets);
 
     for (u32 i = l_FirstNew; i < p_Diagnostics.size(); ++i) {
       if (p_Diagnostics[i].severity == Severity::Error) {

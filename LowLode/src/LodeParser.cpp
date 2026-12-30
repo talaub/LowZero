@@ -405,7 +405,8 @@ namespace Lode {
                                        const u8 p_MinPower)
   {
     NodeId left = parse_atom(parser);
-    while (!parser.at_line_start()) {
+    while (!parser.at_line_start() ||
+           parser.peek_kind() == TokenKind::Dot) {
       if (parser.peek_kind() == TokenKind::ParenLeft) {
         parser.advance();
         parser.bracket_depth++;
@@ -468,6 +469,22 @@ namespace Lode {
         left = parser.ast.add(
             i_LeftNode.start,
             parser.previous().end() - i_LeftNode.start, i_Expr);
+
+      } else if (parser.peek_kind() == TokenKind::Dot) {
+        parser.advance();
+        if (parser.peek_kind() == TokenKind::Identifier) {
+          const Node &i_LeftNode = parser.ast.get(left);
+          MemberExpr i_Expr;
+          i_Expr.name = parser.add_name(parser.peek());
+          parser.advance();
+          i_Expr.object = left;
+          left = parser.ast.add(
+              i_LeftNode.start,
+              parser.previous().end() - i_LeftNode.start, i_Expr);
+        } else {
+          parser.make_diagnostic(DiagnosticsCode::ExpectedName,
+                                 parser.previous());
+        }
       } else {
         break;
       }

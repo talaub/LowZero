@@ -252,15 +252,18 @@ static void native_check_transform(Lode::NativeContext &p_Context)
   p_Context.write_return_slot(0, Lode::float_to_slot(l_Correct));
 }
 
+struct FloatRow
+{
+  const char *source;
+  float expected;
+};
+
+// Runs f() of every row and compares the float it returns
+static void expect_floats(const Low::Util::List<FloatRow> &p_Rows);
+
 TEST(StructRun, ValuesSurviveBeingMoved)
 {
-  struct Row
-  {
-    const char *source;
-    float expected;
-  };
-
-  const Row l_Rows[] = {
+  expect_floats({
       {"func f(): float { return code(vec(1, 2)) }", 12.0f},
       {"func f(): float { val a = vec(1, 2)\n return code(a) }", 12.0f},
       {"func f(): float { val a = vec(1, 2)\n var b = a\n"
@@ -306,9 +309,12 @@ TEST(StructRun, ValuesSurviveBeingMoved)
        " add(vec(1, 2), if (true) { continue } else { 1.0 }) }\n"
        " return 1.0 }",
        1.0f},
-  };
+  });
+}
 
-  for (const Row &i_Row : l_Rows) {
+static void expect_floats(const Low::Util::List<FloatRow> &p_Rows)
+{
+  for (const FloatRow &i_Row : p_Rows) {
     SCOPED_TRACE(i_Row.source);
 
     Checked l_Checked;
@@ -352,4 +358,118 @@ TEST(StructRun, ValuesSurviveBeingMoved)
     ASSERT_EQ(l_Fiber.stack_ptr, 1);
     EXPECT_EQ(Lode::slot_to_float(l_Fiber.stack[0]), i_Row.expected);
   }
+}
+TEST(FieldRun, ReadsTheRightSlots)
+{
+  // make_transform: position 1 2 3, rotation 4 5 6 7
+  expect_floats({
+      // from a variable
+      {"func f(): float { val a = vec(1, 2)\n return a.x }", 1.0f},
+      {"func f(): float { val a = vec(1, 2)\n return a.y }", 2.0f},
+      {"func f(): float { var t: Transform\n t = make_transform()\n"
+       " return t.rotation.w }",
+       7.0f},
+      {"func f(): float { var t: Transform\n t = make_transform()\n"
+       " val q = t.rotation\n"
+       " return q.x * 1000.0 + q.y * 100.0 + q.z * 10.0 + q.w }",
+       4567.0f},
+      // from a value that only exists on the stack
+      {"func f(): float { return vec(1, 2).y }", 2.0f},
+      {"func f(): float { return make_transform().position.x }", 1.0f},
+      {"func f(): float { return make_transform().rotation.w }", 7.0f},
+      {"func f(): float { val q = make_transform().rotation\n"
+       " return q.x * 1000.0 + q.y * 100.0 + q.z * 10.0 + q.w }",
+       4567.0f},
+      {"func g(): Vector2 { return vec(8, 9) }\n"
+       "func f(): float { return g().y }",
+       9.0f},
+      {"func f(): float { var a: Vector2\n"
+       " return (a = vec(5, 6)).y }",
+       6.0f},
+      {"func f(): float { return (if (false) vec(1, 2)"
+       " else vec(3, 4)).y }",
+       4.0f},
+      // what lies below stays intact
+      {"func f(): float { val p = 1000.0\n"
+       " val y = make_transform().position.y\n val q = 2000.0\n"
+       " return p + q + y }",
+       3002.0f},
+      {"func f(): float {"
+       " return add(vec(1, 2), make_transform().position.z) }",
+       6.0f},
+      // unused fields are popped completely
+      {"func f(): float { var i = 0\n while (i < 2000) {\n"
+       " make_transform().rotation\n val a = vec(1, 2)\n a.y\n i++ }\n"
+       " return 1.0 }",
+       1.0f},
+  });
+}
+
+// ------------------------------------------------------------ fields
+
+TEST(FieldChecker, AcceptedAndRejected)
+{
+  const DiagnosticCase l_Cases[] = {
+      {"func f(v: Vector2): float { return v.x + v.y }", {}},
+      {"func f(t: Transform): float { return t.rotation.w }", {}},
+      {"func f(t: Transform): int { return t.layer }", {}},
+      // a field can be a struct itself
+      {"func f(t: Transform) { val p: Vector3 = t.position }", {}},
+      // the object does not have to be a variable
+      {"func f(): float { return make(1, 2).y }", {}},
+
+      {"func f(v: Vector2): int { return v.x }",
+       {{DC::TypeMismatch, 1}}},
+      {"func f(v: Vector2) { val a = v.z }", {{DC::UnknownName, 1}}},
+      {"func f() { val a = 5\n val b = a.x }",
+       {{DC::UnknownName, 2}}},
+      // one mistake, one error
+      {"func f() { val a = missing.x.y }", {{DC::UnknownName, 1}}},
+      {"func f(t: Transform) { val a = t.nope.x }",
+       {{DC::UnknownName, 1}}},
+
+      {"func f(v: Vector2) { if (v.x) {} }", {{DC::TypeMismatch, 1}}},
+      // writing comes with 4d, methods later
+      {"func f(v: Vector2) { v.x = 1.0 }", {{DC::NotAssignable, 1}}},
+      {"func f(v: Vector2) { v.x += 1.0 }", {{DC::NotAssignable, 1}}},
+      {"func f(v: Vector2) { v.x++ }", {{DC::NotAssignable, 1}}},
+      {"func f(v: Vector2) { v.x() }", {{DC::NotCallable, 1}}},
+  };
+
+  for (const DiagnosticCase &i_Case : l_Cases) {
+    SCOPED_TRACE(i_Case.source.c_str());
+
+    Checked l_Checked;
+    register_struct_environment(l_Checked.environment);
+    check_file(l_Checked, i_Case.source);
+
+    EXPECT_EQ(l_Checked.ok, i_Case.expected.empty());
+    ASSERT_EQ(l_Checked.diagnostics.size(), i_Case.expected.size());
+
+    for (u32 i = 0; i < i_Case.expected.size(); ++i) {
+      EXPECT_EQ(l_Checked.diagnostics[i].code, i_Case.expected[i].code);
+      EXPECT_EQ(l_Checked.diagnostics[i].line, i_Case.expected[i].line);
+    }
+  }
+}
+
+// What the compiler reads to find a field
+TEST(FieldChecker, OffsetsAreRecorded)
+{
+  Checked l_Checked;
+  register_structs(l_Checked.environment);
+  check_file(l_Checked,
+             "func a(t: Transform): int { return t.layer }\n"
+             "func b(t: Transform): float { return t.rotation.w }");
+  ASSERT_TRUE(l_Checked.ok);
+
+  const Lode::NodeId l_Layer = return_value(l_Checked, 0, 0);
+  EXPECT_EQ(l_Checked.result.node_field_offsets[l_Layer.index], 7u);
+
+  // each step has its own offset, relative to its object
+  const Lode::NodeId l_W = return_value(l_Checked, 1, 0);
+  const Lode::NodeId l_Rotation =
+      l_Checked.ast.get(l_W).as<Lode::MemberExpr>().object;
+  EXPECT_EQ(l_Checked.result.node_field_offsets[l_W.index], 3u);
+  EXPECT_EQ(l_Checked.result.node_field_offsets[l_Rotation.index], 3u);
 }

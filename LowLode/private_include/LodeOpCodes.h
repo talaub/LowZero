@@ -41,5 +41,6 @@ namespace Lode {
     FloatToInt,
     LoadLocalMulti,
     StoreLocalMulti,
+    Extract,
   };
 }

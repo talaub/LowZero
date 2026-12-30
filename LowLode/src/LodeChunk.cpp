@@ -392,6 +392,23 @@ namespace Lode {
         i += 2;
         break;
       }
+      case Op::Extract: {
+        p_Out.append("Extract");
+        ++i;
+        p_Out.append(" ");
+        const u16 i_Total = p_Chunk.parse_u16(i);
+        p_Out.append(i_Total);
+        i += 2;
+        p_Out.append(" ");
+        const u16 i_Offset = p_Chunk.parse_u16(i);
+        p_Out.append(i_Offset);
+        i += 2;
+        p_Out.append(" ");
+        const u16 i_Count = p_Chunk.parse_u16(i);
+        p_Out.append(i_Count);
+        i += 2;
+        break;
+      }
       case Op::Jump: {
         p_Out.append("Jump");
         ++i;

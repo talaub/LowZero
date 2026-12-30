@@ -158,6 +158,12 @@ namespace Lode {
     Name name;
   };
 
+  struct MemberExpr
+  {
+    NodeId object;
+    Name name;
+  };
+
   struct UnaryExpr
   {
     UnaryOp op = UnaryOp::Neg;
@@ -236,6 +242,7 @@ namespace Lode {
     ContinueStmt,
     FloatLiteralExpr,
     NameLiteralExpr,
+    MemberExpr,
     Count
   };
 
@@ -245,7 +252,7 @@ namespace Lode {
                    IdentifierExpr, UnaryExpr, BinaryExpr, CallExpr,
                    ErrorNode, BoolLiteralExpr, IfExpr, WhileStmt,
                    AssignExpr, IncExpr, BreakStmt, ContinueStmt,
-                   FloatLiteralExpr, NameLiteralExpr>;
+                   FloatLiteralExpr, NameLiteralExpr, MemberExpr>;
 
   template <NodeKind TKind>
   using NodeDetailAt =

@@ -334,6 +334,23 @@ namespace Lode {
         i_ptr += 2;
         break;
       }
+      case Op::Extract: {
+        i_ptr++;
+        const u16 i_Total = i_Chunk.parse_u16(i_ptr);
+        i_ptr += 2;
+        const u16 i_Offset = i_Chunk.parse_u16(i_ptr);
+        i_ptr += 2;
+        const u16 i_Count = i_Chunk.parse_u16(i_ptr);
+        i_ptr += 2;
+
+        const u32 i_Start = p_Fiber.stack_ptr - i_Total;
+        for (u32 i = 0; i < i_Count; ++i) {
+          p_Fiber.stack[i_Start + i] =
+              p_Fiber.stack[i_Start + i_Offset + i];
+        }
+        p_Fiber.stack_ptr = i_Start + i_Count;
+        break;
+      }
       case Op::Jump: {
         i_ptr++;
         const i16 i_Offset = i_Chunk.parse_i16(i_ptr);

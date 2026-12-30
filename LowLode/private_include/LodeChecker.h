@@ -18,6 +18,7 @@ namespace Lode {
     Low::Util::List<SymbolId> node_symbols;
     Low::Util::List<FunctionId> node_functions;
     Low::Util::List<TypeId> node_conversions;
+    Low::Util::List<u32> node_field_offsets;
 
     u32 slots_of(const TypeId p_TypeId) const;
   };

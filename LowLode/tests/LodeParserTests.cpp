@@ -159,6 +159,17 @@ static void print_node(const Lode::Ast &p_Ast,
     p_Out.append(l_Name.data(), l_Name.size());
     break;
   }
+  case Lode::NodeKind::MemberExpr: {
+    const Lode::MemberExpr &l_Expr = l_Node.as<Lode::MemberExpr>();
+    p_Out.append("(. ");
+    print_node(p_Ast, p_NameTable, l_Expr.object, p_Out);
+    p_Out.append(" ");
+    const Low::Util::StringView l_Name =
+        p_NameTable.get_string(l_Expr.name.id);
+    p_Out.append(l_Name.data(), l_Name.size());
+    p_Out.append(")");
+    break;
+  }
   case Lode::NodeKind::UnaryExpr: {
     const Lode::UnaryExpr &l_Expr = l_Node.as<Lode::UnaryExpr>();
     p_Out.append("(");
@@ -1557,5 +1568,57 @@ TEST(Parser, PostfixNeedsTheSameLineInsideParentheses)
                         l_Diagnostics);
 
     EXPECT_FALSE(l_Diagnostics.empty());
+  }
+}
+
+TEST(Parser, MemberAccess)
+{
+  const TreeCase l_Cases[] = {
+      {"a.b", "(. a b)"},
+      {"a.b.c", "(. (. a b) c)"},
+      // binds tighter than every operator
+      {"-a.b", "(neg (. a b))"},
+      {"a.b+c.d*2", "(+ (. a b) (* (. c d) 2))"},
+      // next to the other postfixes
+      {"f(x).y", "(. (call f x) y)"},
+      {"a.b()", "(call (. a b))"},
+      {"a.b++", "(post++ (. a b))"},
+      {"a.b = 1", "(= (. a b) 1)"},
+      {"a.b += c.d", "(+= (. a b) (. c d))"},
+      // a dot continues the line, on either side of the break
+      {"a\n.b", "(. a b)"},
+      {"a\n  .b\n  .c", "(. (. a b) c)"},
+      {"a.\nb", "(. a b)"},
+  };
+
+  for (const TreeCase &i_Case : l_Cases) {
+    SCOPED_TRACE(i_Case.code);
+    EXPECT_STREQ(parse_to_string(i_Case.code).c_str(), i_Case.tree);
+  }
+}
+
+// The missing name is reported and nothing after it is swallowed
+TEST(Parser, MemberWithoutName)
+{
+  const char *l_Sources[] = {
+      "func f() { a. }",
+      "func f() { a. 1 }",
+  };
+
+  for (const char *i_Source : l_Sources) {
+    SCOPED_TRACE(i_Source);
+
+    Lode::Ast l_Ast;
+    Low::Util::List<Lode::Diagnostic> l_Diagnostics;
+    Lode::NameTable l_NameTable;
+    Low::Util::List<Lode::Token> l_TokenStream;
+
+    Lode::tokenize(i_Source, l_TokenStream, l_Diagnostics);
+    Lode::parse(i_Source, l_TokenStream, l_NameTable, l_Ast,
+                l_Diagnostics);
+
+    ASSERT_EQ(l_Diagnostics.size(), 1u);
+    EXPECT_EQ(l_Diagnostics[0].code,
+              Lode::DiagnosticsCode::ExpectedName);
   }
 }
