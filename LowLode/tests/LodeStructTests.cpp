@@ -1,5 +1,9 @@
 #include "LodeCheckerTestUtil.h"
 
+#include "LodeChunk.h"
+#include "LodeCompiler.h"
+#include "LodeVm.h"
+
 // Structs registered from C++: layout, slot counts and type checking.
 
 // Never run, the checker only needs a pointer
@@ -190,4 +194,162 @@ TEST(StructChecker, ResultKnowsTheSlots)
   EXPECT_EQ(l_Checked.result.node_types[item_param(l_Checked, 0, 0)
                                             .index],
             l_Types.transform);
+}
+
+// ------------------------------------------------------------ running it
+
+// Fields cannot be read in a script yet, so natives build and inspect
+// the values
+
+static float read_float(const Lode::NativeContext &p_Context,
+                        const u32 p_Slot)
+{
+  return Lode::slot_to_float(p_Context.read_arg_slot(p_Slot));
+}
+
+// (x, y) -> Vector2
+static void native_vec(Lode::NativeContext &p_Context)
+{
+  p_Context.write_return_slot(0, p_Context.read_arg_slot(0));
+  p_Context.write_return_slot(1, p_Context.read_arg_slot(1));
+}
+
+// x * 10 + y, so swapped slots are noticed
+static void native_code(Lode::NativeContext &p_Context)
+{
+  p_Context.write_return_slot(
+      0, Lode::float_to_slot(read_float(p_Context, 0) * 10.0f +
+                             read_float(p_Context, 1)));
+}
+
+// (Vector2, float) -> float
+static void native_add(Lode::NativeContext &p_Context)
+{
+  p_Context.write_return_slot(
+      0, Lode::float_to_slot(read_float(p_Context, 0) +
+                             read_float(p_Context, 1) +
+                             read_float(p_Context, 2)));
+}
+
+// A Transform whose slots are 1 to 8
+static void native_make_transform(Lode::NativeContext &p_Context)
+{
+  for (u32 i = 0; i < 8; ++i) {
+    p_Context.write_return_slot(
+        i, Lode::float_to_slot(static_cast<float>(i + 1)));
+  }
+}
+
+// How many slots of a Transform arrived where they belong
+static void native_check_transform(Lode::NativeContext &p_Context)
+{
+  float l_Correct = 0.0f;
+  for (u32 i = 0; i < 8; ++i) {
+    if (read_float(p_Context, i) == static_cast<float>(i + 1)) {
+      l_Correct += 1.0f;
+    }
+  }
+  p_Context.write_return_slot(0, Lode::float_to_slot(l_Correct));
+}
+
+TEST(StructRun, ValuesSurviveBeingMoved)
+{
+  struct Row
+  {
+    const char *source;
+    float expected;
+  };
+
+  const Row l_Rows[] = {
+      {"func f(): float { return code(vec(1, 2)) }", 12.0f},
+      {"func f(): float { val a = vec(1, 2)\n return code(a) }", 12.0f},
+      {"func f(): float { val a = vec(1, 2)\n var b = a\n"
+       " return code(b) }",
+       12.0f},
+      {"func f(): float { var a = vec(1, 2)\n a = vec(3, 4)\n"
+       " return code(a) }",
+       34.0f},
+      // a copy does not follow the original
+      {"func f(): float { var a = vec(1, 2)\n val b = a\n"
+       " a = vec(3, 4)\n return code(b) * 100.0 + code(a) }",
+       1234.0f},
+      // the value of an assignment
+      {"func f(): float { var a: Vector2\n"
+       " return code(a = vec(5, 6)) }",
+       56.0f},
+      {"func f(): float { var a: Vector2\n return code(a) }", 0.0f},
+      {"func f(): float { val x = 7.0\n var a: Vector2\n"
+       " return code(a) + x }",
+       7.0f},
+      // the neighbouring locals stay intact
+      {"func f(): float { val p = 1000.0\n var a = vec(1, 2)\n"
+       " val q = 2000.0\n a = vec(3, 4)\n return p + q + code(a) }",
+       3034.0f},
+      // parameters and return values of script functions
+      {"func g(n: float, v: Vector2, m: float): Vector2 { return v }\n"
+       "func f(): float { return code(g(9, vec(1, 2), 8)) }",
+       12.0f},
+      {"func f(): float { val a = if (false) vec(1, 2) else vec(3, 4)\n"
+       " return code(a) }",
+       34.0f},
+      // 8 slots, nested structs
+      {"func g(t: Transform): Transform { return t }\n"
+       "func f(): float { var a: Transform\n a = make_transform()\n"
+       " val b = g(a)\n return check_transform(b) }",
+       8.0f},
+      // unused values are popped completely, or the stack runs full
+      {"func f(): float { var i = 0\n while (i < 2000) {\n"
+       " val a = vec(1, 2)\n a\n vec(3, 4)\n i++ }\n return 1.0 }",
+       1.0f},
+      // also the ones waiting when a loop is left early
+      {"func f(): float { var i = 0\n while (i < 2000) { i++\n"
+       " add(vec(1, 2), if (true) { continue } else { 1.0 }) }\n"
+       " return 1.0 }",
+       1.0f},
+  };
+
+  for (const Row &i_Row : l_Rows) {
+    SCOPED_TRACE(i_Row.source);
+
+    Checked l_Checked;
+    const TestStructs l_Types =
+        register_structs(l_Checked.environment);
+    const Lode::TypeId l_Float = Lode::g_TypeFloat;
+    l_Checked.environment.add_function("vec", {l_Float, l_Float},
+                                       l_Types.vector2, &native_vec);
+    l_Checked.environment.add_function("code", {l_Types.vector2},
+                                       l_Float, &native_code);
+    l_Checked.environment.add_function(
+        "add", {l_Types.vector2, l_Float}, l_Float, &native_add);
+    l_Checked.environment.add_function("make_transform", {},
+                                       l_Types.transform,
+                                       &native_make_transform);
+    l_Checked.environment.add_function("check_transform",
+                                       {l_Types.transform}, l_Float,
+                                       &native_check_transform);
+
+    check_file(l_Checked, i_Row.source);
+    ASSERT_TRUE(l_Checked.ok);
+
+    Lode::Vm l_Vm;
+    Low::Util::List<Lode::Diagnostic> l_Diagnostics;
+    Lode::CompileResult l_Result;
+    ASSERT_TRUE(Lode::compile(l_Checked.environment, l_Checked.code,
+                              l_Checked.ast, l_Checked.result, l_Vm,
+                              l_Diagnostics, l_Result));
+
+    const Lode::NameId l_Name = l_Checked.names.insert("f");
+    const Lode::FunctionId l_Id =
+        l_Checked.result.symbols.find_function(l_Name, {});
+    ASSERT_TRUE(l_Id.is_valid());
+
+    Lode::Fiber l_Fiber;
+    ASSERT_TRUE(l_Vm.push_frame(
+        l_Fiber,
+        l_Result.first_chunk +
+            l_Checked.result.symbols.get_function(l_Id).target_index));
+    ASSERT_EQ(l_Vm.run(l_Fiber), Lode::RunResult::Ok);
+    ASSERT_EQ(l_Fiber.stack_ptr, 1);
+    EXPECT_EQ(Lode::slot_to_float(l_Fiber.stack[0]), i_Row.expected);
+  }
 }

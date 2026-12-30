@@ -366,6 +366,32 @@ namespace Lode {
         i += 2;
         break;
       }
+      case Op::LoadLocalMulti: {
+        p_Out.append("LoadLocalMulti");
+        ++i;
+        p_Out.append(" ");
+        const u16 i_Idx = p_Chunk.parse_u16(i);
+        p_Out.append(i_Idx);
+        i += 2;
+        p_Out.append(" ");
+        const u16 i_Count = p_Chunk.parse_u16(i);
+        p_Out.append(i_Count);
+        i += 2;
+        break;
+      }
+      case Op::StoreLocalMulti: {
+        p_Out.append("StoreLocalMulti");
+        ++i;
+        p_Out.append(" ");
+        const u16 i_Idx = p_Chunk.parse_u16(i);
+        p_Out.append(i_Idx);
+        i += 2;
+        p_Out.append(" ");
+        const u16 i_Count = p_Chunk.parse_u16(i);
+        p_Out.append(i_Count);
+        i += 2;
+        break;
+      }
       case Op::Jump: {
         p_Out.append("Jump");
         ++i;

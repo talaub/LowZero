@@ -38,6 +38,8 @@ namespace Lode {
     EqFloat,
     NEqFloat,
     IntToFloat,
-    FloatToInt
+    FloatToInt,
+    LoadLocalMulti,
+    StoreLocalMulti,
   };
 }

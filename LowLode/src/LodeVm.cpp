@@ -305,6 +305,35 @@ namespace Lode {
         i_ptr += 2;
         break;
       }
+      case Op::LoadLocalMulti: {
+        i_ptr++;
+        const u16 i_StackOffset = i_Chunk.parse_u16(i_ptr);
+        i_ptr += 2;
+        const u16 i_Count = i_Chunk.parse_u16(i_ptr);
+
+        for (u16 i = 0; i < i_Count; ++i) {
+          const u64 i_Value =
+              p_Fiber.stack[p_Fiber.cur_frame().stack_begin +
+                            i_StackOffset + i];
+          p_Fiber.push_stack(i_Value);
+        }
+        i_ptr += 2;
+        break;
+      }
+      case Op::StoreLocalMulti: {
+        i_ptr++;
+        const u16 i_StackOffset = i_Chunk.parse_u16(i_ptr);
+        i_ptr += 2;
+        const u16 i_Count = i_Chunk.parse_u16(i_ptr);
+
+        for (u16 i = i_Count; i > 0; --i) {
+          const u64 i_Value = p_Fiber.pop_stack();
+          p_Fiber.stack[p_Fiber.cur_frame().stack_begin +
+                        i_StackOffset + i - 1] = i_Value;
+        }
+        i_ptr += 2;
+        break;
+      }
       case Op::Jump: {
         i_ptr++;
         const i16 i_Offset = i_Chunk.parse_i16(i_ptr);

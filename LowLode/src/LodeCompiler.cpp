@@ -49,6 +49,31 @@ namespace Lode {
     {
     }
 
+    void emit_load(const u32 p_Slot, const u32 p_Count,
+                   const NodeId p_NodeId)
+    {
+      if (p_Count == 1) {
+        emit(Op::LoadLocal, p_NodeId);
+        builder.emit_operand_u16(static_cast<u16>(p_Slot));
+      } else {
+        emit(Op::LoadLocalMulti, p_NodeId);
+        builder.emit_operand_u16(static_cast<u16>(p_Slot));
+        builder.emit_operand_u16(static_cast<u16>(p_Count));
+      }
+    }
+    void emit_store(const u32 p_Slot, const u32 p_Count,
+                    const NodeId p_NodeId)
+    {
+      if (p_Count == 1) {
+        emit(Op::StoreLocal, p_NodeId);
+        builder.emit_operand_u16(static_cast<u16>(p_Slot));
+      } else {
+        emit(Op::StoreLocalMulti, p_NodeId);
+        builder.emit_operand_u16(static_cast<u16>(p_Slot));
+        builder.emit_operand_u16(static_cast<u16>(p_Count));
+      }
+    }
+
     TypeId final_type(const NodeId p_NodeId)
     {
       const TypeId l_Conversion =
@@ -61,6 +86,11 @@ namespace Lode {
     u32 slots_of(const TypeId p_Type)
     {
       return check.slots_of(p_Type);
+    }
+
+    u32 slots_of(const NodeId p_NodeId)
+    {
+      return check.slots_of(check.node_types[p_NodeId.index]);
     }
 
     void emit(const Op p_Op, const NodeId p_NodeId)
@@ -221,18 +251,20 @@ namespace Lode {
         } else {
           const u16 l_Constant =
               builder.add_constant(static_cast<u64>(0));
-          emit(Op::PushConst, p_NodeId);
-          builder.emit_operand_u16(l_Constant);
+          for (u32 i = 0; i < slots_of(p_NodeId); ++i) {
+            emit(Op::PushConst, p_NodeId);
+            builder.emit_operand_u16(l_Constant);
+          }
         }
 
         builder.add_local(slots_of(check.node_types[p_NodeId.index]));
 
         const u32 l_Slot = next_slot;
-        next_slot += slots_of(check.node_types[p_NodeId.index]);
+        const u32 l_SlotCount = slots_of(p_NodeId);
+        next_slot += l_SlotCount;
         set_slot(check.node_symbols[p_NodeId.index], l_Slot);
-        emit(Op::StoreLocal, p_NodeId);
-        builder.emit_operand_u16(static_cast<u16>(l_Slot));
 
+        emit_store(l_Slot, l_SlotCount, p_NodeId);
       } break;
       case NodeKind::WhileStmt: {
         compile_while(p_NodeId);
@@ -404,19 +436,17 @@ namespace Lode {
       const u16 l_LocalSlot = static_cast<u16>(
           slot_of(check.node_symbols[l_Expr.target.index]));
 
-      if (l_IsCompound) {
-        emit(Op::LoadLocal, l_Expr.target);
+      const u32 l_SlotCount = slots_of(l_Expr.target);
 
-        builder.emit_operand_u16(l_LocalSlot);
-        pending_temporaries +=
-            slots_of(check.node_types[l_Expr.target.index]);
+      if (l_IsCompound) {
+        emit_load(l_LocalSlot, l_SlotCount, l_Expr.target);
+        pending_temporaries += l_SlotCount;
       }
 
       compile_expression(l_Expr.value);
 
       if (l_IsCompound) {
-        pending_temporaries -=
-            slots_of(check.node_types[l_Expr.target.index]);
+        pending_temporaries -= l_SlotCount;
 
         const BinaryOp l_BinaryOp = to_binary_op(l_Expr.op);
         const BinaryOpEntry *l_Entry = find_binary_op(
@@ -425,12 +455,10 @@ namespace Lode {
         emit(l_Entry->instruction, p_NodeId);
       }
 
-      emit(Op::StoreLocal, l_Expr.target);
-      builder.emit_operand_u16(l_LocalSlot);
+      emit_store(l_LocalSlot, l_SlotCount, l_Expr.target);
 
       if (p_Keep) {
-        emit(Op::LoadLocal, l_Expr.target);
-        builder.emit_operand_u16(l_LocalSlot);
+        emit_load(l_LocalSlot, l_SlotCount, l_Expr.target);
       }
     }
 
@@ -501,9 +529,9 @@ namespace Lode {
         break;
       }
       case NodeKind::IdentifierExpr: {
-        emit(Op::LoadLocal, p_NodeId);
-        builder.emit_operand_u16(static_cast<u16>(
-            slot_of(check.node_symbols[p_NodeId.index])));
+        const u32 l_SlotCount = slots_of(p_NodeId);
+        emit_load(slot_of(check.node_symbols[p_NodeId.index]),
+                  l_SlotCount, p_NodeId);
         break;
       }
       case NodeKind::UnaryExpr: {
